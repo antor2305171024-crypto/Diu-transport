@@ -306,6 +306,9 @@ export default function StudentMap() {
     return null;
   };
 
+  // Track previous selectedRoute to only fitBounds on change
+  const prevSelectedRouteRef = useRef<string | null>(null);
+
   // Draw route stops and polylines on the map
   useEffect(() => {
     const map = mapRef.current;
@@ -322,6 +325,9 @@ export default function StudentMap() {
       ? routesWithStops.filter(r => r.id === selectedRoute)
       : routesWithStops;
 
+    const routeSelectionChanged = prevSelectedRouteRef.current !== selectedRoute;
+    prevSelectedRouteRef.current = selectedRoute;
+
     const drawRoutes = async () => {
       for (const route of routesToShow) {
         if (cancelled) return;
@@ -334,7 +340,6 @@ export default function StudentMap() {
           if (cancelled) return;
           const latlngs = roadPath || route.stops.map(s => [s.latitude, s.longitude] as [number, number]);
 
-          // When a specific route is selected, draw a white border + bold colored line
           if (isSelected) {
             const borderPolyline = L.polyline(latlngs, {
               color: '#ffffff',
@@ -353,15 +358,11 @@ export default function StudentMap() {
           routePolylinesRef.current.push(polyline);
         }
 
-        // Draw stop markers with labels for selected route
         route.stops.forEach((stop, idx) => {
           const marker = L.marker([stop.latitude, stop.longitude], { icon: createStopIcon(color) }).addTo(map);
-          const nearestBus = findNearestBusForStop(stop.latitude, stop.longitude);
-          const busInfo = nearestBus ? `<br/><span style="font-size:11px;color:#3b82f6;">🚌 ${nearestBus.bus_number} — ${nearestBus.distance.toFixed(1)} km away</span>` : '';
-          marker.bindPopup(`<div style="font-family:system-ui;min-width:160px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span>${busInfo}</div>`);
+          marker.bindPopup(`<div style="font-family:system-ui;min-width:160px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span></div>`);
           stopMarkersRef.current.push(marker);
 
-          // Show permanent label for selected route stops
           if (isSelected) {
             const label = L.marker([stop.latitude, stop.longitude], {
               icon: L.divIcon({
@@ -376,8 +377,8 @@ export default function StudentMap() {
         });
       }
 
-      // Zoom to fit selected route or initial load
-      const shouldFitBounds = selectedRoute || (!hasFitBoundsRef.current && buses.length === 0);
+      // Only fitBounds on initial load or when route selection actually changes
+      const shouldFitBounds = routeSelectionChanged && (selectedRoute || !hasFitBoundsRef.current);
       if (!cancelled && shouldFitBounds) {
         const allRouteStops = routesToShow.flatMap(r => r.stops);
         if (allRouteStops.length > 0) {
@@ -391,7 +392,7 @@ export default function StudentMap() {
     drawRoutes();
 
     return () => { cancelled = true; };
-  }, [routesWithStops, selectedRoute, buses]);
+  }, [routesWithStops, selectedRoute]);
 
   // Find nearest stop for a bus
   const findNearestStop = (bus: BusWithDetails) => {
