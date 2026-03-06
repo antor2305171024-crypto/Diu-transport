@@ -1,0 +1,1 @@
+UPDATE routes SET route_geometry = NULL WHERE id = 'a0000001-0000-0000-0000-000000000001';
