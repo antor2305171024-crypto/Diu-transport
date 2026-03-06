@@ -548,6 +548,110 @@ export default function StudentMap() {
         )}
       </AnimatePresence>
 
+      {/* Route search panel */}
+      <AnimatePresence>
+        {showRouteSearch && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="absolute top-20 left-4 right-4 z-[1000] glass-card p-4"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-foreground text-sm">🗺️ Route Search</h3>
+              <button onClick={() => {
+                setShowRouteSearch(false);
+                setOriginStop(null);
+                setDestinationStop(null);
+                setSearchQuery('');
+                if (highlightPolylineRef.current) {
+                  highlightPolylineRef.current.remove();
+                  highlightPolylineRef.current = null;
+                }
+              }}>
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 mb-3">
+              <button
+                onClick={() => { setSearchField('origin'); setSearchQuery(''); }}
+                className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
+                  searchField === 'origin' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
+                }`}
+              >
+                <span className="text-muted-foreground block text-[10px] mb-0.5">From</span>
+                <span className="text-foreground font-medium">
+                  {originStop ? allStops.find(s => s.id === originStop)?.name || 'Selected' : 'Select start'}
+                </span>
+              </button>
+              <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+              <button
+                onClick={() => { setSearchField('destination'); setSearchQuery(''); }}
+                className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
+                  searchField === 'destination' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
+                }`}
+              >
+                <span className="text-muted-foreground block text-[10px] mb-0.5">To</span>
+                <span className="text-foreground font-medium">
+                  {destinationStop ? allStops.find(s => s.id === destinationStop)?.name || 'Selected' : 'Select end'}
+                </span>
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Search ${searchField === 'origin' ? 'starting' : 'destination'} stop...`}
+              className="w-full px-3 py-2 rounded-xl bg-muted text-foreground text-xs border border-border focus:outline-none focus:border-primary mb-2"
+            />
+
+            <div className="max-h-40 overflow-auto space-y-1">
+              {filteredStops.map(stop => (
+                <button
+                  key={`${stop.id}-${stop.routeId}`}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
+                    (searchField === 'origin' && originStop === stop.id) || (searchField === 'destination' && destinationStop === stop.id)
+                      ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
+                  }`}
+                  onClick={() => {
+                    if (searchField === 'origin') {
+                      setOriginStop(stop.id);
+                      setSearchField('destination');
+                    } else {
+                      setDestinationStop(stop.id);
+                    }
+                    setSearchQuery('');
+                  }}
+                >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stop.routeColor || '#6366f1' }} />
+                  <span className="flex-1">{stop.name}</span>
+                  <span className="text-muted-foreground text-[10px]">{stop.routeName.replace(/^R\d+ - /, '')}</span>
+                </button>
+              ))}
+            </div>
+
+            {matchingRouteSegment && (
+              <div className="mt-3 p-3 rounded-xl bg-muted border border-border">
+                <div className="flex items-center gap-2 mb-1">
+                  <MapPin className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-xs font-semibold text-foreground">
+                    {matchingRouteSegment.routeName === 'Direct' ? 'No direct route found' : `Via ${matchingRouteSegment.routeName}`}
+                  </span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  {matchingRouteSegment.stops.length} stops • {getDistanceKm(
+                    matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
+                    matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
+                  ).toFixed(1)} km (approx)
+                </p>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Best bus suggestion */}
       {bestBus && !selectedBus && (
         <div className="absolute bottom-6 left-4 right-4 z-[1000]">
