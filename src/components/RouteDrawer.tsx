@@ -179,26 +179,94 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     setGeneratedGeometry(null);
   };
 
-  const removeRetracing = (coords: number[][]): number[][] => {
-    if (coords.length < 3) return coords;
-    const cleaned: number[][] = [coords[0]];
-    const visited = new Set<string>();
-    visited.add(`${coords[0][0].toFixed(5)},${coords[0][1].toFixed(5)}`);
-    for (let i = 1; i < coords.length; i++) {
-      const key = `${coords[i][0].toFixed(5)},${coords[i][1].toFixed(5)}`;
-      if (visited.has(key)) {
-        let lastIdx = i;
-        for (let j = coords.length - 1; j > i; j--) {
-          const jKey = `${coords[j][0].toFixed(5)},${coords[j][1].toFixed(5)}`;
-          if (jKey === key) { lastIdx = j; break; }
-        }
-        if (lastIdx > i) i = lastIdx;
-        continue;
+  // Haversine distance in meters between two [lng, lat] coords
+  const distanceMeters = (a: number[], b: number[]): number => {
+    const R = 6371000;
+    const toRad = (d: number) => d * Math.PI / 180;
+    const dLat = toRad(b[1] - a[1]);
+    const dLng = toRad(b[0] - a[0]);
+    const sinLat = Math.sin(dLat / 2);
+    const sinLng = Math.sin(dLng / 2);
+    const h = sinLat * sinLat + Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * sinLng * sinLng;
+    return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+  };
+
+  // Smart merge: connect old path to new path at the closest junction point
+  const smartMerge = (oldCoords: number[][], newCoords: number[][]): number[][] => {
+    if (oldCoords.length === 0) return newCoords;
+    if (newCoords.length === 0) return oldCoords;
+
+    // Find where new path starts relative to old path
+    const newStart = newCoords[0];
+    let closestOldIdx = 0;
+    let closestDist = Infinity;
+    for (let i = 0; i < oldCoords.length; i++) {
+      const d = distanceMeters(oldCoords[i], newStart);
+      if (d < closestDist) {
+        closestDist = d;
+        closestOldIdx = i;
       }
-      visited.add(key);
-      cleaned.push(coords[i]);
     }
-    return cleaned;
+
+    // Also check: does new path's START overlap with old path's END?
+    const newEnd = newCoords[newCoords.length - 1];
+    let closestNewEndIdx = 0;
+    let closestNewEndDist = Infinity;
+    for (let i = 0; i < oldCoords.length; i++) {
+      const d = distanceMeters(oldCoords[i], newEnd);
+      if (d < closestNewEndDist) {
+        closestNewEndDist = d;
+        closestNewEndIdx = i;
+      }
+    }
+
+    // If the new path's start is close to some point in the old path (< 200m),
+    // truncate old path at that point and append new path
+    if (closestDist < 200) {
+      // Trim old path up to the junction, then add new path
+      const trimmedOld = oldCoords.slice(0, closestOldIdx + 1);
+      // Skip any new path points that overlap with old path (within 30m)
+      let newStartIdx = 0;
+      for (let i = 0; i < newCoords.length; i++) {
+        let isNearOld = false;
+        // Check against last 50 points of old path for speed
+        const checkFrom = Math.max(0, trimmedOld.length - 50);
+        for (let j = checkFrom; j < trimmedOld.length; j++) {
+          if (distanceMeters(newCoords[i], trimmedOld[j]) < 30) {
+            isNearOld = true;
+            break;
+          }
+        }
+        if (!isNearOld) {
+          newStartIdx = i;
+          break;
+        }
+        newStartIdx = i + 1;
+      }
+      const result = [...trimmedOld, ...newCoords.slice(newStartIdx)];
+      console.log(`Smart merge: old truncated at ${closestOldIdx}/${oldCoords.length}, new starts at ${newStartIdx}/${newCoords.length}, total=${result.length}`);
+      return result;
+    }
+
+    // If not overlapping, just append (extending the route)
+    // Remove duplicate at junction if last old ≈ first new
+    const lastOld = oldCoords[oldCoords.length - 1];
+    if (distanceMeters(lastOld, newStart) < 50) {
+      return [...oldCoords, ...newCoords.slice(1)];
+    }
+    return [...oldCoords, ...newCoords];
+  };
+
+  // Simple dedup: remove consecutive points that are < 5m apart
+  const deduplicateConsecutive = (coords: number[][]): number[][] => {
+    if (coords.length < 2) return coords;
+    const result: number[][] = [coords[0]];
+    for (let i = 1; i < coords.length; i++) {
+      if (distanceMeters(coords[i], result[result.length - 1]) >= 5) {
+        result.push(coords[i]);
+      }
+    }
+    return result;
   };
 
   const generatePath = async () => {
