@@ -331,7 +331,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         if (freshData?.route_geometry) {
           const old = freshData.route_geometry as any;
           if (old?.type === 'LineString' && Array.isArray(old?.coordinates) && old.coordinates.length > 0) {
-            const merged = smartMerge(old.coordinates, generatedGeometry.coordinates);
+            const merged = appendNewSegment(old.coordinates, generatedGeometry.coordinates);
             const cleanedMerged = deduplicateConsecutive(merged);
             finalGeometry = { type: 'LineString', coordinates: cleanedMerged };
             toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${cleanedMerged.length} points (smart merge)`);
