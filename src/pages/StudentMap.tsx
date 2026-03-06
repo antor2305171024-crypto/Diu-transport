@@ -55,7 +55,7 @@ export default function StudentMap() {
     if (!mapContainerRef.current || mapRef.current) return;
 
     const map = L.map(mapContainerRef.current, {
-      center: [33.8886, 35.4955],
+      center: [23.8103, 90.4125],
       zoom: 14,
       zoomControl: false,
     });
@@ -76,7 +76,7 @@ export default function StudentMap() {
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
       (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setUserLocation({ lat: 33.8886, lng: 35.4955 })
+      () => setUserLocation({ lat: 23.8103, lng: 90.4125 })
     );
   }, []);
 
