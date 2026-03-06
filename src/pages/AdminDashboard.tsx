@@ -47,6 +47,8 @@ export default function AdminDashboard() {
   const [geoRouteId, setGeoRouteId] = useState('');
   const [geoJsonText, setGeoJsonText] = useState('');
   const [geoSaving, setGeoSaving] = useState(false);
+  const [gmapsLink, setGmapsLink] = useState('');
+  const [gmapsLoading, setGmapsLoading] = useState(false);
 
   useEffect(() => {
     fetchAll();
