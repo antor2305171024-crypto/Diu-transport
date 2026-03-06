@@ -367,9 +367,9 @@ export default function StudentMap() {
             const label = L.marker([stop.latitude, stop.longitude], {
               icon: L.divIcon({
                 className: 'stop-label',
-                html: `<div style="background:${color};color:white;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.3);transform:translateY(-20px);">${idx + 1}. ${stop.name}</div>`,
+                html: `<div style="background:${color};color:white;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.3);">${idx + 1}. ${stop.name}</div>`,
                 iconSize: [0, 0],
-                iconAnchor: [0, 30],
+                iconAnchor: [0, 40],
               }),
             }).addTo(map);
             stopMarkersRef.current.push(label);
@@ -771,6 +771,37 @@ export default function StudentMap() {
                   <p className="text-[10px] text-muted-foreground">
                     {matchingRouteSegment.stops.map(s => s.name).join(' → ')}
                   </p>
+                )}
+
+                {/* Live bus distances to origin & destination */}
+                {buses.length > 0 && (
+                  <div className="mt-2 pt-2 border-t border-border space-y-1">
+                    {(() => {
+                      const nearestToOrigin = findNearestBusForStop(matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude);
+                      const nearestToDest = findNearestBusForStop(matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude);
+                      return (
+                        <>
+                          {nearestToOrigin && (
+                            <div className="flex items-center gap-1.5 text-[10px]">
+                              <Bus className="w-3 h-3 text-primary shrink-0" />
+                              <span className="text-muted-foreground">Nearest bus to <span className="font-medium text-foreground">{matchingRouteSegment.origin.name}</span>:</span>
+                              <span className="font-semibold text-primary ml-auto">{nearestToOrigin.bus_number} — {nearestToOrigin.distance.toFixed(1)} km</span>
+                            </div>
+                          )}
+                          {nearestToDest && (
+                            <div className="flex items-center gap-1.5 text-[10px]">
+                              <Bus className="w-3 h-3 text-primary shrink-0" />
+                              <span className="text-muted-foreground">Nearest bus to <span className="font-medium text-foreground">{matchingRouteSegment.destination.name}</span>:</span>
+                              <span className="font-semibold text-primary ml-auto">{nearestToDest.bus_number} — {nearestToDest.distance.toFixed(1)} km</span>
+                            </div>
+                          )}
+                          {!nearestToOrigin && !nearestToDest && (
+                            <p className="text-[10px] text-muted-foreground">No active buses right now</p>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </div>
                 )}
               </div>
             )}
