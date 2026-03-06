@@ -271,37 +271,64 @@ export default function StudentMap() {
       for (const route of routesToShow) {
         if (cancelled) return;
         const color = route.color || '#6366f1';
+        const isSelected = selectedRoute === route.id;
 
         // Draw road-following polyline via OSRM
         if (route.stops.length > 1) {
           const roadPath = await fetchOSRMRoute(route.stops);
           if (cancelled) return;
           const latlngs = roadPath || route.stops.map(s => [s.latitude, s.longitude] as [number, number]);
+
+          // When a specific route is selected, draw a white border + bold colored line
+          if (isSelected) {
+            const borderPolyline = L.polyline(latlngs, {
+              color: '#ffffff',
+              weight: 10,
+              opacity: 0.8,
+            }).addTo(map);
+            routePolylinesRef.current.push(borderPolyline);
+          }
+
           const polyline = L.polyline(latlngs, {
             color,
-            weight: 5,
-            opacity: 0.8,
+            weight: isSelected ? 7 : 4,
+            opacity: isSelected ? 1 : 0.7,
             dashArray: roadPath ? undefined : '10, 8',
           }).addTo(map);
           routePolylinesRef.current.push(polyline);
         }
 
-        // Draw stop markers
-        route.stops.forEach(stop => {
+        // Draw stop markers with labels for selected route
+        route.stops.forEach((stop, idx) => {
           const marker = L.marker([stop.latitude, stop.longitude], { icon: createStopIcon(color) }).addTo(map);
           const nearestBus = findNearestBusForStop(stop.latitude, stop.longitude);
           const busInfo = nearestBus ? `<br/><span style="font-size:11px;color:#3b82f6;">🚌 ${nearestBus.bus_number} — ${nearestBus.distance.toFixed(1)} km away</span>` : '';
           marker.bindPopup(`<div style="font-family:system-ui;min-width:160px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span>${busInfo}</div>`);
           stopMarkersRef.current.push(marker);
+
+          // Show permanent label for selected route stops
+          if (isSelected) {
+            const label = L.marker([stop.latitude, stop.longitude], {
+              icon: L.divIcon({
+                className: 'stop-label',
+                html: `<div style="background:${color};color:white;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.3);transform:translateY(-20px);">${idx + 1}. ${stop.name}</div>`,
+                iconSize: [0, 0],
+                iconAnchor: [0, 30],
+              }),
+            }).addTo(map);
+            stopMarkersRef.current.push(label);
+          }
         });
       }
 
-      if (!cancelled && buses.length === 0 && !hasFitBoundsRef.current) {
-        const allStops = routesToShow.flatMap(r => r.stops);
-        if (allStops.length > 0) {
-          const bounds = L.latLngBounds(allStops.map(s => [s.latitude, s.longitude] as [number, number]));
-          map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
-          hasFitBoundsRef.current = true;
+      // Zoom to fit selected route or initial load
+      const shouldFitBounds = selectedRoute || (!hasFitBoundsRef.current && buses.length === 0);
+      if (!cancelled && shouldFitBounds) {
+        const allRouteStops = routesToShow.flatMap(r => r.stops);
+        if (allRouteStops.length > 0) {
+          const bounds = L.latLngBounds(allRouteStops.map(s => [s.latitude, s.longitude] as [number, number]));
+          map.fitBounds(bounds, { padding: [80, 80], maxZoom: 14 });
+          if (!selectedRoute) hasFitBoundsRef.current = true;
         }
       }
     };
