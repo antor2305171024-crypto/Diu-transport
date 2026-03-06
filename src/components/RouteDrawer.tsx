@@ -121,6 +121,39 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     setGeneratedGeometry(null);
   };
 
+  // Remove U-turn/retracing segments from OSRM output
+  const removeRetracing = (coords: number[][]): number[][] => {
+    if (coords.length < 3) return coords;
+    
+    const cleaned: number[][] = [coords[0]];
+    const visited = new Set<string>();
+    visited.add(`${coords[0][0].toFixed(5)},${coords[0][1].toFixed(5)}`);
+    
+    for (let i = 1; i < coords.length; i++) {
+      const key = `${coords[i][0].toFixed(5)},${coords[i][1].toFixed(5)}`;
+      
+      if (visited.has(key)) {
+        // We've been here before — this is a U-turn/retrace
+        // Skip all coordinates until we pass this point again or reach end
+        // Find the LAST occurrence of this coordinate and jump to it
+        let lastIdx = i;
+        for (let j = coords.length - 1; j > i; j--) {
+          const jKey = `${coords[j][0].toFixed(5)},${coords[j][1].toFixed(5)}`;
+          if (jKey === key) { lastIdx = j; break; }
+        }
+        if (lastIdx > i) {
+          i = lastIdx; // Skip the retracing segment
+        }
+        continue;
+      }
+      
+      visited.add(key);
+      cleaned.push(coords[i]);
+    }
+    
+    return cleaned;
+  };
+
   const generatePath = async () => {
     if (waypoints.length < 2) {
       toast.error('কমপক্ষে ২টি waypoint দিন');
@@ -159,9 +192,16 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         toast.loading(`Batch ${Math.floor(i / (BATCH_SIZE - 1)) + 1}/${Math.ceil((waypoints.length - 1) / (BATCH_SIZE - 1))} প্রসেস হচ্ছে...`, { id: 'osrm' });
       }
 
-      const mergedGeometry = { type: 'LineString', coordinates: allCoordinates };
+      // Clean up U-turn/retracing artifacts from OSRM
+      const cleanedCoordinates = removeRetracing(allCoordinates);
+      const mergedGeometry = { type: 'LineString', coordinates: cleanedCoordinates };
       setGeneratedGeometry(mergedGeometry);
-      toast.success(`${allCoordinates.length} points এর road path তৈরি হয়েছে!`, { id: 'osrm' });
+      
+      const removed = allCoordinates.length - cleanedCoordinates.length;
+      toast.success(
+        `${cleanedCoordinates.length} points এর road path তৈরি হয়েছে!${removed > 0 ? ` (${removed} duplicate points সরানো হয়েছে)` : ''}`,
+        { id: 'osrm' }
+      );
     } catch (err) {
       toast.error('Road path তৈরিতে সমস্যা', { id: 'osrm' });
     }
