@@ -313,9 +313,9 @@ export default function StudentMap() {
         const color = route.color || '#6366f1';
         const isSelected = selectedRoute === route.id;
 
-        // Draw road-following polyline via OSRM
+        // Draw road-following polyline: prefer stored geometry, then OSRM
         if (route.stops.length > 1) {
-          const roadPath = await fetchOSRMRoute(route.stops);
+          const roadPath = await getRoutePath(route);
           if (cancelled) return;
           const latlngs = roadPath || route.stops.map(s => [s.latitude, s.longitude] as [number, number]);
 
