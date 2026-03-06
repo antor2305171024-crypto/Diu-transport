@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 
@@ -74,11 +74,17 @@ export default function StudentMap() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
+  const [showRouteSearch, setShowRouteSearch] = useState(false);
+  const [originStop, setOriginStop] = useState<string | null>(null);
+  const [destinationStop, setDestinationStop] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchField, setSearchField] = useState<'origin' | 'destination'>('origin');
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const stopMarkersRef = useRef<L.Marker[]>([]);
   const routePolylinesRef = useRef<L.Polyline[]>([]);
+  const highlightPolylineRef = useRef<L.Polyline | null>(null);
   const hasFitBoundsRef = useRef(false);
 
   // Initialize map
@@ -172,15 +178,28 @@ export default function StudentMap() {
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
-      .select('*, buses:bus_id(bus_number, capacity), profiles:driver_id(full_name)')
+      .select('*, buses:bus_id(bus_number, capacity)')
       .eq('is_tracking', true);
 
     if (data) {
+      // Fetch driver names separately since there's no FK from bus_locations to profiles
+      const driverIds = [...new Set(data.map((d: any) => d.driver_id).filter(Boolean))];
+      let driverMap: Record<string, string> = {};
+      if (driverIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, full_name')
+          .in('user_id', driverIds);
+        if (profiles) {
+          driverMap = Object.fromEntries(profiles.map(p => [p.user_id, p.full_name || '']));
+        }
+      }
+
       const mapped: BusWithDetails[] = data.map((d: any) => ({
         ...d,
         bus_number: d.buses?.bus_number,
         capacity: d.buses?.capacity,
-        driver_name: d.profiles?.full_name,
+        driver_name: d.driver_id ? driverMap[d.driver_id] : undefined,
       }));
       setBuses(mapped);
       if (selectedBus) {
@@ -340,6 +359,78 @@ export default function StudentMap() {
     return () => clearInterval(interval);
   }, [predictions.length]);
 
+  // All stops flattened for search
+  const allStops = useMemo(() => {
+    return routesWithStops.flatMap(route =>
+      route.stops.map(stop => ({ ...stop, routeId: route.id, routeName: route.name, routeColor: route.color }))
+    );
+  }, [routesWithStops]);
+
+  const filteredStops = useMemo(() => {
+    if (!searchQuery.trim()) return allStops;
+    const q = searchQuery.toLowerCase();
+    return allStops.filter(s => s.name.toLowerCase().includes(q) || s.routeName.toLowerCase().includes(q));
+  }, [allStops, searchQuery]);
+
+  // Find matching routes between origin and destination
+  const matchingRouteSegment = useMemo(() => {
+    if (!originStop || !destinationStop) return null;
+    const originStopData = allStops.find(s => s.id === originStop);
+    const destStopData = allStops.find(s => s.id === destinationStop);
+    if (!originStopData || !destStopData) return null;
+
+    // Find route(s) that contain both stops
+    for (const route of routesWithStops) {
+      const originIdx = route.stops.findIndex(s => s.id === originStop);
+      const destIdx = route.stops.findIndex(s => s.id === destinationStop);
+      if (originIdx !== -1 && destIdx !== -1) {
+        const start = Math.min(originIdx, destIdx);
+        const end = Math.max(originIdx, destIdx);
+        return {
+          routeName: route.name,
+          routeColor: route.color || '#6366f1',
+          stops: route.stops.slice(start, end + 1),
+          origin: originStopData,
+          destination: destStopData,
+        };
+      }
+    }
+    // If no single route, show direct path between the two stops
+    return {
+      routeName: 'Direct',
+      routeColor: '#f59e0b',
+      stops: [originStopData, destStopData],
+      origin: originStopData,
+      destination: destStopData,
+    };
+  }, [originStop, destinationStop, routesWithStops, allStops]);
+
+  // Draw highlighted route segment
+  useEffect(() => {
+    const map = mapRef.current;
+    if (highlightPolylineRef.current) {
+      highlightPolylineRef.current.remove();
+      highlightPolylineRef.current = null;
+    }
+    if (!map || !matchingRouteSegment || matchingRouteSegment.stops.length < 2) return;
+
+    let cancelled = false;
+    const drawHighlight = async () => {
+      const roadPath = await fetchOSRMRoute(matchingRouteSegment.stops);
+      if (cancelled) return;
+      const latlngs = roadPath || matchingRouteSegment.stops.map(s => [s.latitude, s.longitude] as [number, number]);
+      const polyline = L.polyline(latlngs, {
+        color: '#f59e0b',
+        weight: 7,
+        opacity: 1,
+      }).addTo(map);
+      highlightPolylineRef.current = polyline;
+      map.fitBounds(polyline.getBounds(), { padding: [80, 80], maxZoom: 15 });
+    };
+    drawHighlight();
+    return () => { cancelled = true; };
+  }, [matchingRouteSegment]);
+
   const getBestBus = () => {
     if (!userLocation || buses.length < 2) return null;
     return buses.reduce((best, bus) => {
@@ -377,7 +468,15 @@ export default function StudentMap() {
               variant="ghost"
               size="icon"
               className="relative rounded-xl"
-              onClick={() => setShowAnnouncements(!showAnnouncements)}
+              onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
+            >
+              <Search className="w-5 h-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative rounded-xl"
+              onClick={() => { setShowAnnouncements(!showAnnouncements); setShowRouteSearch(false); }}
             >
               <Bell className="w-5 h-5" />
               {announcements.length > 0 && (
@@ -444,6 +543,110 @@ export default function StudentMap() {
                   <p className="text-xs text-muted-foreground">{a.message}</p>
                 </div>
               ))
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Route search panel */}
+      <AnimatePresence>
+        {showRouteSearch && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="absolute top-20 left-4 right-4 z-[1000] glass-card p-4"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-foreground text-sm">🗺️ Route Search</h3>
+              <button onClick={() => {
+                setShowRouteSearch(false);
+                setOriginStop(null);
+                setDestinationStop(null);
+                setSearchQuery('');
+                if (highlightPolylineRef.current) {
+                  highlightPolylineRef.current.remove();
+                  highlightPolylineRef.current = null;
+                }
+              }}>
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 mb-3">
+              <button
+                onClick={() => { setSearchField('origin'); setSearchQuery(''); }}
+                className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
+                  searchField === 'origin' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
+                }`}
+              >
+                <span className="text-muted-foreground block text-[10px] mb-0.5">From</span>
+                <span className="text-foreground font-medium">
+                  {originStop ? allStops.find(s => s.id === originStop)?.name || 'Selected' : 'Select start'}
+                </span>
+              </button>
+              <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
+              <button
+                onClick={() => { setSearchField('destination'); setSearchQuery(''); }}
+                className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
+                  searchField === 'destination' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
+                }`}
+              >
+                <span className="text-muted-foreground block text-[10px] mb-0.5">To</span>
+                <span className="text-foreground font-medium">
+                  {destinationStop ? allStops.find(s => s.id === destinationStop)?.name || 'Selected' : 'Select end'}
+                </span>
+              </button>
+            </div>
+
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={`Search ${searchField === 'origin' ? 'starting' : 'destination'} stop...`}
+              className="w-full px-3 py-2 rounded-xl bg-muted text-foreground text-xs border border-border focus:outline-none focus:border-primary mb-2"
+            />
+
+            <div className="max-h-40 overflow-auto space-y-1">
+              {filteredStops.map(stop => (
+                <button
+                  key={`${stop.id}-${stop.routeId}`}
+                  className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
+                    (searchField === 'origin' && originStop === stop.id) || (searchField === 'destination' && destinationStop === stop.id)
+                      ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
+                  }`}
+                  onClick={() => {
+                    if (searchField === 'origin') {
+                      setOriginStop(stop.id);
+                      setSearchField('destination');
+                    } else {
+                      setDestinationStop(stop.id);
+                    }
+                    setSearchQuery('');
+                  }}
+                >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stop.routeColor || '#6366f1' }} />
+                  <span className="flex-1">{stop.name}</span>
+                  <span className="text-muted-foreground text-[10px]">{stop.routeName.replace(/^R\d+ - /, '')}</span>
+                </button>
+              ))}
+            </div>
+
+            {matchingRouteSegment && (
+              <div className="mt-3 p-3 rounded-xl bg-muted border border-border">
+                <div className="flex items-center gap-2 mb-1">
+                  <MapPin className="w-3.5 h-3.5 text-primary" />
+                  <span className="text-xs font-semibold text-foreground">
+                    {matchingRouteSegment.routeName === 'Direct' ? 'No direct route found' : `Via ${matchingRouteSegment.routeName}`}
+                  </span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  {matchingRouteSegment.stops.length} stops • {getDistanceKm(
+                    matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
+                    matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
+                  ).toFixed(1)} km (approx)
+                </p>
+              </div>
             )}
           </motion.div>
         )}
