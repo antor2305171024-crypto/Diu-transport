@@ -1,11 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, MapPin, Clock, Users, Navigation, LogOut, Bell, X, ChevronUp, Star } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 
@@ -17,9 +16,9 @@ interface BusWithDetails extends BusLocation {
 
 function createBusIcon(seatStatus: string) {
   const color = getSeatColor(seatStatus);
-  const colors = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
+  const colors: Record<string, string> = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
   const c = colors[color];
-  
+
   return L.divIcon({
     className: 'bus-marker',
     html: `
@@ -39,42 +38,111 @@ function createBusIcon(seatStatus: string) {
   });
 }
 
-function MapUpdater({ buses }: { buses: BusWithDetails[] }) {
-  const map = useMap();
-  useEffect(() => {
-    if (buses.length > 0) {
-      const bounds = L.latLngBounds(buses.map(b => [b.latitude, b.longitude]));
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
-    }
-  }, [buses.length > 0]);
-  return null;
-}
-
 export default function StudentMap() {
-  const { signOut, user } = useAuth();
+  const { signOut } = useAuth();
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
   const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
+  const mapRef = useRef<L.Map | null>(null);
+  const mapContainerRef = useRef<HTMLDivElement>(null);
+  const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  const hasFitBoundsRef = useRef(false);
 
+  // Initialize map
+  useEffect(() => {
+    if (!mapContainerRef.current || mapRef.current) return;
+
+    const map = L.map(mapContainerRef.current, {
+      center: [33.8886, 35.4955],
+      zoom: 14,
+      zoomControl: false,
+    });
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+
+    mapRef.current = map;
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  // Get user location
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
       (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setUserLocation({ lat: 33.8886, lng: 35.4955 }) // default
+      () => setUserLocation({ lat: 33.8886, lng: 35.4955 })
     );
+  }, []);
+
+  // Fetch data
+  useEffect(() => {
     fetchBuses();
     fetchAnnouncements();
     const interval = setInterval(fetchBuses, 5000);
     return () => clearInterval(interval);
   }, []);
 
+  // Update markers when buses change
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    const currentIds = new Set(buses.map(b => b.id));
+
+    // Remove old markers
+    markersRef.current.forEach((marker, id) => {
+      if (!currentIds.has(id)) {
+        marker.remove();
+        markersRef.current.delete(id);
+      }
+    });
+
+    // Add/update markers
+    buses.forEach((bus) => {
+      const existing = markersRef.current.get(bus.id);
+      if (existing) {
+        existing.setLatLng([bus.latitude, bus.longitude]);
+        existing.setIcon(createBusIcon(bus.seat_status));
+      } else {
+        const marker = L.marker([bus.latitude, bus.longitude], {
+          icon: createBusIcon(bus.seat_status),
+        }).addTo(map);
+        marker.on('click', () => setSelectedBus(bus));
+        markersRef.current.set(bus.id, marker);
+      }
+    });
+
+    // Fit bounds once
+    if (buses.length > 0 && !hasFitBoundsRef.current) {
+      const bounds = L.latLngBounds(buses.map(b => [b.latitude, b.longitude] as [number, number]));
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+      hasFitBoundsRef.current = true;
+    }
+  }, [buses]);
+
+  // Update click handlers when selectedBus state changes
+  useEffect(() => {
+    buses.forEach((bus) => {
+      const marker = markersRef.current.get(bus.id);
+      if (marker) {
+        marker.off('click');
+        marker.on('click', () => setSelectedBus(bus));
+      }
+    });
+  }, [buses]);
+
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
       .select('*, buses:bus_id(bus_number, capacity)')
       .eq('is_tracking', true);
-    
+
     if (data) {
       const mapped: BusWithDetails[] = data.map((d: any) => ({
         ...d,
@@ -99,16 +167,12 @@ export default function StudentMap() {
     if (data) setAnnouncements(data);
   };
 
-  const center = userLocation || { lat: 33.8886, lng: 35.4955 };
-
   const getBestBus = () => {
     if (!userLocation || buses.length < 2) return null;
     return buses.reduce((best, bus) => {
-      const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
       const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
       const seatScore = getSeatColor(bus.seat_status) === 'green' ? 0 : getSeatColor(bus.seat_status) === 'yellow' ? 1 : 2;
       const score = eta + seatScore * 5;
-      const bestDist = getDistanceKm(userLocation.lat, userLocation.lng, best.latitude, best.longitude);
       const bestEta = calculateETA(best.latitude, best.longitude, userLocation.lat, userLocation.lng, best.speed);
       const bestSeatScore = getSeatColor(best.seat_status) === 'green' ? 0 : getSeatColor(best.seat_status) === 'yellow' ? 1 : 2;
       const bestScore = bestEta + bestSeatScore * 5;
@@ -120,30 +184,8 @@ export default function StudentMap() {
 
   return (
     <div className="h-screen w-screen relative overflow-hidden">
-      {/* Map */}
-      <MapContainer
-        center={[center.lat, center.lng]}
-        zoom={14}
-        className="h-full w-full z-0"
-        zoomControl={false}
-      >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        <MapUpdater buses={buses} />
-        
-        {buses.map((bus) => (
-          <Marker
-            key={bus.id}
-            position={[bus.latitude, bus.longitude]}
-            icon={createBusIcon(bus.seat_status)}
-            eventHandlers={{
-              click: () => setSelectedBus(bus),
-            }}
-          />
-        ))}
-      </MapContainer>
+      {/* Map container */}
+      <div ref={mapContainerRef} className="h-full w-full z-0" />
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-4">
