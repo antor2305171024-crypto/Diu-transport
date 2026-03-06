@@ -1,0 +1,352 @@
+import { useEffect, useState, useRef } from 'react';
+import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Bus, MapPin, Clock, Users, Navigation, LogOut, Bell, X, ChevronUp, Star } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
+
+interface BusWithDetails extends BusLocation {
+  bus_number?: string;
+  route_name?: string;
+  capacity?: number;
+}
+
+function createBusIcon(seatStatus: string) {
+  const color = getSeatColor(seatStatus);
+  const colors = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
+  const c = colors[color];
+  
+  return L.divIcon({
+    className: 'bus-marker',
+    html: `
+      <div style="position:relative;width:44px;height:44px;">
+        <div style="position:absolute;inset:0;border-radius:50%;background:${c}30;animation:bus-pulse 2s ease-in-out infinite;"></div>
+        <div style="width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 12px ${c}60;display:flex;align-items:center;justify-content:center;border:3px solid ${c};">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
+            <circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+          </svg>
+        </div>
+      </div>
+    `,
+    iconSize: [44, 44],
+    iconAnchor: [22, 22],
+    popupAnchor: [0, -22],
+  });
+}
+
+function MapUpdater({ buses }: { buses: BusWithDetails[] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (buses.length > 0) {
+      const bounds = L.latLngBounds(buses.map(b => [b.latitude, b.longitude]));
+      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    }
+  }, [buses.length > 0]);
+  return null;
+}
+
+export default function StudentMap() {
+  const { signOut, user } = useAuth();
+  const [buses, setBuses] = useState<BusWithDetails[]>([]);
+  const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
+  const [showAnnouncements, setShowAnnouncements] = useState(false);
+
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => setUserLocation({ lat: 33.8886, lng: 35.4955 }) // default
+    );
+    fetchBuses();
+    fetchAnnouncements();
+    const interval = setInterval(fetchBuses, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchBuses = async () => {
+    const { data } = await supabase
+      .from('bus_locations')
+      .select('*, buses:bus_id(bus_number, capacity)')
+      .eq('is_tracking', true);
+    
+    if (data) {
+      const mapped: BusWithDetails[] = data.map((d: any) => ({
+        ...d,
+        bus_number: d.buses?.bus_number,
+        capacity: d.buses?.capacity,
+      }));
+      setBuses(mapped);
+      if (selectedBus) {
+        const updated = mapped.find(b => b.id === selectedBus.id);
+        if (updated) setSelectedBus(updated);
+      }
+    }
+  };
+
+  const fetchAnnouncements = async () => {
+    const { data } = await supabase
+      .from('announcements')
+      .select('id, title, message')
+      .eq('is_active', true)
+      .order('created_at', { ascending: false })
+      .limit(5);
+    if (data) setAnnouncements(data);
+  };
+
+  const center = userLocation || { lat: 33.8886, lng: 35.4955 };
+
+  const getBestBus = () => {
+    if (!userLocation || buses.length < 2) return null;
+    return buses.reduce((best, bus) => {
+      const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+      const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
+      const seatScore = getSeatColor(bus.seat_status) === 'green' ? 0 : getSeatColor(bus.seat_status) === 'yellow' ? 1 : 2;
+      const score = eta + seatScore * 5;
+      const bestDist = getDistanceKm(userLocation.lat, userLocation.lng, best.latitude, best.longitude);
+      const bestEta = calculateETA(best.latitude, best.longitude, userLocation.lat, userLocation.lng, best.speed);
+      const bestSeatScore = getSeatColor(best.seat_status) === 'green' ? 0 : getSeatColor(best.seat_status) === 'yellow' ? 1 : 2;
+      const bestScore = bestEta + bestSeatScore * 5;
+      return score < bestScore ? bus : best;
+    });
+  };
+
+  const bestBus = getBestBus();
+
+  return (
+    <div className="h-screen w-screen relative overflow-hidden">
+      {/* Map */}
+      <MapContainer
+        center={[center.lat, center.lng]}
+        zoom={14}
+        className="h-full w-full z-0"
+        zoomControl={false}
+      >
+        <TileLayer
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        />
+        <MapUpdater buses={buses} />
+        
+        {buses.map((bus) => (
+          <Marker
+            key={bus.id}
+            position={[bus.latitude, bus.longitude]}
+            icon={createBusIcon(bus.seat_status)}
+            eventHandlers={{
+              click: () => setSelectedBus(bus),
+            }}
+          />
+        ))}
+      </MapContainer>
+
+      {/* Top bar */}
+      <div className="absolute top-0 left-0 right-0 z-[1000] p-4">
+        <div className="glass-card p-3 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+              <Bus className="w-5 h-5 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="font-bold text-foreground text-sm">UniTrack</h1>
+              <p className="text-xs text-muted-foreground">{buses.length} buses active</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative rounded-xl"
+              onClick={() => setShowAnnouncements(!showAnnouncements)}
+            >
+              <Bell className="w-5 h-5" />
+              {announcements.length > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full gradient-danger text-[10px] text-primary-foreground flex items-center justify-center">
+                  {announcements.length}
+                </span>
+              )}
+            </Button>
+            <Button variant="ghost" size="icon" className="rounded-xl" onClick={signOut}>
+              <LogOut className="w-5 h-5" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Announcements panel */}
+      <AnimatePresence>
+        {showAnnouncements && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="absolute top-20 left-4 right-4 z-[1000] glass-card p-4 max-h-60 overflow-auto"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-foreground">Announcements</h3>
+              <button onClick={() => setShowAnnouncements(false)}>
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+            {announcements.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No announcements</p>
+            ) : (
+              announcements.map(a => (
+                <div key={a.id} className="mb-3 last:mb-0">
+                  <p className="font-medium text-sm text-foreground">{a.title}</p>
+                  <p className="text-xs text-muted-foreground">{a.message}</p>
+                </div>
+              ))
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Best bus suggestion */}
+      {bestBus && !selectedBus && (
+        <div className="absolute bottom-6 left-4 right-4 z-[1000]">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="glass-card p-4 cursor-pointer"
+            onClick={() => setSelectedBus(bestBus)}
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <Star className="w-4 h-4 text-warning" />
+              <span className="text-xs font-semibold text-warning">RECOMMENDED</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+                  getSeatColor(bestBus.seat_status) === 'green' ? 'seat-green' :
+                  getSeatColor(bestBus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+                }`}>
+                  <Bus className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="font-bold text-foreground">{bestBus.bus_number || 'Bus'}</p>
+                  <p className="text-xs text-muted-foreground">{getSeatLabel(bestBus.seat_status)}</p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="font-bold text-primary text-lg">
+                  {userLocation ? calculateETA(bestBus.latitude, bestBus.longitude, userLocation.lat, userLocation.lng, bestBus.speed) : '?'} min
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {userLocation ? getDistanceKm(userLocation.lat, userLocation.lng, bestBus.latitude, bestBus.longitude).toFixed(1) : '?'} km
+                </p>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Selected bus detail panel */}
+      <AnimatePresence>
+        {selectedBus && (
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            className="absolute bottom-0 left-0 right-0 z-[1000] glass-card rounded-t-3xl p-6"
+          >
+            <div className="w-12 h-1.5 rounded-full bg-border mx-auto mb-4" />
+            <button
+              className="absolute top-4 right-4 text-muted-foreground"
+              onClick={() => setSelectedBus(null)}
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center gap-4 mb-5">
+              <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
+                getSeatColor(selectedBus.seat_status) === 'green' ? 'seat-green' :
+                getSeatColor(selectedBus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+              }`}>
+                <Bus className="w-8 h-8" />
+              </div>
+              <div className="flex-1">
+                <h3 className="text-xl font-bold text-foreground">
+                  {selectedBus.bus_number || 'Bus'}
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  {getSeatLabel(selectedBus.seat_status)}
+                </p>
+              </div>
+              {bestBus?.id === selectedBus.id && (
+                <span className="px-3 py-1 rounded-full bg-warning/10 text-warning text-xs font-semibold flex items-center gap-1">
+                  <Star className="w-3 h-3" /> Best Choice
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 mb-4">
+              <div className="bg-muted rounded-xl p-3 text-center">
+                <Clock className="w-5 h-5 mx-auto text-primary mb-1" />
+                <p className="text-lg font-bold text-foreground">
+                  {userLocation
+                    ? calculateETA(selectedBus.latitude, selectedBus.longitude, userLocation.lat, userLocation.lng, selectedBus.speed)
+                    : '?'}
+                </p>
+                <p className="text-xs text-muted-foreground">min ETA</p>
+              </div>
+              <div className="bg-muted rounded-xl p-3 text-center">
+                <Navigation className="w-5 h-5 mx-auto text-primary mb-1" />
+                <p className="text-lg font-bold text-foreground">
+                  {userLocation
+                    ? getDistanceKm(userLocation.lat, userLocation.lng, selectedBus.latitude, selectedBus.longitude).toFixed(1)
+                    : '?'}
+                </p>
+                <p className="text-xs text-muted-foreground">km away</p>
+              </div>
+              <div className="bg-muted rounded-xl p-3 text-center">
+                <Users className="w-5 h-5 mx-auto text-primary mb-1" />
+                <p className="text-lg font-bold text-foreground">
+                  {selectedBus.capacity || 50}
+                </p>
+                <p className="text-xs text-muted-foreground">capacity</p>
+              </div>
+            </div>
+
+            <p className="text-xs text-muted-foreground text-center">
+              Last update: {new Date(selectedBus.updated_at).toLocaleTimeString()}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Bus list at bottom when no bus selected */}
+      {!selectedBus && buses.length > 0 && !bestBus && (
+        <div className="absolute bottom-6 left-4 right-4 z-[1000]">
+          <div className="glass-card p-4">
+            <p className="text-sm font-semibold text-foreground mb-3">{buses.length} Active Buses</p>
+            <div className="space-y-2 max-h-40 overflow-auto">
+              {buses.map(bus => (
+                <button
+                  key={bus.id}
+                  className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted transition-colors"
+                  onClick={() => setSelectedBus(bus)}
+                >
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                    getSeatColor(bus.seat_status) === 'green' ? 'seat-green' :
+                    getSeatColor(bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+                  }`}>
+                    <Bus className="w-4 h-4" />
+                  </div>
+                  <span className="font-medium text-sm text-foreground flex-1 text-left">{bus.bus_number || 'Bus'}</span>
+                  <span className="text-xs text-muted-foreground">{getSeatLabel(bus.seat_status)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

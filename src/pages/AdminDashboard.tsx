@@ -1,0 +1,474 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { toast } from 'sonner';
+import { motion } from 'framer-motion';
+import {
+  Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
+  Power, PowerOff, UserPlus, LayoutDashboard
+} from 'lucide-react';
+import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
+
+export default function AdminDashboard() {
+  const { signOut, user } = useAuth();
+  const [buses, setBuses] = useState<BusType[]>([]);
+  const [routes, setRoutes] = useState<RouteType[]>([]);
+  const [stops, setStops] = useState<RouteStop[]>([]);
+  const [drivers, setDrivers] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<any[]>([]);
+  const [announcements, setAnnouncements] = useState<any[]>([]);
+  const [busLocations, setBusLocations] = useState<any[]>([]);
+
+  // Form states
+  const [newBusNumber, setNewBusNumber] = useState('');
+  const [newBusCapacity, setNewBusCapacity] = useState('50');
+  const [newRouteName, setNewRouteName] = useState('');
+  const [newRouteDesc, setNewRouteDesc] = useState('');
+  const [newStopName, setNewStopName] = useState('');
+  const [newStopLat, setNewStopLat] = useState('');
+  const [newStopLng, setNewStopLng] = useState('');
+  const [newStopRouteId, setNewStopRouteId] = useState('');
+  const [newStopOrder, setNewStopOrder] = useState('1');
+  const [assignDriverId, setAssignDriverId] = useState('');
+  const [assignBusId, setAssignBusId] = useState('');
+  const [assignRouteId, setAssignRouteId] = useState('');
+  const [announcementTitle, setAnnouncementTitle] = useState('');
+  const [announcementMsg, setAnnouncementMsg] = useState('');
+  const [driverEmail, setDriverEmail] = useState('');
+  const [driverPassword, setDriverPassword] = useState('');
+  const [driverName, setDriverName] = useState('');
+
+  useEffect(() => {
+    fetchAll();
+    const interval = setInterval(() => fetchBusLocations(), 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchAll = () => {
+    fetchBuses();
+    fetchRoutes();
+    fetchStops();
+    fetchDrivers();
+    fetchAssignments();
+    fetchAnnouncements();
+    fetchBusLocations();
+  };
+
+  const fetchBuses = async () => {
+    const { data } = await supabase.from('buses').select('*').order('bus_number');
+    if (data) setBuses(data as BusType[]);
+  };
+
+  const fetchRoutes = async () => {
+    const { data } = await supabase.from('routes').select('*').order('name');
+    if (data) setRoutes(data as RouteType[]);
+  };
+
+  const fetchStops = async () => {
+    const { data } = await supabase.from('route_stops').select('*').order('stop_order');
+    if (data) setStops(data as RouteStop[]);
+  };
+
+  const fetchDrivers = async () => {
+    const { data } = await supabase
+      .from('user_roles')
+      .select('user_id, profiles:user_id(full_name, email)')
+      .eq('role', 'driver');
+    if (data) setDrivers(data);
+  };
+
+  const fetchAssignments = async () => {
+    const { data } = await supabase
+      .from('driver_assignments')
+      .select('*, buses:bus_id(bus_number), profiles:driver_id(full_name), routes:route_id(name)')
+      .eq('is_active', true);
+    if (data) setAssignments(data);
+  };
+
+  const fetchAnnouncements = async () => {
+    const { data } = await supabase.from('announcements').select('*').order('created_at', { ascending: false });
+    if (data) setAnnouncements(data);
+  };
+
+  const fetchBusLocations = async () => {
+    const { data } = await supabase
+      .from('bus_locations')
+      .select('*, buses:bus_id(bus_number)')
+      .eq('is_tracking', true);
+    if (data) setBusLocations(data);
+  };
+
+  // CRUD operations
+  const addBus = async () => {
+    if (!newBusNumber) return;
+    const { error } = await supabase.from('buses').insert({
+      bus_number: newBusNumber,
+      capacity: parseInt(newBusCapacity) || 50,
+    });
+    if (error) toast.error(error.message);
+    else { toast.success('Bus added'); setNewBusNumber(''); fetchBuses(); }
+  };
+
+  const deleteBus = async (id: string) => {
+    await supabase.from('buses').delete().eq('id', id);
+    toast.success('Bus deleted');
+    fetchBuses();
+  };
+
+  const toggleBus = async (id: string, active: boolean) => {
+    await supabase.from('buses').update({ is_active: !active }).eq('id', id);
+    fetchBuses();
+  };
+
+  const addRoute = async () => {
+    if (!newRouteName) return;
+    const { error } = await supabase.from('routes').insert({
+      name: newRouteName,
+      description: newRouteDesc || null,
+    });
+    if (error) toast.error(error.message);
+    else { toast.success('Route added'); setNewRouteName(''); setNewRouteDesc(''); fetchRoutes(); }
+  };
+
+  const deleteRoute = async (id: string) => {
+    await supabase.from('routes').delete().eq('id', id);
+    toast.success('Route deleted');
+    fetchRoutes();
+  };
+
+  const addStop = async () => {
+    if (!newStopName || !newStopLat || !newStopLng || !newStopRouteId) return;
+    const { error } = await supabase.from('route_stops').insert({
+      route_id: newStopRouteId,
+      name: newStopName,
+      latitude: parseFloat(newStopLat),
+      longitude: parseFloat(newStopLng),
+      stop_order: parseInt(newStopOrder) || 1,
+    });
+    if (error) toast.error(error.message);
+    else {
+      toast.success('Stop added');
+      setNewStopName(''); setNewStopLat(''); setNewStopLng('');
+      fetchStops();
+    }
+  };
+
+  const createDriver = async () => {
+    if (!driverEmail || !driverPassword) return;
+    // Sign up the driver (they'll get student role by default via trigger)
+    const { data, error } = await supabase.auth.signUp({
+      email: driverEmail,
+      password: driverPassword,
+      options: { data: { full_name: driverName } },
+    });
+    if (error) { toast.error(error.message); return; }
+    if (data.user) {
+      // Change role to driver
+      await supabase.from('user_roles').update({ role: 'driver' as any }).eq('user_id', data.user.id);
+      toast.success('Driver account created');
+      setDriverEmail(''); setDriverPassword(''); setDriverName('');
+      fetchDrivers();
+    }
+  };
+
+  const assignDriver = async () => {
+    if (!assignDriverId || !assignBusId) return;
+    const { error } = await supabase.from('driver_assignments').insert({
+      driver_id: assignDriverId,
+      bus_id: assignBusId,
+      route_id: assignRouteId || null,
+    });
+    if (error) toast.error(error.message);
+    else { toast.success('Driver assigned'); fetchAssignments(); }
+  };
+
+  const sendAnnouncement = async () => {
+    if (!announcementTitle || !announcementMsg) return;
+    const { error } = await supabase.from('announcements').insert({
+      title: announcementTitle,
+      message: announcementMsg,
+      created_by: user!.id,
+    });
+    if (error) toast.error(error.message);
+    else {
+      toast.success('Announcement sent');
+      setAnnouncementTitle(''); setAnnouncementMsg('');
+      fetchAnnouncements();
+    }
+  };
+
+  const StatCard = ({ icon: Icon, label, value, color }: any) => (
+    <div className="glass-card p-4">
+      <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
+        <Icon className="w-5 h-5 text-primary-foreground" />
+      </div>
+      <p className="text-2xl font-bold text-foreground">{value}</p>
+      <p className="text-xs text-muted-foreground">{label}</p>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <div className="gradient-dark p-6 pb-16 rounded-b-3xl">
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+              <LayoutDashboard className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="font-bold text-primary-foreground">Admin Dashboard</h1>
+              <p className="text-xs text-primary-foreground/60">UniTrack Management</p>
+            </div>
+          </div>
+          <Button variant="ghost" size="icon" className="text-primary-foreground/70 hover:text-primary-foreground rounded-xl" onClick={signOut}>
+            <LogOut className="w-5 h-5" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="px-4 -mt-10 pb-8">
+        {/* Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+          <StatCard icon={Bus} label="Total Buses" value={buses.length} color="gradient-primary" />
+          <StatCard icon={Route} label="Routes" value={routes.length} color="gradient-success" />
+          <StatCard icon={Users} label="Drivers" value={drivers.length} color="gradient-warning" />
+          <StatCard icon={Activity} label="Active Now" value={busLocations.length} color="gradient-danger" />
+        </div>
+
+        <Tabs defaultValue="buses" className="w-full">
+          <TabsList className="w-full grid grid-cols-5 h-12 rounded-2xl bg-muted p-1 mb-4">
+            <TabsTrigger value="buses" className="rounded-xl text-xs">Buses</TabsTrigger>
+            <TabsTrigger value="routes" className="rounded-xl text-xs">Routes</TabsTrigger>
+            <TabsTrigger value="drivers" className="rounded-xl text-xs">Drivers</TabsTrigger>
+            <TabsTrigger value="announce" className="rounded-xl text-xs">Announce</TabsTrigger>
+            <TabsTrigger value="live" className="rounded-xl text-xs">Live</TabsTrigger>
+          </TabsList>
+
+          {/* BUSES TAB */}
+          <TabsContent value="buses">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
+              <h3 className="font-bold text-foreground mb-4">Manage Buses</h3>
+              <div className="flex gap-2 mb-4">
+                <Input placeholder="Bus Number (e.g. BUS-01)" value={newBusNumber} onChange={e => setNewBusNumber(e.target.value)} className="rounded-xl" />
+                <Input placeholder="Capacity" type="number" value={newBusCapacity} onChange={e => setNewBusCapacity(e.target.value)} className="rounded-xl w-24" />
+                <Button onClick={addBus} className="gradient-primary text-primary-foreground rounded-xl">
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              <div className="space-y-2">
+                {buses.map(bus => (
+                  <div key={bus.id} className="flex items-center justify-between p-3 bg-muted rounded-xl">
+                    <div className="flex items-center gap-3">
+                      <Bus className="w-5 h-5 text-primary" />
+                      <div>
+                        <p className="font-semibold text-sm text-foreground">{bus.bus_number}</p>
+                        <p className="text-xs text-muted-foreground">{bus.capacity} seats</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => toggleBus(bus.id, bus.is_active)}>
+                        {bus.is_active ? <Power className="w-4 h-4 text-success" /> : <PowerOff className="w-4 h-4 text-destructive" />}
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteBus(bus.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </TabsContent>
+
+          {/* ROUTES TAB */}
+          <TabsContent value="routes">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+              <div className="glass-card p-5">
+                <h3 className="font-bold text-foreground mb-4">Manage Routes</h3>
+                <div className="flex gap-2 mb-4">
+                  <Input placeholder="Route Name" value={newRouteName} onChange={e => setNewRouteName(e.target.value)} className="rounded-xl" />
+                  <Input placeholder="Description" value={newRouteDesc} onChange={e => setNewRouteDesc(e.target.value)} className="rounded-xl" />
+                  <Button onClick={addRoute} className="gradient-primary text-primary-foreground rounded-xl">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {routes.map(route => (
+                    <div key={route.id} className="flex items-center justify-between p-3 bg-muted rounded-xl">
+                      <div className="flex items-center gap-3">
+                        <Route className="w-5 h-5 text-primary" />
+                        <div>
+                          <p className="font-semibold text-sm text-foreground">{route.name}</p>
+                          <p className="text-xs text-muted-foreground">{route.description}</p>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteRoute(route.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="glass-card p-5">
+                <h3 className="font-bold text-foreground mb-4">Add Route Stop</h3>
+                <div className="grid grid-cols-2 gap-2 mb-3">
+                  <Select value={newStopRouteId} onValueChange={setNewStopRouteId}>
+                    <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Route" /></SelectTrigger>
+                    <SelectContent>
+                      {routes.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Input placeholder="Stop Name" value={newStopName} onChange={e => setNewStopName(e.target.value)} className="rounded-xl" />
+                  <Input placeholder="Latitude" value={newStopLat} onChange={e => setNewStopLat(e.target.value)} className="rounded-xl" />
+                  <Input placeholder="Longitude" value={newStopLng} onChange={e => setNewStopLng(e.target.value)} className="rounded-xl" />
+                  <Input placeholder="Order" type="number" value={newStopOrder} onChange={e => setNewStopOrder(e.target.value)} className="rounded-xl" />
+                  <Button onClick={addStop} className="gradient-primary text-primary-foreground rounded-xl">
+                    <Plus className="w-4 h-4 mr-1" /> Add Stop
+                  </Button>
+                </div>
+                <div className="space-y-1">
+                  {stops.map(stop => (
+                    <div key={stop.id} className="flex items-center gap-2 p-2 bg-muted rounded-lg text-sm">
+                      <MapPin className="w-4 h-4 text-primary" />
+                      <span className="text-foreground font-medium">{stop.name}</span>
+                      <span className="text-xs text-muted-foreground">({stop.latitude.toFixed(4)}, {stop.longitude.toFixed(4)})</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </TabsContent>
+
+          {/* DRIVERS TAB */}
+          <TabsContent value="drivers">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+              <div className="glass-card p-5">
+                <h3 className="font-bold text-foreground mb-4">Create Driver Account</h3>
+                <div className="space-y-2 mb-4">
+                  <Input placeholder="Driver Name" value={driverName} onChange={e => setDriverName(e.target.value)} className="rounded-xl" />
+                  <Input placeholder="Email" type="email" value={driverEmail} onChange={e => setDriverEmail(e.target.value)} className="rounded-xl" />
+                  <Input placeholder="Password" type="password" value={driverPassword} onChange={e => setDriverPassword(e.target.value)} className="rounded-xl" />
+                  <Button onClick={createDriver} className="w-full gradient-primary text-primary-foreground rounded-xl">
+                    <UserPlus className="w-4 h-4 mr-2" /> Create Driver
+                  </Button>
+                </div>
+              </div>
+
+              <div className="glass-card p-5">
+                <h3 className="font-bold text-foreground mb-4">Assign Driver to Bus</h3>
+                <div className="space-y-2 mb-4">
+                  <Select value={assignDriverId} onValueChange={setAssignDriverId}>
+                    <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Driver" /></SelectTrigger>
+                    <SelectContent>
+                      {drivers.map((d: any) => (
+                        <SelectItem key={d.user_id} value={d.user_id}>
+                          {d.profiles?.full_name || d.profiles?.email || d.user_id}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={assignBusId} onValueChange={setAssignBusId}>
+                    <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Bus" /></SelectTrigger>
+                    <SelectContent>
+                      {buses.map(b => <SelectItem key={b.id} value={b.id}>{b.bus_number}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Select value={assignRouteId} onValueChange={setAssignRouteId}>
+                    <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Route (optional)" /></SelectTrigger>
+                    <SelectContent>
+                      {routes.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Button onClick={assignDriver} className="w-full gradient-success text-primary-foreground rounded-xl">
+                    Assign Driver
+                  </Button>
+                </div>
+                <div className="space-y-2">
+                  {assignments.map((a: any) => (
+                    <div key={a.id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
+                      <Users className="w-5 h-5 text-primary" />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{a.profiles?.full_name || 'Driver'}</p>
+                        <p className="text-xs text-muted-foreground">{a.buses?.bus_number} • {a.routes?.name || 'No route'}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          </TabsContent>
+
+          {/* ANNOUNCEMENTS TAB */}
+          <TabsContent value="announce">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
+              <h3 className="font-bold text-foreground mb-4">Send Announcement</h3>
+              <div className="space-y-2 mb-4">
+                <Input placeholder="Title" value={announcementTitle} onChange={e => setAnnouncementTitle(e.target.value)} className="rounded-xl" />
+                <textarea
+                  placeholder="Message..."
+                  value={announcementMsg}
+                  onChange={e => setAnnouncementMsg(e.target.value)}
+                  className="w-full p-3 rounded-xl border bg-background text-foreground text-sm min-h-[100px] resize-none"
+                />
+                <Button onClick={sendAnnouncement} className="w-full gradient-primary text-primary-foreground rounded-xl">
+                  <Bell className="w-4 h-4 mr-2" /> Send Announcement
+                </Button>
+              </div>
+              <div className="space-y-2 mt-4">
+                {announcements.map((a: any) => (
+                  <div key={a.id} className="p-3 bg-muted rounded-xl">
+                    <p className="font-semibold text-sm text-foreground">{a.title}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{a.message}</p>
+                    <p className="text-xs text-muted-foreground/60 mt-1">{new Date(a.created_at).toLocaleString()}</p>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </TabsContent>
+
+          {/* LIVE TAB */}
+          <TabsContent value="live">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
+              <h3 className="font-bold text-foreground mb-4">Live Bus Tracking</h3>
+              {busLocations.length === 0 ? (
+                <div className="text-center py-8">
+                  <Activity className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">No buses currently tracking</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {busLocations.map((loc: any) => (
+                    <div key={loc.id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
+                      <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+                        <Bus className="w-5 h-5 text-primary-foreground" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="font-semibold text-sm text-foreground">{loc.buses?.bus_number || 'Bus'}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)} • {loc.seat_status}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <div className="w-2 h-2 rounded-full bg-success animate-pulse" />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {new Date(loc.updated_at).toLocaleTimeString()}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}
