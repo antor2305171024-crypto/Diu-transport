@@ -525,6 +525,33 @@ export default function AdminDashboard() {
                   </SelectContent>
                 </Select>
 
+                {/* Google Maps Link Import */}
+                <div className="mb-3 p-3 border-2 border-dashed border-primary/30 rounded-xl bg-primary/5">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Link className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium text-foreground">Google Maps Link থেকে Import</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Google Maps direction link paste করুন..."
+                      value={gmapsLink}
+                      onChange={e => setGmapsLink(e.target.value)}
+                      className="rounded-xl text-xs flex-1"
+                    />
+                    <Button
+                      onClick={importFromGoogleMapsLink}
+                      disabled={gmapsLoading || !geoRouteId}
+                      size="sm"
+                      className="rounded-xl gradient-primary text-primary-foreground"
+                    >
+                      {gmapsLoading ? '⏳ Loading...' : '🗺️ Import'}
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    Google Maps এ directions খুলুন → URL copy করুন → এখানে paste করুন
+                  </p>
+                </div>
+
                 {/* GPX File Upload */}
                 <div className="mb-3">
                   <label className="flex items-center gap-2 cursor-pointer border-2 border-dashed border-muted-foreground/30 rounded-xl p-3 hover:border-primary/50 transition-colors">
