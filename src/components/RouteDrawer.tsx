@@ -305,7 +305,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         toast.loading(`Batch ${Math.floor(i / (BATCH_SIZE - 1)) + 1}/${Math.ceil((waypoints.length - 1) / (BATCH_SIZE - 1))} প্রসেস হচ্ছে...`, { id: 'osrm' });
       }
 
-      const cleanedCoordinates = removeRetracing(allCoordinates);
+      const cleanedCoordinates = deduplicateConsecutive(allCoordinates);
       const mergedGeometry = { type: 'LineString', coordinates: cleanedCoordinates };
       setGeneratedGeometry(mergedGeometry);
 
@@ -344,12 +344,10 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         if (freshData?.route_geometry) {
           const old = freshData.route_geometry as any;
           if (old?.type === 'LineString' && Array.isArray(old?.coordinates) && old.coordinates.length > 0) {
-            const rawMerged = [...old.coordinates, ...generatedGeometry.coordinates];
-            // Clean the ENTIRE merged path to remove any retracing/overlapping segments
-            const cleanedMerged = removeRetracing(rawMerged);
+            const merged = smartMerge(old.coordinates, generatedGeometry.coordinates);
+            const cleanedMerged = deduplicateConsecutive(merged);
             finalGeometry = { type: 'LineString', coordinates: cleanedMerged };
-            const removed = rawMerged.length - cleanedMerged.length;
-            toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${cleanedMerged.length} points${removed > 0 ? ` (${removed} duplicate সরানো)` : ''}`);
+            toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${cleanedMerged.length} points (smart merge)`);
           }
         }
       }
