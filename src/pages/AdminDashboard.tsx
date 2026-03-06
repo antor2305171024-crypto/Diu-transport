@@ -281,6 +281,7 @@ export default function AdminDashboard() {
     else { toast.success('Route geometry cleared'); fetchRoutes(); }
   };
 
+  const StatCard = ({ icon: Icon, label, value, color }: any) => (
     <div className="glass-card p-4">
       <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
         <Icon className="w-5 h-5 text-primary-foreground" />
