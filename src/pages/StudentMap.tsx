@@ -366,44 +366,76 @@ export default function StudentMap() {
     );
   }, [routesWithStops]);
 
-  const filteredStops = useMemo(() => {
-    if (!searchQuery.trim()) return allStops;
-    const q = searchQuery.toLowerCase();
-    return allStops.filter(s => s.name.toLowerCase().includes(q) || s.routeName.toLowerCase().includes(q));
-  }, [allStops, searchQuery]);
+  // Deduplicated stops by name — each unique stop name once, with list of routes it belongs to
+  const uniqueStops = useMemo(() => {
+    const map = new Map<string, { name: string; latitude: number; longitude: number; routes: Array<{ id: string; name: string; color: string | null }> }>();
+    for (const stop of allStops) {
+      const key = stop.name.trim().toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { name: stop.name, latitude: stop.latitude, longitude: stop.longitude, routes: [] });
+      }
+      const entry = map.get(key)!;
+      if (!entry.routes.some(r => r.id === stop.routeId)) {
+        entry.routes.push({ id: stop.routeId, name: stop.routeName, color: stop.routeColor });
+      }
+    }
+    return Array.from(map.values());
+  }, [allStops]);
 
-  // Find matching routes between origin and destination
+  const filteredStops = useMemo(() => {
+    if (!searchQuery.trim()) return uniqueStops;
+    const q = searchQuery.toLowerCase();
+    return uniqueStops.filter(s => s.name.toLowerCase().includes(q) || s.routes.some(r => r.name.toLowerCase().includes(q)));
+  }, [uniqueStops, searchQuery]);
+
+  // Find matching routes between origin and destination (by name)
   const matchingRouteSegment = useMemo(() => {
     if (!originStop || !destinationStop) return null;
-    const originStopData = allStops.find(s => s.id === originStop);
-    const destStopData = allStops.find(s => s.id === destinationStop);
-    if (!originStopData || !destStopData) return null;
 
-    // Find route(s) that contain both stops
+    // Find all routes containing both stop names
+    const originKey = originStop.trim().toLowerCase();
+    const destKey = destinationStop.trim().toLowerCase();
+
+    let bestMatch: { routeName: string; routeColor: string; stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>; origin: { name: string; latitude: number; longitude: number }; destination: { name: string; latitude: number; longitude: number } } | null = null;
+
     for (const route of routesWithStops) {
-      const originIdx = route.stops.findIndex(s => s.id === originStop);
-      const destIdx = route.stops.findIndex(s => s.id === destinationStop);
+      const originIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === originKey);
+      const destIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === destKey);
       if (originIdx !== -1 && destIdx !== -1) {
         const start = Math.min(originIdx, destIdx);
         const end = Math.max(originIdx, destIdx);
-        return {
-          routeName: route.name,
-          routeColor: route.color || '#6366f1',
-          stops: route.stops.slice(start, end + 1),
-          origin: originStopData,
-          destination: destStopData,
-        };
+        const segmentStops = route.stops.slice(start, end + 1);
+        // Pick shortest segment if multiple routes match
+        if (!bestMatch || segmentStops.length < bestMatch.stops.length) {
+          bestMatch = {
+            routeName: route.name,
+            routeColor: route.color || '#6366f1',
+            stops: segmentStops,
+            origin: route.stops[originIdx],
+            destination: route.stops[destIdx],
+          };
+        }
       }
     }
-    // If no single route, show direct path between the two stops
+
+    if (bestMatch) return bestMatch;
+
+    // No direct route found
+    const originData = uniqueStops.find(s => s.name.trim().toLowerCase() === originKey);
+    const destData = uniqueStops.find(s => s.name.trim().toLowerCase() === destKey);
+    if (!originData || !destData) return null;
+
     return {
       routeName: 'Direct',
       routeColor: '#f59e0b',
-      stops: [originStopData, destStopData],
-      origin: originStopData,
-      destination: destStopData,
+      stops: [
+        { id: 'origin', name: originData.name, latitude: originData.latitude, longitude: originData.longitude, stop_order: 0 },
+        { id: 'dest', name: destData.name, latitude: destData.latitude, longitude: destData.longitude, stop_order: 1 },
+      ],
+      origin: originData,
+      destination: destData,
     };
-  }, [originStop, destinationStop, routesWithStops, allStops]);
+  }, [originStop, destinationStop, routesWithStops, uniqueStops]);
 
   // Draw highlighted route segment
   useEffect(() => {
