@@ -172,15 +172,28 @@ export default function StudentMap() {
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
-      .select('*, buses:bus_id(bus_number, capacity), profiles:driver_id(full_name)')
+      .select('*, buses:bus_id(bus_number, capacity)')
       .eq('is_tracking', true);
 
     if (data) {
+      // Fetch driver names separately since there's no FK from bus_locations to profiles
+      const driverIds = [...new Set(data.map((d: any) => d.driver_id).filter(Boolean))];
+      let driverMap: Record<string, string> = {};
+      if (driverIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, full_name')
+          .in('user_id', driverIds);
+        if (profiles) {
+          driverMap = Object.fromEntries(profiles.map(p => [p.user_id, p.full_name || '']));
+        }
+      }
+
       const mapped: BusWithDetails[] = data.map((d: any) => ({
         ...d,
         bus_number: d.buses?.bus_number,
         capacity: d.buses?.capacity,
-        driver_name: d.profiles?.full_name,
+        driver_name: d.driver_id ? driverMap[d.driver_id] : undefined,
       }));
       setBuses(mapped);
       if (selectedBus) {
