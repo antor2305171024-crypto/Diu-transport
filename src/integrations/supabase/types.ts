@@ -233,6 +233,7 @@ export type Database = {
           id: string
           is_active: boolean
           name: string
+          route_geometry: Json | null
         }
         Insert: {
           color?: string | null
@@ -241,6 +242,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name: string
+          route_geometry?: Json | null
         }
         Update: {
           color?: string | null
@@ -249,6 +251,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           name?: string
+          route_geometry?: Json | null
         }
         Relationships: []
       }
