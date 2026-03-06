@@ -124,7 +124,22 @@ export default function StudentMap() {
     fetchAnnouncements();
     fetchRoutesWithStops();
     const interval = setInterval(fetchBuses, 5000);
-    return () => clearInterval(interval);
+
+    // Realtime: auto-refresh routes when geometry is updated
+    const routesChannel = supabase
+      .channel('routes-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'routes' }, () => {
+        fetchRoutesWithStops();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'route_stops' }, () => {
+        fetchRoutesWithStops();
+      })
+      .subscribe();
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(routesChannel);
+    };
   }, []);
 
   // Update markers when buses change
