@@ -335,7 +335,7 @@ export default function StudentMap() {
         const isSelected = selectedRoute === route.id;
 
         // Draw road-following polyline: prefer stored geometry, then OSRM
-        if (route.stops.length > 1) {
+        if (route.stops.length > 1 || route.route_geometry) {
           const roadPath = await getRoutePath(route);
           if (cancelled) return;
           const latlngs = roadPath || route.stops.map(s => [s.latitude, s.longitude] as [number, number]);
