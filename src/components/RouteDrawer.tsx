@@ -276,9 +276,12 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         if (freshData?.route_geometry) {
           const old = freshData.route_geometry as any;
           if (old?.type === 'LineString' && Array.isArray(old?.coordinates) && old.coordinates.length > 0) {
-            const merged = [...old.coordinates, ...generatedGeometry.coordinates];
-            finalGeometry = { type: 'LineString', coordinates: merged };
-            toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${merged.length} points মার্জ হয়েছে`);
+            const rawMerged = [...old.coordinates, ...generatedGeometry.coordinates];
+            // Clean the ENTIRE merged path to remove any retracing/overlapping segments
+            const cleanedMerged = removeRetracing(rawMerged);
+            finalGeometry = { type: 'LineString', coordinates: cleanedMerged };
+            const removed = rawMerged.length - cleanedMerged.length;
+            toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${cleanedMerged.length} points${removed > 0 ? ` (${removed} duplicate সরানো)` : ''}`);
           }
         }
       }
