@@ -614,7 +614,7 @@ export default function StudentMap() {
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">From</span>
                 <span className="text-foreground font-medium">
-                  {originStop ? allStops.find(s => s.id === originStop)?.name || 'Selected' : 'Select start'}
+                  {originStop || 'Select start'}
                 </span>
               </button>
               <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -626,7 +626,7 @@ export default function StudentMap() {
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">To</span>
                 <span className="text-foreground font-medium">
-                  {destinationStop ? allStops.find(s => s.id === destinationStop)?.name || 'Selected' : 'Select end'}
+                  {destinationStop || 'Select end'}
                 </span>
               </button>
             </div>
@@ -642,24 +642,30 @@ export default function StudentMap() {
             <div className="max-h-40 overflow-auto space-y-1">
               {filteredStops.map(stop => (
                 <button
-                  key={`${stop.id}-${stop.routeId}`}
+                  key={stop.name}
                   className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
-                    (searchField === 'origin' && originStop === stop.id) || (searchField === 'destination' && destinationStop === stop.id)
+                    (searchField === 'origin' && originStop === stop.name) || (searchField === 'destination' && destinationStop === stop.name)
                       ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
                   }`}
                   onClick={() => {
                     if (searchField === 'origin') {
-                      setOriginStop(stop.id);
+                      setOriginStop(stop.name);
                       setSearchField('destination');
                     } else {
-                      setDestinationStop(stop.id);
+                      setDestinationStop(stop.name);
                     }
                     setSearchQuery('');
                   }}
                 >
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stop.routeColor || '#6366f1' }} />
+                  <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
                   <span className="flex-1">{stop.name}</span>
-                  <span className="text-muted-foreground text-[10px]">{stop.routeName.replace(/^R\d+ - /, '')}</span>
+                  <div className="flex gap-1">
+                    {stop.routes.map(r => (
+                      <span key={r.id} className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-primary-foreground" style={{ background: r.color || '#6366f1' }}>
+                        {r.name.replace(/^R\d+ - /, '').substring(0, 8)}
+                      </span>
+                    ))}
+                  </div>
                 </button>
               ))}
             </div>
@@ -672,12 +678,17 @@ export default function StudentMap() {
                     {matchingRouteSegment.routeName === 'Direct' ? 'No direct route found' : `Via ${matchingRouteSegment.routeName}`}
                   </span>
                 </div>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[10px] text-muted-foreground mb-1">
                   {matchingRouteSegment.stops.length} stops • {getDistanceKm(
                     matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
                     matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
                   ).toFixed(1)} km (approx)
                 </p>
+                {matchingRouteSegment.routeName !== 'Direct' && (
+                  <p className="text-[10px] text-muted-foreground">
+                    {matchingRouteSegment.stops.map(s => s.name).join(' → ')}
+                  </p>
+                )}
               </div>
             )}
           </motion.div>
