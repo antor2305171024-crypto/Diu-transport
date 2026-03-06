@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 
@@ -12,6 +12,20 @@ interface BusWithDetails extends BusLocation {
   bus_number?: string;
   route_name?: string;
   capacity?: number;
+}
+
+interface RouteWithStops {
+  id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  stops: Array<{
+    id: string;
+    name: string;
+    latitude: number;
+    longitude: number;
+    stop_order: number;
+  }>;
 }
 
 function createBusIcon(seatStatus: string) {
@@ -38,16 +52,32 @@ function createBusIcon(seatStatus: string) {
   });
 }
 
+function createStopIcon(color: string) {
+  return L.divIcon({
+    className: 'stop-marker',
+    html: `
+      <div style="width:24px;height:24px;border-radius:50%;background:${color || '#6366f1'};border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>
+    `,
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    popupAnchor: [0, -12],
+  });
+}
+
 export default function StudentMap() {
   const { signOut } = useAuth();
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
+  const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
   const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
+  const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  const stopMarkersRef = useRef<L.Marker[]>([]);
+  const routePolylinesRef = useRef<L.Polyline[]>([]);
   const hasFitBoundsRef = useRef(false);
 
   // Initialize map
@@ -84,6 +114,7 @@ export default function StudentMap() {
   useEffect(() => {
     fetchBuses();
     fetchAnnouncements();
+    fetchRoutesWithStops();
     const interval = setInterval(fetchBuses, 5000);
     return () => clearInterval(interval);
   }, []);
@@ -167,6 +198,56 @@ export default function StudentMap() {
     if (data) setAnnouncements(data);
   };
 
+  const fetchRoutesWithStops = async () => {
+    const { data: routesData } = await supabase.from('routes').select('*').eq('is_active', true);
+    const { data: stopsData } = await supabase.from('route_stops').select('*').order('stop_order');
+    if (routesData && stopsData) {
+      const mapped: RouteWithStops[] = routesData.map((r: any) => ({
+        ...r,
+        stops: stopsData.filter((s: any) => s.route_id === r.id),
+      }));
+      setRoutesWithStops(mapped);
+    }
+  };
+
+  // Draw route stops and polylines on the map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || routesWithStops.length === 0) return;
+
+    stopMarkersRef.current.forEach(m => m.remove());
+    stopMarkersRef.current = [];
+    routePolylinesRef.current.forEach(p => p.remove());
+    routePolylinesRef.current = [];
+
+    const routesToShow = selectedRoute
+      ? routesWithStops.filter(r => r.id === selectedRoute)
+      : routesWithStops;
+
+    routesToShow.forEach(route => {
+      const color = route.color || '#6366f1';
+      if (route.stops.length > 1) {
+        const latlngs = route.stops.map(s => [s.latitude, s.longitude] as [number, number]);
+        const polyline = L.polyline(latlngs, { color, weight: 4, opacity: 0.7, dashArray: '10, 8' }).addTo(map);
+        routePolylinesRef.current.push(polyline);
+      }
+      route.stops.forEach(stop => {
+        const marker = L.marker([stop.latitude, stop.longitude], { icon: createStopIcon(color) }).addTo(map);
+        marker.bindPopup(`<div style="font-family:system-ui;min-width:140px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span></div>`);
+        stopMarkersRef.current.push(marker);
+      });
+    });
+
+    if (buses.length === 0 && !hasFitBoundsRef.current) {
+      const allStops = routesToShow.flatMap(r => r.stops);
+      if (allStops.length > 0) {
+        const bounds = L.latLngBounds(allStops.map(s => [s.latitude, s.longitude] as [number, number]));
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
+        hasFitBoundsRef.current = true;
+      }
+    }
+  }, [routesWithStops, selectedRoute, buses.length]);
+
   const getBestBus = () => {
     if (!userLocation || buses.length < 2) return null;
     return buses.reduce((best, bus) => {
@@ -218,6 +299,33 @@ export default function StudentMap() {
             </Button>
           </div>
         </div>
+
+        {/* Route filter chips */}
+        {routesWithStops.length > 0 && (
+          <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              onClick={() => setSelectedRoute(null)}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                !selectedRoute ? 'bg-primary text-primary-foreground' : 'glass-card text-foreground'
+              }`}
+            >
+              All Routes
+            </button>
+            {routesWithStops.map(route => (
+              <button
+                key={route.id}
+                onClick={() => setSelectedRoute(selectedRoute === route.id ? null : route.id)}
+                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                  selectedRoute === route.id ? 'text-primary-foreground' : 'glass-card text-foreground'
+                }`}
+                style={selectedRoute === route.id ? { background: route.color || '#6366f1' } : {}}
+              >
+                <span className="w-2 h-2 rounded-full" style={{ background: route.color || '#6366f1' }} />
+                {route.name.replace(/^R\d+ - /, '')}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Announcements panel */}
