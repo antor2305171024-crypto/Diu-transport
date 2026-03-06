@@ -366,44 +366,76 @@ export default function StudentMap() {
     );
   }, [routesWithStops]);
 
-  const filteredStops = useMemo(() => {
-    if (!searchQuery.trim()) return allStops;
-    const q = searchQuery.toLowerCase();
-    return allStops.filter(s => s.name.toLowerCase().includes(q) || s.routeName.toLowerCase().includes(q));
-  }, [allStops, searchQuery]);
+  // Deduplicated stops by name — each unique stop name once, with list of routes it belongs to
+  const uniqueStops = useMemo(() => {
+    const map = new Map<string, { name: string; latitude: number; longitude: number; routes: Array<{ id: string; name: string; color: string | null }> }>();
+    for (const stop of allStops) {
+      const key = stop.name.trim().toLowerCase();
+      if (!map.has(key)) {
+        map.set(key, { name: stop.name, latitude: stop.latitude, longitude: stop.longitude, routes: [] });
+      }
+      const entry = map.get(key)!;
+      if (!entry.routes.some(r => r.id === stop.routeId)) {
+        entry.routes.push({ id: stop.routeId, name: stop.routeName, color: stop.routeColor });
+      }
+    }
+    return Array.from(map.values());
+  }, [allStops]);
 
-  // Find matching routes between origin and destination
+  const filteredStops = useMemo(() => {
+    if (!searchQuery.trim()) return uniqueStops;
+    const q = searchQuery.toLowerCase();
+    return uniqueStops.filter(s => s.name.toLowerCase().includes(q) || s.routes.some(r => r.name.toLowerCase().includes(q)));
+  }, [uniqueStops, searchQuery]);
+
+  // Find matching routes between origin and destination (by name)
   const matchingRouteSegment = useMemo(() => {
     if (!originStop || !destinationStop) return null;
-    const originStopData = allStops.find(s => s.id === originStop);
-    const destStopData = allStops.find(s => s.id === destinationStop);
-    if (!originStopData || !destStopData) return null;
 
-    // Find route(s) that contain both stops
+    // Find all routes containing both stop names
+    const originKey = originStop.trim().toLowerCase();
+    const destKey = destinationStop.trim().toLowerCase();
+
+    let bestMatch: { routeName: string; routeColor: string; stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>; origin: { name: string; latitude: number; longitude: number }; destination: { name: string; latitude: number; longitude: number } } | null = null;
+
     for (const route of routesWithStops) {
-      const originIdx = route.stops.findIndex(s => s.id === originStop);
-      const destIdx = route.stops.findIndex(s => s.id === destinationStop);
+      const originIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === originKey);
+      const destIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === destKey);
       if (originIdx !== -1 && destIdx !== -1) {
         const start = Math.min(originIdx, destIdx);
         const end = Math.max(originIdx, destIdx);
-        return {
-          routeName: route.name,
-          routeColor: route.color || '#6366f1',
-          stops: route.stops.slice(start, end + 1),
-          origin: originStopData,
-          destination: destStopData,
-        };
+        const segmentStops = route.stops.slice(start, end + 1);
+        // Pick shortest segment if multiple routes match
+        if (!bestMatch || segmentStops.length < bestMatch.stops.length) {
+          bestMatch = {
+            routeName: route.name,
+            routeColor: route.color || '#6366f1',
+            stops: segmentStops,
+            origin: route.stops[originIdx],
+            destination: route.stops[destIdx],
+          };
+        }
       }
     }
-    // If no single route, show direct path between the two stops
+
+    if (bestMatch) return bestMatch;
+
+    // No direct route found
+    const originData = uniqueStops.find(s => s.name.trim().toLowerCase() === originKey);
+    const destData = uniqueStops.find(s => s.name.trim().toLowerCase() === destKey);
+    if (!originData || !destData) return null;
+
     return {
       routeName: 'Direct',
       routeColor: '#f59e0b',
-      stops: [originStopData, destStopData],
-      origin: originStopData,
-      destination: destStopData,
+      stops: [
+        { id: 'origin', name: originData.name, latitude: originData.latitude, longitude: originData.longitude, stop_order: 0 },
+        { id: 'dest', name: destData.name, latitude: destData.latitude, longitude: destData.longitude, stop_order: 1 },
+      ],
+      origin: originData,
+      destination: destData,
     };
-  }, [originStop, destinationStop, routesWithStops, allStops]);
+  }, [originStop, destinationStop, routesWithStops, uniqueStops]);
 
   // Draw highlighted route segment
   useEffect(() => {
@@ -582,7 +614,7 @@ export default function StudentMap() {
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">From</span>
                 <span className="text-foreground font-medium">
-                  {originStop ? allStops.find(s => s.id === originStop)?.name || 'Selected' : 'Select start'}
+                  {originStop || 'Select start'}
                 </span>
               </button>
               <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -594,7 +626,7 @@ export default function StudentMap() {
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">To</span>
                 <span className="text-foreground font-medium">
-                  {destinationStop ? allStops.find(s => s.id === destinationStop)?.name || 'Selected' : 'Select end'}
+                  {destinationStop || 'Select end'}
                 </span>
               </button>
             </div>
@@ -610,24 +642,30 @@ export default function StudentMap() {
             <div className="max-h-40 overflow-auto space-y-1">
               {filteredStops.map(stop => (
                 <button
-                  key={`${stop.id}-${stop.routeId}`}
+                  key={stop.name}
                   className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
-                    (searchField === 'origin' && originStop === stop.id) || (searchField === 'destination' && destinationStop === stop.id)
+                    (searchField === 'origin' && originStop === stop.name) || (searchField === 'destination' && destinationStop === stop.name)
                       ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
                   }`}
                   onClick={() => {
                     if (searchField === 'origin') {
-                      setOriginStop(stop.id);
+                      setOriginStop(stop.name);
                       setSearchField('destination');
                     } else {
-                      setDestinationStop(stop.id);
+                      setDestinationStop(stop.name);
                     }
                     setSearchQuery('');
                   }}
                 >
-                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: stop.routeColor || '#6366f1' }} />
+                  <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
                   <span className="flex-1">{stop.name}</span>
-                  <span className="text-muted-foreground text-[10px]">{stop.routeName.replace(/^R\d+ - /, '')}</span>
+                  <div className="flex gap-1">
+                    {stop.routes.map(r => (
+                      <span key={r.id} className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-primary-foreground" style={{ background: r.color || '#6366f1' }}>
+                        {r.name.replace(/^R\d+ - /, '').substring(0, 8)}
+                      </span>
+                    ))}
+                  </div>
                 </button>
               ))}
             </div>
@@ -640,12 +678,17 @@ export default function StudentMap() {
                     {matchingRouteSegment.routeName === 'Direct' ? 'No direct route found' : `Via ${matchingRouteSegment.routeName}`}
                   </span>
                 </div>
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-[10px] text-muted-foreground mb-1">
                   {matchingRouteSegment.stops.length} stops • {getDistanceKm(
                     matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
                     matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
                   ).toFixed(1)} km (approx)
                 </p>
+                {matchingRouteSegment.routeName !== 'Direct' && (
+                  <p className="text-[10px] text-muted-foreground">
+                    {matchingRouteSegment.stops.map(s => s.name).join(' → ')}
+                  </p>
+                )}
               </div>
             )}
           </motion.div>

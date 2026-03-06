@@ -1,39 +1,72 @@
 
 
-## Plan: Fix Route Search — Name-Based Matching & Deduplicated Stops
+## Plan: Enhanced Student Map with Arrival Predictions & Improved Bus Details
 
-### Problem
-When you select "Dhanmondi" and "DSC" in the route search, the system fails because:
-1. **Duplicate stops in search list** — "Daffodil Smart City" appears 10 times (once per route). Same for "Dhanmondi".
-2. **Matching uses `stop.id`** — If you pick "Dhanmondi" from R5's row and "DSC" from R1's row, their IDs belong to different routes, so no match is found.
-3. **OSRM only gets the segment stops** — Even when matched, it only sends a few waypoints. For a complete road-following path like Google Maps, all intermediate stops must be sent to OSRM in order.
+### What exists now
+- OpenStreetMap + Leaflet.js map with OSRM road-following routes (already working)
+- Custom animated bus icons with color-coded seat status
+- Route filter chips, stop markers, route polylines
+- Basic bus detail panel (ETA, distance, capacity)
+- Best bus recommendation
 
-### Solution — Single file change: `src/pages/StudentMap.tsx`
+### What needs to be added/improved
 
-#### 1. Deduplicate stops in search list
-- Group `allStops` by stop **name** (case-insensitive trim).
-- Show each unique stop name once, with small badges showing which routes serve it (e.g., "R1, R5, R7").
-- Store the selected stop by **name** instead of **id**.
+#### 1. Enhanced Bus Click Panel — Show more details
+Currently clicking a bus shows: bus number, seat status, ETA, distance, capacity.
+**Add**: driver name, current speed, nearest stop name + distance to it.
 
-#### 2. Match routes by stop name, not ID
-- Update `matchingRouteSegment` logic:
-  - For each route, check if it has stops whose **name** matches both `originStopName` and `destinationStopName`.
-  - If found, extract the segment between origin and destination (inclusive), sorted by `stop_order`.
-  - If multiple routes match, pick the one with the fewest stops in the segment (shortest path).
+- Fetch driver name by joining `bus_locations.driver_id` → `profiles` table
+- Update `fetchBuses` query to include `profiles` via driver_id
+- Calculate nearest stop from `routesWithStops` data for each bus
+- Show speed in km/h from `bus.speed`
 
-#### 3. Send ALL segment stops to OSRM for complete road path
-- Currently `fetchOSRMRoute` receives the matched segment stops — this is correct.
-- Ensure all intermediate stops between origin and destination on the matched route are included, in `stop_order` sequence. This gives OSRM enough waypoints to trace the full road path (like Google Maps).
+#### 2. Bus Arrival Prediction Ticker
+A scrolling/animated notification bar at the bottom showing live predictions like:
+- "Bus-03 arriving in 4 minutes"
+- "Bus-05 arriving in 9 minutes"  
+- "Bus-02 almost full"
 
-#### 4. State changes
-- `originStop` / `destinationStop`: change from storing `stop.id` (string) to storing **stop name** (string).
-- `allStops` memo stays, but add a `uniqueStops` memo that deduplicates by name, each entry listing route names/colors it belongs to.
-- `filteredStops` filters `uniqueStops` instead of `allStops`.
-- Search result UI: show stop name once with route badges, not repeated rows.
+- Compute ETA from each active bus to the user's location
+- Show seat warnings for buses that are nearly full
+- Auto-rotating banner using framer-motion AnimatePresence
+- Only show when no bus is selected and buses exist
 
-#### 5. Display matched route info
-- Show "Via R1 — Dhanmondi ↔ DSC" with the full stop list: Dhanmondi → Shyamoli Square → Technical Mor → ... → DSC.
-- The yellow highlight polyline follows the actual road via OSRM through all 11 stops.
+#### 3. Stop popups show distance from nearest bus
+When clicking a stop marker, show which bus is closest and how far away.
 
-### No database changes needed.
+### Technical approach
+
+**File: `src/pages/StudentMap.tsx`**
+
+1. Update `BusWithDetails` interface to include `driver_name?: string`
+2. Update `fetchBuses` to join profiles: `.select('*, buses:bus_id(bus_number, capacity), profiles:driver_id(full_name)')`
+3. Add helper `findNearestStop(bus, routesWithStops)` returning stop name + distance
+4. Add arrival prediction ticker component rendered above the bottom panel
+5. Enhance selected bus panel with driver name, speed, nearest stop info
+6. Enhance stop marker popups to show nearest bus distance
+
+No database changes needed — all data already exists.
+
+### UI Layout (bottom of screen, no bus selected)
+```text
+┌─────────────────────────────────┐
+│ 🚌 Bus-03 arriving in 4 min    │  ← auto-rotating ticker
+│ 🔴 Bus-02 almost full          │
+└─────────────────────────────────┘
+```
+
+### Selected bus panel additions
+```text
+┌─────────────────────────────────┐
+│  [Bus Icon]  Bus-03             │
+│              Driver: Rahim      │
+│              Seats Available    │
+├─────────┬──────────┬────────────┤
+│  4 min  │  2.3 km  │  35 km/h  │
+│  ETA    │  away    │  speed    │
+├─────────┴──────────┴────────────┤
+│  📍 Next stop: Shyamoli Square  │
+│     0.8 km away                 │
+└─────────────────────────────────┘
+```
 
