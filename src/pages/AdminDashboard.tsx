@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard, Map
+  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -429,8 +429,8 @@ export default function AdminDashboard() {
                   <h3 className="font-bold text-foreground">Route Geometry (Google Maps Path)</h3>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3">
-                  Paste GeoJSON LineString, array of [lng, lat] coordinates, or one "lng,lat" per line.
-                  This overrides OSRM and shows the exact path on the map.
+                  GPX ফাইল upload করুন (mapstogpx.com থেকে), অথবা GeoJSON/coordinates paste করুন।
+                  এটা OSRM override করে exact path দেখাবে map এ।
                 </p>
 
                 <Select value={geoRouteId} onValueChange={(v) => {
@@ -452,8 +452,61 @@ export default function AdminDashboard() {
                   </SelectContent>
                 </Select>
 
+                {/* GPX File Upload */}
+                <div className="mb-3">
+                  <label className="flex items-center gap-2 cursor-pointer border-2 border-dashed border-muted-foreground/30 rounded-xl p-3 hover:border-primary/50 transition-colors">
+                    <Upload className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">Upload GPX file (from mapstogpx.com)</span>
+                    <input
+                      type="file"
+                      accept=".gpx,.xml"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                          const text = ev.target?.result as string;
+                          try {
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(text, 'text/xml');
+                            const trkpts = doc.querySelectorAll('trkpt');
+                            const rtepts = doc.querySelectorAll('rtept');
+                            const points = trkpts.length > 0 ? trkpts : rtepts;
+                            
+                            if (points.length === 0) {
+                              toast.error('GPX ফাইলে কোনো track point পাওয়া যায়নি');
+                              return;
+                            }
+                            
+                            const coords: number[][] = [];
+                            points.forEach(pt => {
+                              const lat = parseFloat(pt.getAttribute('lat') || '0');
+                              const lon = parseFloat(pt.getAttribute('lon') || '0');
+                              if (lat && lon) coords.push([lon, lat]);
+                            });
+                            
+                            if (coords.length < 2) {
+                              toast.error('যথেষ্ট coordinates পাওয়া যায়নি');
+                              return;
+                            }
+                            
+                            const geometry = { type: 'LineString', coordinates: coords };
+                            setGeoJsonText(JSON.stringify(geometry, null, 2));
+                            toast.success(`${coords.length} points parsed from GPX file!`);
+                          } catch (err) {
+                            toast.error('GPX ফাইল parse করতে সমস্যা হয়েছে');
+                          }
+                        };
+                        reader.readAsText(file);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+
                 <Textarea
-                  placeholder='Paste GeoJSON or coordinates here...&#10;Example: [[90.3742, 23.7461], [90.3655, 23.7745], ...]&#10;Or one per line: 90.3742, 23.7461'
+                  placeholder='GPX upload করুন অথবা paste করুন:&#10;GeoJSON: {"type":"LineString","coordinates":[[90.37,23.74],...]}&#10;Array: [[90.3742, 23.7461], [90.3655, 23.7745]]&#10;Per line: 90.3742, 23.7461'
                   value={geoJsonText}
                   onChange={e => setGeoJsonText(e.target.value)}
                   className="rounded-xl min-h-[120px] font-mono text-xs mb-3"
