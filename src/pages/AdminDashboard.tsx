@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
+import RouteDrawer from '@/components/RouteDrawer';
 
 export default function AdminDashboard() {
   const { signOut, user } = useAuth();
@@ -645,6 +646,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              <RouteDrawer routes={routes} onGeometrySaved={fetchRoutes} />
               <StopMapEditor routes={routes} stops={stops} onStopsUpdated={fetchStops} />
             </motion.div>
           </TabsContent>
