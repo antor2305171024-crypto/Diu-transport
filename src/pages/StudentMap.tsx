@@ -1,10 +1,10 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 
@@ -12,6 +12,7 @@ interface BusWithDetails extends BusLocation {
   bus_number?: string;
   route_name?: string;
   capacity?: number;
+  driver_name?: string;
 }
 
 interface RouteWithStops {
@@ -171,7 +172,7 @@ export default function StudentMap() {
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
-      .select('*, buses:bus_id(bus_number, capacity)')
+      .select('*, buses:bus_id(bus_number, capacity), profiles:driver_id(full_name)')
       .eq('is_tracking', true);
 
     if (data) {
@@ -179,6 +180,7 @@ export default function StudentMap() {
         ...d,
         bus_number: d.buses?.bus_number,
         capacity: d.buses?.capacity,
+        driver_name: d.profiles?.full_name,
       }));
       setBuses(mapped);
       if (selectedBus) {
@@ -268,7 +270,9 @@ export default function StudentMap() {
         // Draw stop markers
         route.stops.forEach(stop => {
           const marker = L.marker([stop.latitude, stop.longitude], { icon: createStopIcon(color) }).addTo(map);
-          marker.bindPopup(`<div style="font-family:system-ui;min-width:140px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span></div>`);
+          const nearestBus = findNearestBusForStop(stop.latitude, stop.longitude);
+          const busInfo = nearestBus ? `<br/><span style="font-size:11px;color:#3b82f6;">🚌 ${nearestBus.bus_number} — ${nearestBus.distance.toFixed(1)} km away</span>` : '';
+          marker.bindPopup(`<div style="font-family:system-ui;min-width:160px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span>${busInfo}</div>`);
           stopMarkersRef.current.push(marker);
         });
       }
@@ -286,7 +290,55 @@ export default function StudentMap() {
     drawRoutes();
 
     return () => { cancelled = true; };
-  }, [routesWithStops, selectedRoute, buses.length]);
+  }, [routesWithStops, selectedRoute, buses]);
+
+  // Find nearest stop for a bus
+  const findNearestStop = (bus: BusWithDetails) => {
+    let nearest: { name: string; distance: number; routeName: string } | null = null;
+    routesWithStops.forEach(route => {
+      route.stops.forEach(stop => {
+        const dist = getDistanceKm(bus.latitude, bus.longitude, stop.latitude, stop.longitude);
+        if (!nearest || dist < nearest.distance) {
+          nearest = { name: stop.name, distance: dist, routeName: route.name };
+        }
+      });
+    });
+    return nearest;
+  };
+
+  // Find nearest bus for a stop
+  const findNearestBusForStop = (stopLat: number, stopLng: number) => {
+    let nearest: { bus_number: string; distance: number } | null = null;
+    buses.forEach(bus => {
+      const dist = getDistanceKm(bus.latitude, bus.longitude, stopLat, stopLng);
+      if (!nearest || dist < nearest.distance) {
+        nearest = { bus_number: bus.bus_number || 'Bus', distance: dist };
+      }
+    });
+    return nearest;
+  };
+
+  // Arrival prediction messages
+  const [tickerIndex, setTickerIndex] = useState(0);
+  const predictions = useMemo(() => {
+    if (!userLocation || buses.length === 0) return [];
+    const msgs: Array<{ icon: string; text: string; color: string }> = [];
+    buses.forEach(bus => {
+      const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
+      msgs.push({ icon: '🚌', text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`, color: 'text-primary' });
+      const seatColor = getSeatColor(bus.seat_status);
+      if (seatColor === 'red') {
+        msgs.push({ icon: '🔴', text: `${bus.bus_number || 'Bus'} ${getSeatLabel(bus.seat_status).toLowerCase()}`, color: 'text-destructive' });
+      }
+    });
+    return msgs;
+  }, [buses, userLocation]);
+
+  useEffect(() => {
+    if (predictions.length <= 1) return;
+    const interval = setInterval(() => setTickerIndex(i => (i + 1) % predictions.length), 3000);
+    return () => clearInterval(interval);
+  }, [predictions.length]);
 
   const getBestBus = () => {
     if (!userLocation || buses.length < 2) return null;
@@ -436,9 +488,41 @@ export default function StudentMap() {
         </div>
       )}
 
+      {/* Arrival prediction ticker */}
+      <AnimatePresence>
+        {!selectedBus && predictions.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            className="absolute bottom-[calc(theme(spacing.6)+140px)] left-4 right-4 z-[1000]"
+          >
+            <div className="glass-card px-4 py-3 overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={tickerIndex}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.3 }}
+                  className="flex items-center gap-2"
+                >
+                  <span className="text-base">{predictions[tickerIndex]?.icon}</span>
+                  <span className={`text-sm font-medium ${predictions[tickerIndex]?.color}`}>
+                    {predictions[tickerIndex]?.text}
+                  </span>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Selected bus detail panel */}
       <AnimatePresence>
-        {selectedBus && (
+        {selectedBus && (() => {
+          const nearestStop = findNearestStop(selectedBus);
+          return (
           <motion.div
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
@@ -454,7 +538,7 @@ export default function StudentMap() {
               <X className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-4 mb-5">
+            <div className="flex items-center gap-4 mb-4">
               <div className={`w-16 h-16 rounded-2xl flex items-center justify-center ${
                 getSeatColor(selectedBus.seat_status) === 'green' ? 'seat-green' :
                 getSeatColor(selectedBus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
@@ -465,7 +549,10 @@ export default function StudentMap() {
                 <h3 className="text-xl font-bold text-foreground">
                   {selectedBus.bus_number || 'Bus'}
                 </h3>
-                <p className="text-sm text-muted-foreground">
+                {selectedBus.driver_name && (
+                  <p className="text-sm text-muted-foreground">Driver: {selectedBus.driver_name}</p>
+                )}
+                <p className="text-xs text-muted-foreground">
                   {getSeatLabel(selectedBus.seat_status)}
                 </p>
               </div>
@@ -496,19 +583,30 @@ export default function StudentMap() {
                 <p className="text-xs text-muted-foreground">km away</p>
               </div>
               <div className="bg-muted rounded-xl p-3 text-center">
-                <Users className="w-5 h-5 mx-auto text-primary mb-1" />
+                <Gauge className="w-5 h-5 mx-auto text-primary mb-1" />
                 <p className="text-lg font-bold text-foreground">
-                  {selectedBus.capacity || 50}
+                  {selectedBus.speed > 0 ? Math.round(selectedBus.speed) : 0}
                 </p>
-                <p className="text-xs text-muted-foreground">capacity</p>
+                <p className="text-xs text-muted-foreground">km/h</p>
               </div>
             </div>
+
+            {nearestStop && (
+              <div className="bg-muted rounded-xl p-3 mb-3 flex items-center gap-3">
+                <MapPin className="w-5 h-5 text-primary shrink-0" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">Next stop: {nearestStop.name}</p>
+                  <p className="text-xs text-muted-foreground">{nearestStop.distance.toFixed(1)} km away</p>
+                </div>
+              </div>
+            )}
 
             <p className="text-xs text-muted-foreground text-center">
               Last update: {new Date(selectedBus.updated_at).toLocaleTimeString()}
             </p>
           </motion.div>
-        )}
+          );
+        })()}
       </AnimatePresence>
 
       {/* Bus list at bottom when no bus selected */}
