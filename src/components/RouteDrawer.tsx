@@ -171,14 +171,17 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     if (!selectedRouteId || !generatedGeometry) return;
     setSaving(true);
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('routes')
       .update({ route_geometry: generatedGeometry })
-      .eq('id', selectedRouteId);
+      .eq('id', selectedRouteId)
+      .select('id, route_geometry');
 
     setSaving(false);
     if (error) {
       toast.error('Save করতে সমস্যা: ' + error.message);
+    } else if (!data || data.length === 0) {
+      toast.error('Save করতে পারেনি — আপনি কি Admin হিসেবে login করেছেন?');
     } else {
       toast.success('Route geometry সেভ হয়েছে!');
       setWaypoints([]);
