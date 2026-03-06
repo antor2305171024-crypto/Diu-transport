@@ -74,11 +74,17 @@ export default function StudentMap() {
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
+  const [showRouteSearch, setShowRouteSearch] = useState(false);
+  const [originStop, setOriginStop] = useState<string | null>(null);
+  const [destinationStop, setDestinationStop] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchField, setSearchField] = useState<'origin' | 'destination'>('origin');
   const mapRef = useRef<L.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const markersRef = useRef<Map<string, L.Marker>>(new Map());
   const stopMarkersRef = useRef<L.Marker[]>([]);
   const routePolylinesRef = useRef<L.Polyline[]>([]);
+  const highlightPolylineRef = useRef<L.Polyline | null>(null);
   const hasFitBoundsRef = useRef(false);
 
   // Initialize map
