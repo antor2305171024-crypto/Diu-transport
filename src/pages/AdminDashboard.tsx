@@ -503,8 +503,7 @@ export default function AdminDashboard() {
                   <h3 className="font-bold text-foreground">Route Geometry (Google Maps Path)</h3>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3">
-                  GPX ফাইল upload করুন (mapstogpx.com থেকে), অথবা GeoJSON/coordinates paste করুন।
-                  এটা OSRM override করে exact path দেখাবে map এ।
+                  Google Maps direction link paste করুন, GPX upload করুন, অথবা GeoJSON/coordinates paste করুন।
                 </p>
 
                 <Select value={geoRouteId} onValueChange={(v) => {
