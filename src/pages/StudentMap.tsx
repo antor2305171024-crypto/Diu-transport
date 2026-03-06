@@ -20,6 +20,7 @@ interface RouteWithStops {
   name: string;
   description: string | null;
   color: string | null;
+  route_geometry: any | null;
   stops: Array<{
     id: string;
     name: string;
@@ -233,6 +234,34 @@ export default function StudentMap() {
 
   // OSRM route cache to avoid repeated API calls
   const osrmCacheRef = useRef<Map<string, [number, number][]>>(new Map());
+
+  // Parse stored GeoJSON geometry into [lat, lng][] format
+  const parseStoredGeometry = (geometry: any): [number, number][] | null => {
+    try {
+      if (!geometry) return null;
+      const geo = typeof geometry === 'string' ? JSON.parse(geometry) : geometry;
+      if (geo.type === 'LineString' && Array.isArray(geo.coordinates)) {
+        return geo.coordinates.map((c: [number, number]) => [c[1], c[0]] as [number, number]);
+      }
+      // Support simple array of [lng, lat] coordinates
+      if (Array.isArray(geo) && geo.length > 0) {
+        return geo.map((c: [number, number]) => [c[1], c[0]] as [number, number]);
+      }
+    } catch (e) {
+      console.warn('Failed to parse stored geometry', e);
+    }
+    return null;
+  };
+
+  // Get route path: prefer stored geometry, fall back to OSRM, then straight lines
+  const getRoutePath = async (route: RouteWithStops): Promise<[number, number][] | null> => {
+    // 1. Try stored geometry first
+    const stored = parseStoredGeometry(route.route_geometry);
+    if (stored && stored.length > 1) return stored;
+
+    // 2. Fall back to OSRM
+    return fetchOSRMRoute(route.stops);
+  };
 
   // Fetch actual road geometry from OSRM for a list of stops (with caching)
   const fetchOSRMRoute = async (stops: Array<{ latitude: number; longitude: number }>) => {
