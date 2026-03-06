@@ -130,18 +130,38 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     toast.loading('OSRM থেকে road path তৈরি হচ্ছে...', { id: 'osrm' });
 
     try {
-      const coordString = waypoints.map(wp => `${wp[1]},${wp[0]}`).join(';');
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
-      const response = await fetch(osrmUrl);
-      const data = await response.json();
+      // OSRM has a ~100 waypoint limit per request, so we batch
+      const BATCH_SIZE = 80;
+      const allCoordinates: number[][] = [];
 
-      if (data.code !== 'Ok' || !data.routes?.[0]) {
-        toast.error('OSRM route তৈরি করতে পারেনি', { id: 'osrm' });
-        return;
+      for (let i = 0; i < waypoints.length - 1; i += BATCH_SIZE - 1) {
+        const batch = waypoints.slice(i, Math.min(i + BATCH_SIZE, waypoints.length));
+        if (batch.length < 2) break;
+
+        const coordString = batch.map(wp => `${wp[1]},${wp[0]}`).join(';');
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+        const response = await fetch(osrmUrl);
+        const data = await response.json();
+
+        if (data.code !== 'Ok' || !data.routes?.[0]) {
+          toast.error(`Batch ${Math.floor(i / (BATCH_SIZE - 1)) + 1} এ OSRM route তৈরি করতে পারেনি`, { id: 'osrm' });
+          return;
+        }
+
+        const coords = data.routes[0].geometry.coordinates;
+        // Skip first point of subsequent batches to avoid duplicates
+        if (allCoordinates.length > 0) {
+          allCoordinates.push(...coords.slice(1));
+        } else {
+          allCoordinates.push(...coords);
+        }
+
+        toast.loading(`Batch ${Math.floor(i / (BATCH_SIZE - 1)) + 1}/${Math.ceil((waypoints.length - 1) / (BATCH_SIZE - 1))} প্রসেস হচ্ছে...`, { id: 'osrm' });
       }
 
-      setGeneratedGeometry(data.routes[0].geometry);
-      toast.success(`${data.routes[0].geometry.coordinates.length} points এর road path তৈরি হয়েছে!`, { id: 'osrm' });
+      const mergedGeometry = { type: 'LineString', coordinates: allCoordinates };
+      setGeneratedGeometry(mergedGeometry);
+      toast.success(`${allCoordinates.length} points এর road path তৈরি হয়েছে!`, { id: 'osrm' });
     } catch (err) {
       toast.error('Road path তৈরিতে সমস্যা', { id: 'osrm' });
     }
