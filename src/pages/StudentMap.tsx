@@ -359,6 +359,78 @@ export default function StudentMap() {
     return () => clearInterval(interval);
   }, [predictions.length]);
 
+  // All stops flattened for search
+  const allStops = useMemo(() => {
+    return routesWithStops.flatMap(route =>
+      route.stops.map(stop => ({ ...stop, routeId: route.id, routeName: route.name, routeColor: route.color }))
+    );
+  }, [routesWithStops]);
+
+  const filteredStops = useMemo(() => {
+    if (!searchQuery.trim()) return allStops;
+    const q = searchQuery.toLowerCase();
+    return allStops.filter(s => s.name.toLowerCase().includes(q) || s.routeName.toLowerCase().includes(q));
+  }, [allStops, searchQuery]);
+
+  // Find matching routes between origin and destination
+  const matchingRouteSegment = useMemo(() => {
+    if (!originStop || !destinationStop) return null;
+    const originStopData = allStops.find(s => s.id === originStop);
+    const destStopData = allStops.find(s => s.id === destinationStop);
+    if (!originStopData || !destStopData) return null;
+
+    // Find route(s) that contain both stops
+    for (const route of routesWithStops) {
+      const originIdx = route.stops.findIndex(s => s.id === originStop);
+      const destIdx = route.stops.findIndex(s => s.id === destinationStop);
+      if (originIdx !== -1 && destIdx !== -1) {
+        const start = Math.min(originIdx, destIdx);
+        const end = Math.max(originIdx, destIdx);
+        return {
+          routeName: route.name,
+          routeColor: route.color || '#6366f1',
+          stops: route.stops.slice(start, end + 1),
+          origin: originStopData,
+          destination: destStopData,
+        };
+      }
+    }
+    // If no single route, show direct path between the two stops
+    return {
+      routeName: 'Direct',
+      routeColor: '#f59e0b',
+      stops: [originStopData, destStopData],
+      origin: originStopData,
+      destination: destStopData,
+    };
+  }, [originStop, destinationStop, routesWithStops, allStops]);
+
+  // Draw highlighted route segment
+  useEffect(() => {
+    const map = mapRef.current;
+    if (highlightPolylineRef.current) {
+      highlightPolylineRef.current.remove();
+      highlightPolylineRef.current = null;
+    }
+    if (!map || !matchingRouteSegment || matchingRouteSegment.stops.length < 2) return;
+
+    let cancelled = false;
+    const drawHighlight = async () => {
+      const roadPath = await fetchOSRMRoute(matchingRouteSegment.stops);
+      if (cancelled) return;
+      const latlngs = roadPath || matchingRouteSegment.stops.map(s => [s.latitude, s.longitude] as [number, number]);
+      const polyline = L.polyline(latlngs, {
+        color: '#f59e0b',
+        weight: 7,
+        opacity: 1,
+      }).addTo(map);
+      highlightPolylineRef.current = polyline;
+      map.fitBounds(polyline.getBounds(), { padding: [80, 80], maxZoom: 15 });
+    };
+    drawHighlight();
+    return () => { cancelled = true; };
+  }, [matchingRouteSegment]);
+
   const getBestBus = () => {
     if (!userLocation || buses.length < 2) return null;
     return buses.reduce((best, bus) => {
