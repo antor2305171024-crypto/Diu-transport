@@ -231,19 +231,30 @@ export default function StudentMap() {
     }
   };
 
-  // Fetch actual road geometry from OSRM for a list of stops
+  // OSRM route cache to avoid repeated API calls
+  const osrmCacheRef = useRef<Map<string, [number, number][]>>(new Map());
+
+  // Fetch actual road geometry from OSRM for a list of stops (with caching)
   const fetchOSRMRoute = async (stops: Array<{ latitude: number; longitude: number }>) => {
     if (stops.length < 2) return null;
     const coords = stops.map(s => `${s.longitude},${s.latitude}`).join(';');
+    
+    // Check cache first
+    if (osrmCacheRef.current.has(coords)) {
+      return osrmCacheRef.current.get(coords)!;
+    }
+    
     try {
       const res = await fetch(
         `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`
       );
       const data = await res.json();
       if (data.code === 'Ok' && data.routes?.[0]) {
-        return data.routes[0].geometry.coordinates.map(
+        const path = data.routes[0].geometry.coordinates.map(
           (c: [number, number]) => [c[1], c[0]] as [number, number]
         );
+        osrmCacheRef.current.set(coords, path);
+        return path;
       }
     } catch (e) {
       console.warn('OSRM fetch failed, falling back to straight lines', e);
