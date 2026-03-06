@@ -191,70 +191,57 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   };
 
-  // Smart merge: connect old path to new path at the closest junction point
-  const smartMerge = (oldCoords: number[][], newCoords: number[][]): number[][] => {
+  // Simple append: keep all old points, only add new points that are NOT near any old point
+  const appendNewSegment = (oldCoords: number[][], newCoords: number[][]): number[][] => {
     if (oldCoords.length === 0) return newCoords;
     if (newCoords.length === 0) return oldCoords;
 
-    // Find where new path starts relative to old path
-    const newStart = newCoords[0];
-    let closestOldIdx = 0;
-    let closestDist = Infinity;
-    for (let i = 0; i < oldCoords.length; i++) {
-      const d = distanceMeters(oldCoords[i], newStart);
-      if (d < closestDist) {
-        closestDist = d;
-        closestOldIdx = i;
-      }
+    // Build a spatial index: bucket old coords by rough grid for fast lookup
+    const NEAR_THRESHOLD = 50; // meters - any new point within 50m of old point is skipped
+    
+    // For each new point, check if it's near ANY old point
+    // To speed up, only check against old points within ~0.001 degree (~100m)
+    const oldSet = new Set<string>();
+    const gridSize = 0.0005; // ~55m grid cells
+    const oldGrid = new Map<string, number[][]>();
+    
+    for (const coord of oldCoords) {
+      const key = `${Math.floor(coord[0] / gridSize)},${Math.floor(coord[1] / gridSize)}`;
+      if (!oldGrid.has(key)) oldGrid.set(key, []);
+      oldGrid.get(key)!.push(coord);
     }
 
-    // Also check: does new path's START overlap with old path's END?
-    const newEnd = newCoords[newCoords.length - 1];
-    let closestNewEndIdx = 0;
-    let closestNewEndDist = Infinity;
-    for (let i = 0; i < oldCoords.length; i++) {
-      const d = distanceMeters(oldCoords[i], newEnd);
-      if (d < closestNewEndDist) {
-        closestNewEndDist = d;
-        closestNewEndIdx = i;
-      }
-    }
-
-    // If the new path's start is close to some point in the old path (< 200m),
-    // truncate old path at that point and append new path
-    if (closestDist < 200) {
-      // Trim old path up to the junction, then add new path
-      const trimmedOld = oldCoords.slice(0, closestOldIdx + 1);
-      // Skip any new path points that overlap with old path (within 30m)
-      let newStartIdx = 0;
-      for (let i = 0; i < newCoords.length; i++) {
-        let isNearOld = false;
-        // Check against last 50 points of old path for speed
-        const checkFrom = Math.max(0, trimmedOld.length - 50);
-        for (let j = checkFrom; j < trimmedOld.length; j++) {
-          if (distanceMeters(newCoords[i], trimmedOld[j]) < 30) {
-            isNearOld = true;
-            break;
+    const isNearOld = (coord: number[]): boolean => {
+      const gx = Math.floor(coord[0] / gridSize);
+      const gy = Math.floor(coord[1] / gridSize);
+      // Check 3x3 grid neighborhood
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const key = `${gx + dx},${gy + dy}`;
+          const bucket = oldGrid.get(key);
+          if (bucket) {
+            for (const oldCoord of bucket) {
+              if (distanceMeters(coord, oldCoord) < NEAR_THRESHOLD) {
+                return true;
+              }
+            }
           }
         }
-        if (!isNearOld) {
-          newStartIdx = i;
-          break;
-        }
-        newStartIdx = i + 1;
       }
-      const result = [...trimmedOld, ...newCoords.slice(newStartIdx)];
-      console.log(`Smart merge: old truncated at ${closestOldIdx}/${oldCoords.length}, new starts at ${newStartIdx}/${newCoords.length}, total=${result.length}`);
-      return result;
+      return false;
+    };
+
+    // Filter: only keep new points that are NOT near old path
+    const uniqueNewPoints = newCoords.filter(coord => !isNearOld(coord));
+
+    console.log(`Append: old=${oldCoords.length}, new total=${newCoords.length}, new unique=${uniqueNewPoints.length}, skipped=${newCoords.length - uniqueNewPoints.length}`);
+
+    if (uniqueNewPoints.length === 0) {
+      console.warn('All new points overlap with existing path!');
+      return oldCoords;
     }
 
-    // If not overlapping, just append (extending the route)
-    // Remove duplicate at junction if last old ≈ first new
-    const lastOld = oldCoords[oldCoords.length - 1];
-    if (distanceMeters(lastOld, newStart) < 50) {
-      return [...oldCoords, ...newCoords.slice(1)];
-    }
-    return [...oldCoords, ...newCoords];
+    return [...oldCoords, ...uniqueNewPoints];
   };
 
   // Simple dedup: remove consecutive points that are < 5m apart
