@@ -422,6 +422,76 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              {/* Route Geometry Editor */}
+              <div className="glass-card p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <Map className="w-5 h-5 text-primary" />
+                  <h3 className="font-bold text-foreground">Route Geometry (Google Maps Path)</h3>
+                </div>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Paste GeoJSON LineString, array of [lng, lat] coordinates, or one "lng,lat" per line.
+                  This overrides OSRM and shows the exact path on the map.
+                </p>
+
+                <Select value={geoRouteId} onValueChange={(v) => {
+                  setGeoRouteId(v);
+                  const r = routes.find(r => r.id === v);
+                  if (r && (r as any).route_geometry) {
+                    setGeoJsonText(JSON.stringify((r as any).route_geometry, null, 2));
+                  } else {
+                    setGeoJsonText('');
+                  }
+                }}>
+                  <SelectTrigger className="rounded-xl mb-3"><SelectValue placeholder="Select Route" /></SelectTrigger>
+                  <SelectContent>
+                    {routes.map(r => (
+                      <SelectItem key={r.id} value={r.id}>
+                        {r.name} {(r as any).route_geometry ? '✅' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Textarea
+                  placeholder='Paste GeoJSON or coordinates here...&#10;Example: [[90.3742, 23.7461], [90.3655, 23.7745], ...]&#10;Or one per line: 90.3742, 23.7461'
+                  value={geoJsonText}
+                  onChange={e => setGeoJsonText(e.target.value)}
+                  className="rounded-xl min-h-[120px] font-mono text-xs mb-3"
+                />
+
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={saveRouteGeometry} 
+                    disabled={geoSaving || !geoRouteId}
+                    className="flex-1 gradient-primary text-primary-foreground rounded-xl"
+                  >
+                    {geoSaving ? 'Saving...' : '💾 Save Geometry'}
+                  </Button>
+                  {geoRouteId && (routes.find(r => r.id === geoRouteId) as any)?.route_geometry && (
+                    <Button 
+                      variant="outline"
+                      onClick={() => clearRouteGeometry(geoRouteId)}
+                      className="rounded-xl text-destructive"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+
+                {/* Show status for all routes */}
+                <div className="mt-4 space-y-1">
+                  {routes.map(r => (
+                    <div key={r.id} className="flex items-center gap-2 text-xs">
+                      <span className={`w-2 h-2 rounded-full ${(r as any).route_geometry ? 'bg-success' : 'bg-muted-foreground/30'}`} />
+                      <span className="text-muted-foreground">{r.name}</span>
+                      <span className="text-muted-foreground/60">
+                        {(r as any).route_geometry ? `✅ ${(r as any).route_geometry?.coordinates?.length || 0} points` : '— using OSRM'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <StopMapEditor routes={routes} stops={stops} onStopsUpdated={fetchStops} />
             </motion.div>
           </TabsContent>
