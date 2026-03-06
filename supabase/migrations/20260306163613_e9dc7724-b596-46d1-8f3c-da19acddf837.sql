@@ -1,0 +1,1 @@
+UPDATE public.routes SET route_geometry = NULL WHERE name = 'R1 - Dhanmondi ↔ DSC';
