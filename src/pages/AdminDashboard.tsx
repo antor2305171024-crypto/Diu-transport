@@ -207,7 +207,80 @@ export default function AdminDashboard() {
     }
   };
 
-  const StatCard = ({ icon: Icon, label, value, color }: any) => (
+  const saveRouteGeometry = async () => {
+    if (!geoRouteId || !geoJsonText.trim()) {
+      toast.error('Select a route and paste coordinates');
+      return;
+    }
+    setGeoSaving(true);
+    try {
+      // Try to parse the input - support multiple formats
+      let geometry: any;
+      const trimmed = geoJsonText.trim();
+      
+      // Try parsing as JSON first
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed.type === 'LineString') {
+          geometry = parsed;
+        } else if (Array.isArray(parsed)) {
+          // Array of [lng, lat] or [[lng, lat], ...]
+          geometry = { type: 'LineString', coordinates: parsed };
+        } else if (parsed.geometry) {
+          geometry = parsed.geometry;
+        } else if (parsed.routes?.[0]?.geometry) {
+          geometry = parsed.routes[0].geometry;
+        } else {
+          geometry = { type: 'LineString', coordinates: parsed };
+        }
+      } catch {
+        // Try parsing as simple coordinate pairs (one per line: lng,lat)
+        const lines = trimmed.split('\n').filter(l => l.trim());
+        const coords = lines.map(line => {
+          const parts = line.trim().split(/[,\s]+/).map(Number);
+          if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            return [parts[0], parts[1]];
+          }
+          return null;
+        }).filter(Boolean);
+        
+        if (coords.length >= 2) {
+          geometry = { type: 'LineString', coordinates: coords };
+        } else {
+          toast.error('Could not parse coordinates. Use GeoJSON LineString or "lng,lat" per line.');
+          setGeoSaving(false);
+          return;
+        }
+      }
+
+      const { error } = await supabase
+        .from('routes')
+        .update({ route_geometry: geometry } as any)
+        .eq('id', geoRouteId);
+
+      if (error) {
+        toast.error(error.message);
+      } else {
+        const coordCount = geometry?.coordinates?.length || 0;
+        toast.success(`Route geometry saved! (${coordCount} points)`);
+        setGeoJsonText('');
+        fetchRoutes();
+      }
+    } catch (e: any) {
+      toast.error('Failed to save: ' + e.message);
+    }
+    setGeoSaving(false);
+  };
+
+  const clearRouteGeometry = async (routeId: string) => {
+    const { error } = await supabase
+      .from('routes')
+      .update({ route_geometry: null } as any)
+      .eq('id', routeId);
+    if (error) toast.error(error.message);
+    else { toast.success('Route geometry cleared'); fetchRoutes(); }
+  };
+
     <div className="glass-card p-4">
       <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
         <Icon className="w-5 h-5 text-primary-foreground" />
