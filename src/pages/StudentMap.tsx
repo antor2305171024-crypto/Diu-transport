@@ -328,7 +328,11 @@ export default function StudentMap() {
     if (!map || routesWithStops.length === 0) return;
 
     let cancelled = false;
+    // Track items added in THIS effect run for proper cleanup
+    const localPolylines: L.Polyline[] = [];
+    const localMarkers: L.Marker[] = [];
 
+    // Clear previous
     stopMarkersRef.current.forEach(m => m.remove());
     stopMarkersRef.current = [];
     routePolylinesRef.current.forEach(p => p.remove());
@@ -359,6 +363,7 @@ export default function StudentMap() {
               weight: 10,
               opacity: 0.8,
             }).addTo(map);
+            localPolylines.push(borderPolyline);
             routePolylinesRef.current.push(borderPolyline);
           }
 
@@ -368,12 +373,16 @@ export default function StudentMap() {
             opacity: isSelected ? 1 : 0.7,
             dashArray: roadPath ? undefined : '10, 8',
           }).addTo(map);
+          localPolylines.push(polyline);
           routePolylinesRef.current.push(polyline);
         }
+
+        if (cancelled) return;
 
         route.stops.forEach((stop, idx) => {
           const marker = L.marker([stop.latitude, stop.longitude], { icon: createStopIcon(color) }).addTo(map);
           marker.bindPopup(`<div style="font-family:system-ui;min-width:160px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span></div>`);
+          localMarkers.push(marker);
           stopMarkersRef.current.push(marker);
 
           if (isSelected) {
@@ -385,6 +394,7 @@ export default function StudentMap() {
                 iconAnchor: [0, 40],
               }),
             }).addTo(map);
+            localMarkers.push(label);
             stopMarkersRef.current.push(label);
           }
         });
@@ -404,7 +414,12 @@ export default function StudentMap() {
 
     drawRoutes();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      // Remove all items added by this effect run
+      localPolylines.forEach(p => p.remove());
+      localMarkers.forEach(m => m.remove());
+    };
   }, [routesWithStops, selectedRoute]);
 
   // Find nearest stop for a bus
