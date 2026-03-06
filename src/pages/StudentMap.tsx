@@ -468,7 +468,15 @@ export default function StudentMap() {
               variant="ghost"
               size="icon"
               className="relative rounded-xl"
-              onClick={() => setShowAnnouncements(!showAnnouncements)}
+              onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
+            >
+              <Search className="w-5 h-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative rounded-xl"
+              onClick={() => { setShowAnnouncements(!showAnnouncements); setShowRouteSearch(false); }}
             >
               <Bell className="w-5 h-5" />
               {announcements.length > 0 && (
