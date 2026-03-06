@@ -3,7 +3,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard
+  Power, PowerOff, UserPlus, LayoutDashboard, Map
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -44,6 +44,9 @@ export default function AdminDashboard() {
   const [driverEmail, setDriverEmail] = useState('');
   const [driverPassword, setDriverPassword] = useState('');
   const [driverName, setDriverName] = useState('');
+  const [geoRouteId, setGeoRouteId] = useState('');
+  const [geoJsonText, setGeoJsonText] = useState('');
+  const [geoSaving, setGeoSaving] = useState(false);
 
   useEffect(() => {
     fetchAll();
@@ -204,6 +207,80 @@ export default function AdminDashboard() {
     }
   };
 
+  const saveRouteGeometry = async () => {
+    if (!geoRouteId || !geoJsonText.trim()) {
+      toast.error('Select a route and paste coordinates');
+      return;
+    }
+    setGeoSaving(true);
+    try {
+      // Try to parse the input - support multiple formats
+      let geometry: any;
+      const trimmed = geoJsonText.trim();
+      
+      // Try parsing as JSON first
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed.type === 'LineString') {
+          geometry = parsed;
+        } else if (Array.isArray(parsed)) {
+          // Array of [lng, lat] or [[lng, lat], ...]
+          geometry = { type: 'LineString', coordinates: parsed };
+        } else if (parsed.geometry) {
+          geometry = parsed.geometry;
+        } else if (parsed.routes?.[0]?.geometry) {
+          geometry = parsed.routes[0].geometry;
+        } else {
+          geometry = { type: 'LineString', coordinates: parsed };
+        }
+      } catch {
+        // Try parsing as simple coordinate pairs (one per line: lng,lat)
+        const lines = trimmed.split('\n').filter(l => l.trim());
+        const coords = lines.map(line => {
+          const parts = line.trim().split(/[,\s]+/).map(Number);
+          if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+            return [parts[0], parts[1]];
+          }
+          return null;
+        }).filter(Boolean);
+        
+        if (coords.length >= 2) {
+          geometry = { type: 'LineString', coordinates: coords };
+        } else {
+          toast.error('Could not parse coordinates. Use GeoJSON LineString or "lng,lat" per line.');
+          setGeoSaving(false);
+          return;
+        }
+      }
+
+      const { error } = await supabase
+        .from('routes')
+        .update({ route_geometry: geometry } as any)
+        .eq('id', geoRouteId);
+
+      if (error) {
+        toast.error(error.message);
+      } else {
+        const coordCount = geometry?.coordinates?.length || 0;
+        toast.success(`Route geometry saved! (${coordCount} points)`);
+        setGeoJsonText('');
+        fetchRoutes();
+      }
+    } catch (e: any) {
+      toast.error('Failed to save: ' + e.message);
+    }
+    setGeoSaving(false);
+  };
+
+  const clearRouteGeometry = async (routeId: string) => {
+    const { error } = await supabase
+      .from('routes')
+      .update({ route_geometry: null } as any)
+      .eq('id', routeId);
+    if (error) toast.error(error.message);
+    else { toast.success('Route geometry cleared'); fetchRoutes(); }
+  };
+
   const StatCard = ({ icon: Icon, label, value, color }: any) => (
     <div className="glass-card p-4">
       <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
@@ -340,6 +417,76 @@ export default function AdminDashboard() {
                       <MapPin className="w-4 h-4 text-primary" />
                       <span className="text-foreground font-medium">{stop.name}</span>
                       <span className="text-xs text-muted-foreground">({stop.latitude.toFixed(4)}, {stop.longitude.toFixed(4)})</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Route Geometry Editor */}
+              <div className="glass-card p-5">
+                <div className="flex items-center gap-2 mb-4">
+                  <Map className="w-5 h-5 text-primary" />
+                  <h3 className="font-bold text-foreground">Route Geometry (Google Maps Path)</h3>
+                </div>
+                <p className="text-xs text-muted-foreground mb-3">
+                  Paste GeoJSON LineString, array of [lng, lat] coordinates, or one "lng,lat" per line.
+                  This overrides OSRM and shows the exact path on the map.
+                </p>
+
+                <Select value={geoRouteId} onValueChange={(v) => {
+                  setGeoRouteId(v);
+                  const r = routes.find(r => r.id === v);
+                  if (r && (r as any).route_geometry) {
+                    setGeoJsonText(JSON.stringify((r as any).route_geometry, null, 2));
+                  } else {
+                    setGeoJsonText('');
+                  }
+                }}>
+                  <SelectTrigger className="rounded-xl mb-3"><SelectValue placeholder="Select Route" /></SelectTrigger>
+                  <SelectContent>
+                    {routes.map(r => (
+                      <SelectItem key={r.id} value={r.id}>
+                        {r.name} {(r as any).route_geometry ? '✅' : ''}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <Textarea
+                  placeholder='Paste GeoJSON or coordinates here...&#10;Example: [[90.3742, 23.7461], [90.3655, 23.7745], ...]&#10;Or one per line: 90.3742, 23.7461'
+                  value={geoJsonText}
+                  onChange={e => setGeoJsonText(e.target.value)}
+                  className="rounded-xl min-h-[120px] font-mono text-xs mb-3"
+                />
+
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={saveRouteGeometry} 
+                    disabled={geoSaving || !geoRouteId}
+                    className="flex-1 gradient-primary text-primary-foreground rounded-xl"
+                  >
+                    {geoSaving ? 'Saving...' : '💾 Save Geometry'}
+                  </Button>
+                  {geoRouteId && (routes.find(r => r.id === geoRouteId) as any)?.route_geometry && (
+                    <Button 
+                      variant="outline"
+                      onClick={() => clearRouteGeometry(geoRouteId)}
+                      className="rounded-xl text-destructive"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+
+                {/* Show status for all routes */}
+                <div className="mt-4 space-y-1">
+                  {routes.map(r => (
+                    <div key={r.id} className="flex items-center gap-2 text-xs">
+                      <span className={`w-2 h-2 rounded-full ${(r as any).route_geometry ? 'bg-success' : 'bg-muted-foreground/30'}`} />
+                      <span className="text-muted-foreground">{r.name}</span>
+                      <span className="text-muted-foreground/60">
+                        {(r as any).route_geometry ? `✅ ${(r as any).route_geometry?.coordinates?.length || 0} points` : '— using OSRM'}
+                      </span>
                     </div>
                   ))}
                 </div>
