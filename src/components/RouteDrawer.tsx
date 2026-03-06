@@ -211,24 +211,48 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     if (!selectedRouteId || !generatedGeometry) return;
     setSaving(true);
 
-    const { data, error } = await supabase
-      .from('routes')
-      .update({ route_geometry: generatedGeometry })
-      .eq('id', selectedRouteId)
-      .select('id, route_geometry');
+    try {
+      // Fetch existing geometry to merge/append
+      const { data: existing } = await supabase
+        .from('routes')
+        .select('route_geometry')
+        .eq('id', selectedRouteId)
+        .single();
+
+      let finalGeometry = generatedGeometry;
+
+      if (existing?.route_geometry) {
+        const old = existing.route_geometry as any;
+        if (old?.type === 'LineString' && old?.coordinates?.length > 0) {
+          // Append new coordinates to existing ones
+          const merged = [...old.coordinates, ...generatedGeometry.coordinates];
+          finalGeometry = { type: 'LineString', coordinates: merged };
+          toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${merged.length} points মার্জ হয়েছে`);
+        }
+      }
+
+      const { data, error } = await supabase
+        .from('routes')
+        .update({ route_geometry: finalGeometry })
+        .eq('id', selectedRouteId)
+        .select('id, route_geometry');
+
+      if (error) {
+        toast.error('Save করতে সমস্যা: ' + error.message);
+      } else if (!data || data.length === 0) {
+        toast.error('Save করতে পারেনি — আপনি কি Admin হিসেবে login করেছেন?');
+      } else {
+        toast.success('Route geometry সেভ হয়েছে!');
+        setWaypoints([]);
+        setGeneratedGeometry(null);
+        setIsDrawing(false);
+        onGeometrySaved();
+      }
+    } catch (err) {
+      toast.error('Save করতে সমস্যা হয়েছে');
+    }
 
     setSaving(false);
-    if (error) {
-      toast.error('Save করতে সমস্যা: ' + error.message);
-    } else if (!data || data.length === 0) {
-      toast.error('Save করতে পারেনি — আপনি কি Admin হিসেবে login করেছেন?');
-    } else {
-      toast.success('Route geometry সেভ হয়েছে!');
-      setWaypoints([]);
-      setGeneratedGeometry(null);
-      setIsDrawing(false);
-      onGeometrySaved();
-    }
   };
 
   return (
