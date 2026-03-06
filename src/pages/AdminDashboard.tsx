@@ -44,6 +44,9 @@ export default function AdminDashboard() {
   const [driverEmail, setDriverEmail] = useState('');
   const [driverPassword, setDriverPassword] = useState('');
   const [driverName, setDriverName] = useState('');
+  const [geoRouteId, setGeoRouteId] = useState('');
+  const [geoJsonText, setGeoJsonText] = useState('');
+  const [geoSaving, setGeoSaving] = useState(false);
 
   useEffect(() => {
     fetchAll();
