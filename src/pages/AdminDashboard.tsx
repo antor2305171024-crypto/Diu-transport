@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload
+  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -47,6 +47,8 @@ export default function AdminDashboard() {
   const [geoRouteId, setGeoRouteId] = useState('');
   const [geoJsonText, setGeoJsonText] = useState('');
   const [geoSaving, setGeoSaving] = useState(false);
+  const [gmapsLink, setGmapsLink] = useState('');
+  const [gmapsLoading, setGmapsLoading] = useState(false);
 
   useEffect(() => {
     fetchAll();
@@ -281,6 +283,78 @@ export default function AdminDashboard() {
     else { toast.success('Route geometry cleared'); fetchRoutes(); }
   };
 
+  // Parse Google Maps link and fetch route via OSRM
+  const importFromGoogleMapsLink = async () => {
+    if (!geoRouteId) {
+      toast.error('আগে একটি route select করুন');
+      return;
+    }
+    if (!gmapsLink.trim()) {
+      toast.error('Google Maps link paste করুন');
+      return;
+    }
+
+    setGmapsLoading(true);
+    try {
+      const url = gmapsLink.trim();
+      const coords: [number, number][] = [];
+
+      // Format: /dir/lat,lng/lat,lng/...
+      const dirMatch = url.match(/\/dir\/(.+?)(?:\?|$|@)/);
+      if (dirMatch) {
+        const parts = dirMatch[1].split('/');
+        for (const part of parts) {
+          const m = part.match(/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/);
+          if (m) coords.push([parseFloat(m[2]), parseFloat(m[1])]);
+        }
+      }
+
+      // Fallback: extract all coordinate pairs from URL
+      if (coords.length < 2) {
+        const allCoords = [...url.matchAll(/(-?\d{1,3}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/g)];
+        const found: [number, number][] = [];
+        for (const m of allCoords) {
+          const a = parseFloat(m[1]), b = parseFloat(m[2]);
+          if (a >= -90 && a <= 90 && b >= -180 && b <= 180) found.push([b, a]);
+          else if (b >= -90 && b <= 90 && a >= -180 && a <= 180) found.push([a, b]);
+        }
+        // Deduplicate
+        for (const c of found) {
+          if (!coords.some(u => Math.abs(u[0] - c[0]) < 0.0001 && Math.abs(u[1] - c[1]) < 0.0001)) {
+            coords.push(c);
+          }
+        }
+      }
+
+      if (coords.length < 2) {
+        toast.error('Link থেকে যথেষ্ট coordinates পাওয়া যায়নি। Google Maps direction link ব্যবহার করুন');
+        setGmapsLoading(false);
+        return;
+      }
+
+      toast.info(`${coords.length}টি waypoint পাওয়া গেছে, road path আনা হচ্ছে...`);
+
+      const coordString = coords.map(c => `${c[0]},${c[1]}`).join(';');
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+      const response = await fetch(osrmUrl);
+      const data = await response.json();
+
+      if (data.code !== 'Ok' || !data.routes?.[0]?.geometry) {
+        toast.error('Road path আনতে সমস্যা হয়েছে');
+        setGmapsLoading(false);
+        return;
+      }
+
+      const geometry = data.routes[0].geometry;
+      setGeoJsonText(JSON.stringify(geometry, null, 2));
+      toast.success(`✅ ${geometry.coordinates.length} points এর road path পাওয়া গেছে! এবার Save করুন।`);
+      setGmapsLink('');
+    } catch (err) {
+      toast.error('Link parse করতে সমস্যা হয়েছে');
+    }
+    setGmapsLoading(false);
+  };
+
   const StatCard = ({ icon: Icon, label, value, color }: any) => (
     <div className="glass-card p-4">
       <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
@@ -429,8 +503,7 @@ export default function AdminDashboard() {
                   <h3 className="font-bold text-foreground">Route Geometry (Google Maps Path)</h3>
                 </div>
                 <p className="text-xs text-muted-foreground mb-3">
-                  GPX ফাইল upload করুন (mapstogpx.com থেকে), অথবা GeoJSON/coordinates paste করুন।
-                  এটা OSRM override করে exact path দেখাবে map এ।
+                  Google Maps direction link paste করুন, GPX upload করুন, অথবা GeoJSON/coordinates paste করুন।
                 </p>
 
                 <Select value={geoRouteId} onValueChange={(v) => {
@@ -451,6 +524,33 @@ export default function AdminDashboard() {
                     ))}
                   </SelectContent>
                 </Select>
+
+                {/* Google Maps Link Import */}
+                <div className="mb-3 p-3 border-2 border-dashed border-primary/30 rounded-xl bg-primary/5">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Link className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-medium text-foreground">Google Maps Link থেকে Import</span>
+                  </div>
+                  <div className="flex gap-2">
+                    <Input
+                      placeholder="Google Maps direction link paste করুন..."
+                      value={gmapsLink}
+                      onChange={e => setGmapsLink(e.target.value)}
+                      className="rounded-xl text-xs flex-1"
+                    />
+                    <Button
+                      onClick={importFromGoogleMapsLink}
+                      disabled={gmapsLoading || !geoRouteId}
+                      size="sm"
+                      className="rounded-xl gradient-primary text-primary-foreground"
+                    >
+                      {gmapsLoading ? '⏳ Loading...' : '🗺️ Import'}
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    Google Maps এ directions খুলুন → URL copy করুন → এখানে paste করুন
+                  </p>
+                </div>
 
                 {/* GPX File Upload */}
                 <div className="mb-3">
