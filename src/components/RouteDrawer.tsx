@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { MousePointerClick, Undo2, Trash2, Save, Loader2 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { MousePointerClick, Undo2, Trash2, Save, Loader2, Eye, RotateCcw } from 'lucide-react';
 import type { Route as RouteType } from '@/lib/types';
 
 interface Props {
@@ -18,11 +20,15 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
   const mapRef = useRef<L.Map | null>(null);
   const waypointMarkersRef = useRef<L.Marker[]>([]);
   const routeLineRef = useRef<L.Polyline | null>(null);
+  const existingLineRef = useRef<L.Polyline | null>(null);
   const [selectedRouteId, setSelectedRouteId] = useState<string>('');
   const [waypoints, setWaypoints] = useState<[number, number][]>([]);
   const [isDrawing, setIsDrawing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [generatedGeometry, setGeneratedGeometry] = useState<any>(null);
+  const [appendMode, setAppendMode] = useState(true);
+  const [existingGeometry, setExistingGeometry] = useState<any>(null);
+  const [loadingExisting, setLoadingExisting] = useState(false);
 
   const selectedRoute = routes.find(r => r.id === selectedRouteId);
 
@@ -40,6 +46,62 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     mapRef.current = map;
     return () => { map.remove(); mapRef.current = null; };
   }, []);
+
+  // Load existing geometry when route is selected
+  const loadExistingGeometry = useCallback(async (routeId: string) => {
+    if (!routeId) {
+      setExistingGeometry(null);
+      return;
+    }
+    setLoadingExisting(true);
+    try {
+      const { data, error } = await supabase
+        .from('routes')
+        .select('route_geometry')
+        .eq('id', routeId)
+        .single();
+
+      if (error) {
+        console.error('Existing geometry fetch error:', error);
+        setExistingGeometry(null);
+      } else if (data?.route_geometry) {
+        const geo = data.route_geometry as any;
+        if (geo?.type === 'LineString' && geo?.coordinates?.length > 0) {
+          setExistingGeometry(geo);
+          toast.info(`এই route এ আগে থেকে ${geo.coordinates.length} points আছে`);
+        } else {
+          setExistingGeometry(null);
+        }
+      } else {
+        setExistingGeometry(null);
+      }
+    } catch (err) {
+      console.error('Failed to load existing geometry:', err);
+      setExistingGeometry(null);
+    }
+    setLoadingExisting(false);
+  }, []);
+
+  // Show existing geometry on map
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    existingLineRef.current?.remove();
+    existingLineRef.current = null;
+
+    if (existingGeometry?.coordinates?.length > 0) {
+      const latlngs = existingGeometry.coordinates.map((c: number[]) => [c[1], c[0]] as [number, number]);
+      const color = selectedRoute?.color || '#6366f1';
+      existingLineRef.current = L.polyline(latlngs, {
+        color,
+        weight: 5,
+        opacity: 0.4,
+        dashArray: '10, 6',
+      }).addTo(map);
+      map.fitBounds(existingLineRef.current.getBounds(), { padding: [40, 40] });
+    }
+  }, [existingGeometry, selectedRoute]);
 
   // Handle map clicks when drawing
   useEffect(() => {
@@ -69,7 +131,6 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     const map = mapRef.current;
     if (!map) return;
 
-    // Clear old
     waypointMarkersRef.current.forEach(m => m.remove());
     waypointMarkersRef.current = [];
     routeLineRef.current?.remove();
@@ -77,7 +138,6 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
 
     if (waypoints.length === 0 && !generatedGeometry) return;
 
-    // Draw waypoint markers
     waypoints.forEach((wp, i) => {
       const icon = L.divIcon({
         className: 'route-drawer-marker',
@@ -94,14 +154,12 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       waypointMarkersRef.current.push(marker);
     });
 
-    // Draw generated road-following path if available
     if (generatedGeometry?.coordinates) {
       const latlngs = generatedGeometry.coordinates.map((c: number[]) => [c[1], c[0]] as [number, number]);
-      const color = (selectedRoute as any)?.color || '#6366f1';
+      const color = selectedRoute?.color || '#6366f1';
       routeLineRef.current = L.polyline(latlngs, { color, weight: 4, opacity: 0.8 }).addTo(map);
       map.fitBounds(routeLineRef.current.getBounds(), { padding: [40, 40] });
     } else if (waypoints.length > 1) {
-      // Draw straight dashed line between waypoints as preview
       routeLineRef.current = L.polyline(waypoints, {
         color: '#94a3b8',
         weight: 2,
@@ -121,36 +179,25 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     setGeneratedGeometry(null);
   };
 
-  // Remove U-turn/retracing segments from OSRM output
   const removeRetracing = (coords: number[][]): number[][] => {
     if (coords.length < 3) return coords;
-    
     const cleaned: number[][] = [coords[0]];
     const visited = new Set<string>();
     visited.add(`${coords[0][0].toFixed(5)},${coords[0][1].toFixed(5)}`);
-    
     for (let i = 1; i < coords.length; i++) {
       const key = `${coords[i][0].toFixed(5)},${coords[i][1].toFixed(5)}`;
-      
       if (visited.has(key)) {
-        // We've been here before — this is a U-turn/retrace
-        // Skip all coordinates until we pass this point again or reach end
-        // Find the LAST occurrence of this coordinate and jump to it
         let lastIdx = i;
         for (let j = coords.length - 1; j > i; j--) {
           const jKey = `${coords[j][0].toFixed(5)},${coords[j][1].toFixed(5)}`;
           if (jKey === key) { lastIdx = j; break; }
         }
-        if (lastIdx > i) {
-          i = lastIdx; // Skip the retracing segment
-        }
+        if (lastIdx > i) i = lastIdx;
         continue;
       }
-      
       visited.add(key);
       cleaned.push(coords[i]);
     }
-    
     return cleaned;
   };
 
@@ -163,7 +210,6 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     toast.loading('OSRM থেকে road path তৈরি হচ্ছে...', { id: 'osrm' });
 
     try {
-      // OSRM has a ~100 waypoint limit per request, so we batch
       const BATCH_SIZE = 80;
       const allCoordinates: number[][] = [];
 
@@ -182,7 +228,6 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         }
 
         const coords = data.routes[0].geometry.coordinates;
-        // Skip first point of subsequent batches to avoid duplicates
         if (allCoordinates.length > 0) {
           allCoordinates.push(...coords.slice(1));
         } else {
@@ -192,11 +237,10 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         toast.loading(`Batch ${Math.floor(i / (BATCH_SIZE - 1)) + 1}/${Math.ceil((waypoints.length - 1) / (BATCH_SIZE - 1))} প্রসেস হচ্ছে...`, { id: 'osrm' });
       }
 
-      // Clean up U-turn/retracing artifacts from OSRM
       const cleanedCoordinates = removeRetracing(allCoordinates);
       const mergedGeometry = { type: 'LineString', coordinates: cleanedCoordinates };
       setGeneratedGeometry(mergedGeometry);
-      
+
       const removed = allCoordinates.length - cleanedCoordinates.length;
       toast.success(
         `${cleanedCoordinates.length} points এর road path তৈরি হয়েছে!${removed > 0 ? ` (${removed} duplicate points সরানো হয়েছে)` : ''}`,
@@ -212,47 +256,90 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     setSaving(true);
 
     try {
-      // Fetch existing geometry to merge/append
-      const { data: existing } = await supabase
-        .from('routes')
-        .select('route_geometry')
-        .eq('id', selectedRouteId)
-        .single();
-
       let finalGeometry = generatedGeometry;
 
-      if (existing?.route_geometry) {
-        const old = existing.route_geometry as any;
-        if (old?.type === 'LineString' && old?.coordinates?.length > 0) {
-          // Append new coordinates to existing ones
-          const merged = [...old.coordinates, ...generatedGeometry.coordinates];
-          finalGeometry = { type: 'LineString', coordinates: merged };
-          toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${merged.length} points মার্জ হয়েছে`);
+      if (appendMode) {
+        // Re-fetch fresh existing geometry right before saving
+        const { data: freshData, error: fetchError } = await supabase
+          .from('routes')
+          .select('route_geometry')
+          .eq('id', selectedRouteId)
+          .single();
+
+        if (fetchError) {
+          console.error('Fetch existing geometry error:', fetchError);
+          toast.error('পূর্বের geometry আনতে সমস্যা: ' + fetchError.message);
+          setSaving(false);
+          return;
+        }
+
+        if (freshData?.route_geometry) {
+          const old = freshData.route_geometry as any;
+          if (old?.type === 'LineString' && Array.isArray(old?.coordinates) && old.coordinates.length > 0) {
+            const merged = [...old.coordinates, ...generatedGeometry.coordinates];
+            finalGeometry = { type: 'LineString', coordinates: merged };
+            toast.info(`পূর্বের ${old.coordinates.length} + নতুন ${generatedGeometry.coordinates.length} = ${merged.length} points মার্জ হয়েছে`);
+          }
         }
       }
 
+      console.log('Saving geometry:', {
+        routeId: selectedRouteId,
+        mode: appendMode ? 'append' : 'overwrite',
+        totalPoints: finalGeometry.coordinates.length,
+      });
+
       const { data, error } = await supabase
         .from('routes')
-        .update({ route_geometry: finalGeometry })
+        .update({ route_geometry: finalGeometry as any })
         .eq('id', selectedRouteId)
-        .select('id, route_geometry');
+        .select('id');
 
       if (error) {
+        console.error('Save error:', error);
         toast.error('Save করতে সমস্যা: ' + error.message);
       } else if (!data || data.length === 0) {
         toast.error('Save করতে পারেনি — আপনি কি Admin হিসেবে login করেছেন?');
       } else {
-        toast.success('Route geometry সেভ হয়েছে!');
+        toast.success(`Route geometry সেভ হয়েছে! (${finalGeometry.coordinates.length} points)`);
         setWaypoints([]);
         setGeneratedGeometry(null);
         setIsDrawing(false);
+        // Reload existing geometry to show updated state
+        await loadExistingGeometry(selectedRouteId);
         onGeometrySaved();
       }
     } catch (err) {
+      console.error('Save exception:', err);
       toast.error('Save করতে সমস্যা হয়েছে');
     }
 
     setSaving(false);
+  };
+
+  const resetGeometry = async () => {
+    if (!selectedRouteId) return;
+    if (!confirm('এই route এর সম্পূর্ণ geometry মুছে ফেলতে চান?')) return;
+
+    const { error } = await supabase
+      .from('routes')
+      .update({ route_geometry: null })
+      .eq('id', selectedRouteId);
+
+    if (error) {
+      toast.error('Reset করতে সমস্যা: ' + error.message);
+    } else {
+      toast.success('Route geometry রিসেট হয়েছে');
+      setExistingGeometry(null);
+      clearAll();
+      onGeometrySaved();
+    }
+  };
+
+  const handleRouteChange = (routeId: string) => {
+    setSelectedRouteId(routeId);
+    clearAll();
+    loadExistingGeometry(routeId);
   };
 
   return (
@@ -264,10 +351,11 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
 
       <p className="text-xs text-muted-foreground mb-3">
         Route সিলেক্ট করুন → "Draw Mode" চালু করুন → ম্যাপে ক্লিক করে waypoints দিন → "Generate Path" দিন → Save করুন।
+        {existingGeometry && <span className="text-primary font-medium"> (ড্যাশ লাইনে আগের path দেখানো হচ্ছে)</span>}
       </p>
 
       <div className="flex gap-2 mb-3">
-        <Select value={selectedRouteId} onValueChange={v => { setSelectedRouteId(v); clearAll(); }}>
+        <Select value={selectedRouteId} onValueChange={handleRouteChange}>
           <SelectTrigger className="rounded-xl flex-1">
             <SelectValue placeholder="Route সিলেক্ট করুন" />
           </SelectTrigger>
@@ -290,11 +378,42 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         </Button>
       </div>
 
+      {/* Append/Overwrite toggle + Reset */}
+      {selectedRouteId && (
+        <div className="flex items-center justify-between mb-3 p-2 rounded-lg bg-muted/50">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="append-mode"
+              checked={appendMode}
+              onCheckedChange={setAppendMode}
+            />
+            <Label htmlFor="append-mode" className="text-xs cursor-pointer">
+              {appendMode ? '📎 Append Mode (আগেরটার সাথে যুক্ত হবে)' : '🔄 Overwrite Mode (আগেরটা রিপ্লেস হবে)'}
+            </Label>
+          </div>
+          {existingGeometry && (
+            <Button variant="ghost" size="sm" className="h-7 text-xs text-destructive" onClick={resetGeometry}>
+              <RotateCcw className="w-3 h-3 mr-1" /> Reset Geometry
+            </Button>
+          )}
+        </div>
+      )}
+
       <div
         ref={mapContainerRef}
         className="w-full rounded-xl overflow-hidden border-2 border-border"
         style={{ height: 420, borderColor: isDrawing ? 'hsl(var(--primary))' : undefined }}
       />
+
+      {/* Existing geometry info */}
+      {existingGeometry && (
+        <div className="mt-2 p-2 rounded-lg bg-muted/50 flex items-center gap-2">
+          <Eye className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">
+            পূর্বের সেভ করা path: <strong>{existingGeometry.coordinates.length}</strong> points (ড্যাশ লাইনে দেখানো হচ্ছে)
+          </span>
+        </div>
+      )}
 
       {/* Controls */}
       <div className="flex items-center justify-between mt-3">
@@ -317,7 +436,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
           ) : (
             <Button size="sm" className="rounded-xl h-8 gradient-primary text-primary-foreground" onClick={saveGeometry} disabled={saving}>
               {saving ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-1" />}
-              Save
+              Save {appendMode ? '(Append)' : '(Overwrite)'}
             </Button>
           )}
         </div>
