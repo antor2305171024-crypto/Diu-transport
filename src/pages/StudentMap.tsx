@@ -175,10 +175,10 @@ export default function StudentMap() {
       const existing = markersRef.current.get(bus.id);
       if (existing) {
         existing.setLatLng([bus.latitude, bus.longitude]);
-        existing.setIcon(createBusIcon(bus.seat_status));
+        existing.setIcon(createBusIcon(bus.seat_status, bus.speed, bus.bus_number));
       } else {
         const marker = L.marker([bus.latitude, bus.longitude], {
-          icon: createBusIcon(bus.seat_status),
+          icon: createBusIcon(bus.seat_status, bus.speed, bus.bus_number),
         }).addTo(map);
         marker.on('click', () => setSelectedBus(bus));
         markersRef.current.set(bus.id, marker);
