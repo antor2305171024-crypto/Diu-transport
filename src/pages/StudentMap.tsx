@@ -210,10 +210,32 @@ export default function StudentMap() {
     }
   };
 
+  // Fetch actual road geometry from OSRM for a list of stops
+  const fetchOSRMRoute = async (stops: Array<{ latitude: number; longitude: number }>) => {
+    if (stops.length < 2) return null;
+    const coords = stops.map(s => `${s.longitude},${s.latitude}`).join(';');
+    try {
+      const res = await fetch(
+        `https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`
+      );
+      const data = await res.json();
+      if (data.code === 'Ok' && data.routes?.[0]) {
+        return data.routes[0].geometry.coordinates.map(
+          (c: [number, number]) => [c[1], c[0]] as [number, number]
+        );
+      }
+    } catch (e) {
+      console.warn('OSRM fetch failed, falling back to straight lines', e);
+    }
+    return null;
+  };
+
   // Draw route stops and polylines on the map
   useEffect(() => {
     const map = mapRef.current;
     if (!map || routesWithStops.length === 0) return;
+
+    let cancelled = false;
 
     stopMarkersRef.current.forEach(m => m.remove());
     stopMarkersRef.current = [];
@@ -224,28 +246,46 @@ export default function StudentMap() {
       ? routesWithStops.filter(r => r.id === selectedRoute)
       : routesWithStops;
 
-    routesToShow.forEach(route => {
-      const color = route.color || '#6366f1';
-      if (route.stops.length > 1) {
-        const latlngs = route.stops.map(s => [s.latitude, s.longitude] as [number, number]);
-        const polyline = L.polyline(latlngs, { color, weight: 4, opacity: 0.7, dashArray: '10, 8' }).addTo(map);
-        routePolylinesRef.current.push(polyline);
-      }
-      route.stops.forEach(stop => {
-        const marker = L.marker([stop.latitude, stop.longitude], { icon: createStopIcon(color) }).addTo(map);
-        marker.bindPopup(`<div style="font-family:system-ui;min-width:140px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span></div>`);
-        stopMarkersRef.current.push(marker);
-      });
-    });
+    const drawRoutes = async () => {
+      for (const route of routesToShow) {
+        if (cancelled) return;
+        const color = route.color || '#6366f1';
 
-    if (buses.length === 0 && !hasFitBoundsRef.current) {
-      const allStops = routesToShow.flatMap(r => r.stops);
-      if (allStops.length > 0) {
-        const bounds = L.latLngBounds(allStops.map(s => [s.latitude, s.longitude] as [number, number]));
-        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
-        hasFitBoundsRef.current = true;
+        // Draw road-following polyline via OSRM
+        if (route.stops.length > 1) {
+          const roadPath = await fetchOSRMRoute(route.stops);
+          if (cancelled) return;
+          const latlngs = roadPath || route.stops.map(s => [s.latitude, s.longitude] as [number, number]);
+          const polyline = L.polyline(latlngs, {
+            color,
+            weight: 5,
+            opacity: 0.8,
+            dashArray: roadPath ? undefined : '10, 8',
+          }).addTo(map);
+          routePolylinesRef.current.push(polyline);
+        }
+
+        // Draw stop markers
+        route.stops.forEach(stop => {
+          const marker = L.marker([stop.latitude, stop.longitude], { icon: createStopIcon(color) }).addTo(map);
+          marker.bindPopup(`<div style="font-family:system-ui;min-width:140px;"><strong style="font-size:13px;">${stop.name}</strong><br/><span style="font-size:11px;color:#666;">${route.name}</span><br/><span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span></div>`);
+          stopMarkersRef.current.push(marker);
+        });
       }
-    }
+
+      if (!cancelled && buses.length === 0 && !hasFitBoundsRef.current) {
+        const allStops = routesToShow.flatMap(r => r.stops);
+        if (allStops.length > 0) {
+          const bounds = L.latLngBounds(allStops.map(s => [s.latitude, s.longitude] as [number, number]));
+          map.fitBounds(bounds, { padding: [50, 50], maxZoom: 13 });
+          hasFitBoundsRef.current = true;
+        }
+      }
+    };
+
+    drawRoutes();
+
+    return () => { cancelled = true; };
   }, [routesWithStops, selectedRoute, buses.length]);
 
   const getBestBus = () => {
