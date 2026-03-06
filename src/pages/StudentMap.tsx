@@ -30,27 +30,40 @@ interface RouteWithStops {
   }>;
 }
 
-function createBusIcon(seatStatus: string) {
-  const color = getSeatColor(seatStatus);
-  const colors: Record<string, string> = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
-  const c = colors[color];
+function getSpeedColor(speed: number | null): { color: string; label: string } {
+  const s = speed ?? 0;
+  if (s >= 30) return { color: '#22c55e', label: 'Smooth' };
+  if (s >= 10) return { color: '#eab308', label: 'Moderate' };
+  return { color: '#ef4444', label: s === 0 ? 'Stopped' : 'Slow' };
+}
+
+function createBusIcon(seatStatus: string, speed: number | null = null, busNumber?: string) {
+  const seatColorName = getSeatColor(seatStatus);
+  const seatColors: Record<string, string> = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
+  const seatC = seatColors[seatColorName];
+  const { color: speedC, label: speedLabel } = getSpeedColor(speed);
 
   return L.divIcon({
     className: 'bus-marker',
     html: `
-      <div style="position:relative;width:44px;height:44px;">
-        <div style="position:absolute;inset:0;border-radius:50%;background:${c}30;animation:bus-pulse 2s ease-in-out infinite;"></div>
-        <div style="width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 12px ${c}60;display:flex;align-items:center;justify-content:center;border:3px solid ${c};">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
-            <circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
-          </svg>
+      <div style="position:relative;width:44px;height:60px;">
+        <div style="position:absolute;top:8px;left:0;width:44px;height:44px;">
+          <div style="position:absolute;inset:0;border-radius:50%;background:${seatC}30;animation:bus-pulse 2s ease-in-out infinite;"></div>
+          <div style="width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 12px ${seatC}60;display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${seatC}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
+              <circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+            </svg>
+          </div>
+        </div>
+        <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:1px 6px;border-radius:8px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.3);line-height:14px;">
+          ${speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel}
         </div>
       </div>
     `,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-    popupAnchor: [0, -22],
+    iconSize: [44, 60],
+    iconAnchor: [22, 38],
+    popupAnchor: [0, -38],
   });
 }
 
