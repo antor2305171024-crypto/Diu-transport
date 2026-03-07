@@ -52,6 +52,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     };
   }, []);
 
+  const prevFilterRef = useRef<string>(filterRouteId);
+
   // Update markers and polylines when filter or stops change
   useEffect(() => {
     const map = mapRef.current;
@@ -152,8 +154,11 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       markersRef.current.set(stop.id, marker);
     });
 
-    // Fit bounds
-    if (filteredStops.length > 0) {
+    // Fit bounds only on initial load or filter change (not on drag)
+    const filterChanged = prevFilterRef.current !== filterRouteId;
+    prevFilterRef.current = filterRouteId;
+
+    if (filterChanged && filteredStops.length > 0) {
       const bounds = new mapboxgl.LngLatBounds();
       filteredStops.forEach(s => {
         const p = pendingChanges.get(s.id);
@@ -161,7 +166,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       });
       map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
     }
-  }, [filteredStops, routes, pendingChanges, mapLoaded]);
+  }, [filteredStops, routes, pendingChanges, mapLoaded, filterRouteId]);
 
   const saveChanges = async () => {
     if (pendingChanges.size === 0) return;
