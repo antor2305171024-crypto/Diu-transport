@@ -443,11 +443,39 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         </SelectContent>
       </Select>
 
-      <div
-        ref={mapContainerRef}
-        className="w-full rounded-xl overflow-hidden border border-border"
-        style={{ height: 450 }}
-      />
+      <div className="relative">
+        <div
+          ref={mapContainerRef}
+          className="w-full rounded-xl overflow-hidden border border-border"
+          style={{ height: 450 }}
+        />
+
+        {/* Rename panel overlay */}
+        {selectedStop && (
+          <div className="absolute top-3 left-3 right-3 z-10 bg-background/95 backdrop-blur-sm border border-border rounded-xl p-3 shadow-lg">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-primary flex-shrink-0" />
+              <span className="text-xs text-muted-foreground">Stop #{selectedStop.stop_order}</span>
+              <button onClick={() => setSelectedStop(null)} className="ml-auto text-muted-foreground hover:text-foreground">
+                ✕
+              </button>
+            </div>
+            <div className="flex items-center gap-2 mt-2">
+              <Input
+                value={editName}
+                onChange={e => setEditName(e.target.value)}
+                className="rounded-lg h-9 text-sm flex-1"
+                placeholder="Stop name..."
+                autoFocus
+                onKeyDown={e => { if (e.key === 'Enter') handleRenameSave(); if (e.key === 'Escape') setSelectedStop(null); }}
+              />
+              <Button size="sm" className="gradient-primary text-primary-foreground rounded-lg h-9 px-4" onClick={handleRenameSave} disabled={savingName}>
+                {savingName ? 'Saving...' : 'Save'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <p className="text-xs text-muted-foreground mt-2">
         🖱️ Drag stop markers to adjust, drag <Plus className="w-3 h-3 inline" /> midpoints to add new stops. Roads are snapped via OSRM.
