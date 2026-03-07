@@ -23,7 +23,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const midpointMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [filterRouteId, setFilterRouteId] = useState<string>('all');
-  const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number }>>(new Map());
+  const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number; autoName?: string }>>(new Map());
   const [saving, setSaving] = useState(false);
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [editName, setEditName] = useState('');
@@ -34,6 +34,26 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const filteredStops = filterRouteId === 'all'
     ? stops
     : stops.filter(s => s.route_id === filterRouteId);
+
+  // Reverse geocode a lat/lng to get a place/road name
+  const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
+    try {
+      const res = await fetch(
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?types=poi,address,neighborhood,locality,place&language=bn,en&access_token=${MAPBOX_TOKEN}`
+      );
+      if (!res.ok) return '';
+      const data = await res.json();
+      if (data.features?.length > 0) {
+        // Prefer shorter, more specific names
+        const feature = data.features[0];
+        const name = feature.text || feature.place_name?.split(',')[0] || '';
+        return name;
+      }
+    } catch (e) {
+      console.warn('[StopMapEditor] Reverse geocode failed:', e);
+    }
+    return '';
+  }, []);
 
   const getRouteColor = (routeId: string) => {
     const route = routes.find(r => r.id === routeId);
@@ -162,6 +182,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     const routeStops = stops.filter(s => s.route_id === routeId);
     const newOrder = afterOrder + 1;
 
+    // Reverse geocode for auto-naming
+    const autoName = await reverseGeocode(lat, lng);
+    const stopName = autoName || `Stop ${newOrder}`;
+
     // Shift all stops with order >= newOrder
     const toShift = routeStops.filter(s => s.stop_order >= newOrder).sort((a, b) => b.stop_order - a.stop_order);
     for (const s of toShift) {
@@ -171,7 +195,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     // Insert new stop
     const { error } = await supabase.from('route_stops').insert({
       route_id: routeId,
-      name: `Stop ${newOrder}`,
+      name: stopName,
       latitude: lat,
       longitude: lng,
       stop_order: newOrder,
@@ -309,13 +333,17 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         `);
       marker.setPopup(popup);
 
-      marker.on('dragend', () => {
+      marker.on('dragend', async () => {
         const lngLat = marker.getLngLat();
+        const autoName = await reverseGeocode(lngLat.lat, lngLat.lng);
         setPendingChanges(prev => {
           const next = new Map(prev);
-          next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng });
+          next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng, autoName: autoName || undefined });
           return next;
         });
+        if (autoName) {
+          toast.info(`📍 "${autoName}" detected — will update name on Save`);
+        }
       });
 
       markersRef.current.set(stop.id, marker);
@@ -345,9 +373,12 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     for (const [stopId, pos] of pendingChanges) {
       const stop = stops.find(s => s.id === stopId);
       if (stop) affectedRouteIds.add(stop.route_id);
+      const updateData: any = { latitude: pos.lat, longitude: pos.lng };
+      // Auto-rename if reverse geocoding found a name
+      if (pos.autoName) updateData.name = pos.autoName;
       const { error } = await supabase
         .from('route_stops')
-        .update({ latitude: pos.lat, longitude: pos.lng })
+        .update(updateData)
         .eq('id', stopId);
       if (error) errors++;
     }
