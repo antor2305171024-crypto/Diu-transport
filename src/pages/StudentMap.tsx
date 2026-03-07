@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import {
   getRoutePath,
+  parseStoredGeometry,
   MAPBOX_TOKEN,
   MAPBOX_STYLE,
   DEFAULT_CENTER,
