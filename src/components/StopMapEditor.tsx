@@ -548,6 +548,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
               <Button size="sm" className="gradient-primary text-primary-foreground rounded-lg h-9 px-4" onClick={handleRenameSave} disabled={savingName}>
                 {savingName ? 'Saving...' : 'Save'}
               </Button>
+              <Button size="sm" variant="destructive" className="rounded-lg h-9 px-3" onClick={handleDeleteStop} disabled={deleting}>
+                <Trash2 className="w-3.5 h-3.5" />
+                {deleting ? '...' : ''}
+              </Button>
             </div>
           </div>
         )}
