@@ -28,6 +28,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [editName, setEditName] = useState('');
   const [savingName, setSavingName] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
 
