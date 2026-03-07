@@ -52,6 +52,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     };
   }, []);
 
+  const prevFilterRef = useRef<string>(filterRouteId);
+
   // Update markers and polylines when filter or stops change
   useEffect(() => {
     const map = mapRef.current;
