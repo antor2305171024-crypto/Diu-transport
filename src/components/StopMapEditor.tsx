@@ -23,7 +23,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const midpointMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [filterRouteId, setFilterRouteId] = useState<string>('all');
-  const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number }>>(new Map());
+  const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number; autoName?: string }>>(new Map());
   const [saving, setSaving] = useState(false);
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [editName, setEditName] = useState('');
