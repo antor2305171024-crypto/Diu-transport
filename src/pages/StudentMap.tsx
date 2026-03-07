@@ -1091,10 +1091,13 @@ export default function StudentMap() {
                   </span>
                 </div>
                 <p className="text-[10px] text-muted-foreground mb-1">
-                  {matchingRouteSegment.routeId !== 'direct' ? `${matchingRouteSegment.stops.length} stops • ` : ''}{getDistanceKm(
+                  {matchingRouteSegment.routeId !== 'direct' ? `${matchingRouteSegment.stops.length} stops • ` : ''}{matchingRouteSegment.totalDistance?.toFixed(1) || getDistanceKm(
                     matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
                     matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
-                  ).toFixed(1)} km (approx)
+                  ).toFixed(1)} km • ⏱️ ~{Math.round((matchingRouteSegment.totalDistance || getDistanceKm(
+                    matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
+                    matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
+                  )) / 25 * 60)} min (approx)
                 </p>
                 {matchingRouteSegment.routeId !== 'direct' && (
                   <p className="text-[10px] text-muted-foreground">
