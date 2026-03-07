@@ -187,9 +187,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
 
-    clearOverlays();
+    // Skip rebuilding if user is editing a stop name in a popup
+    if (editingPopupRef.current) return;
 
-    if (filteredStops.length === 0) return;
+    clearOverlays();
 
     // Group stops by route
     const routeGroups = new Map<string, RouteStop[]>();
@@ -306,6 +307,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         `);
 
       popup.on('open', () => {
+        editingPopupRef.current = true;
         setTimeout(() => {
           const input = document.getElementById(popupId) as HTMLInputElement;
           const saveBtn = document.getElementById(`${popupId}-save`);
@@ -329,6 +331,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
           saveBtn.addEventListener('click', doSave);
           input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); });
         }, 100);
+      });
+
+      popup.on('close', () => {
+        editingPopupRef.current = false;
       });
 
       marker.setPopup(popup);
