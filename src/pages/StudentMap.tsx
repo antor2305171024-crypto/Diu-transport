@@ -510,8 +510,10 @@ export default function StudentMap() {
     if (!originData || !destData) return null;
 
     return {
+      routeId: 'direct',
       routeName: 'Direct',
       routeColor: '#f59e0b',
+      routeGeometry: null,
       stops: [
         { id: 'origin', name: originData.name, latitude: originData.latitude, longitude: originData.longitude, stop_order: 0 },
         { id: 'dest', name: destData.name, latitude: destData.latitude, longitude: destData.longitude, stop_order: 1 },
