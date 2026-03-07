@@ -108,19 +108,24 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     }
   }, [existingGeometry, selectedRoute]);
 
-  // Handle map clicks when drawing
+  // Keep freehand ref in sync
+  useEffect(() => {
+    isFreehandRef.current = isFreehand;
+  }, [isFreehand]);
+
+  // Handle map clicks when drawing (click mode only)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
     const onClick = (e: L.LeafletMouseEvent) => {
-      if (!isDrawing) return;
+      if (!isDrawing || isFreehandRef.current) return;
       setWaypoints(prev => [...prev, [e.latlng.lat, e.latlng.lng]]);
     };
 
     map.on('click', onClick);
     if (isDrawing) {
-      map.getContainer().style.cursor = 'crosshair';
+      map.getContainer().style.cursor = isFreehand ? 'crosshair' : 'crosshair';
     } else {
       map.getContainer().style.cursor = '';
     }
@@ -129,7 +134,78 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       map.off('click', onClick);
       map.getContainer().style.cursor = '';
     };
-  }, [isDrawing]);
+  }, [isDrawing, isFreehand]);
+
+  // Freehand drawing: mousedown → mousemove → mouseup
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isDrawing || !isFreehand) return;
+
+    const container = map.getContainer();
+    const MIN_DISTANCE_PX = 12; // minimum pixel distance between captured points
+    let lastScreenPos: { x: number; y: number } | null = null;
+
+    const onMouseDown = (e: MouseEvent) => {
+      if (e.button !== 0) return; // left click only
+      e.preventDefault();
+      isDrawingFreehandRef.current = true;
+      lastScreenPos = { x: e.clientX, y: e.clientY };
+      lastFreehandPointRef.current = null;
+      map.dragging.disable();
+      container.style.cursor = 'crosshair';
+
+      // Add first point
+      const point = map.containerPointToLatLng(L.point(
+        e.clientX - container.getBoundingClientRect().left,
+        e.clientY - container.getBoundingClientRect().top
+      ));
+      setWaypoints(prev => [...prev, [point.lat, point.lng]]);
+      lastFreehandPointRef.current = [point.lat, point.lng];
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isDrawingFreehandRef.current) return;
+      e.preventDefault();
+
+      // Only add point if moved enough pixels
+      if (lastScreenPos) {
+        const dx = e.clientX - lastScreenPos.x;
+        const dy = e.clientY - lastScreenPos.y;
+        if (Math.sqrt(dx * dx + dy * dy) < MIN_DISTANCE_PX) return;
+      }
+
+      lastScreenPos = { x: e.clientX, y: e.clientY };
+
+      const rect = container.getBoundingClientRect();
+      const point = map.containerPointToLatLng(L.point(
+        e.clientX - rect.left,
+        e.clientY - rect.top
+      ));
+      setWaypoints(prev => [...prev, [point.lat, point.lng]]);
+      lastFreehandPointRef.current = [point.lat, point.lng];
+    };
+
+    const onMouseUp = () => {
+      if (!isDrawingFreehandRef.current) return;
+      isDrawingFreehandRef.current = false;
+      lastScreenPos = null;
+      map.dragging.enable();
+    };
+
+    container.addEventListener('mousedown', onMouseDown);
+    container.addEventListener('mousemove', onMouseMove);
+    container.addEventListener('mouseup', onMouseUp);
+    container.addEventListener('mouseleave', onMouseUp);
+
+    return () => {
+      container.removeEventListener('mousedown', onMouseDown);
+      container.removeEventListener('mousemove', onMouseMove);
+      container.removeEventListener('mouseup', onMouseUp);
+      container.removeEventListener('mouseleave', onMouseUp);
+      map.dragging.enable();
+      isDrawingFreehandRef.current = false;
+    };
+  }, [isDrawing, isFreehand]);
 
   // Render waypoint markers and connecting line
   useEffect(() => {
