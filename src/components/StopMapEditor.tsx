@@ -327,7 +327,11 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     setSaving(true);
 
     let errors = 0;
+    const affectedRouteIds = new Set<string>();
+
     for (const [stopId, pos] of pendingChanges) {
+      const stop = stops.find(s => s.id === stopId);
+      if (stop) affectedRouteIds.add(stop.route_id);
       const { error } = await supabase
         .from('route_stops')
         .update({ latitude: pos.lat, longitude: pos.lng })
@@ -335,11 +339,42 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       if (error) errors++;
     }
 
+    // Update route_geometry for affected routes using current stop positions
+    for (const routeId of affectedRouteIds) {
+      const routeStops = stops.filter(s => s.route_id === routeId);
+      const sorted = [...routeStops].sort((a, b) => a.stop_order - b.stop_order);
+      const coordinates = sorted.map(s => {
+        const pending = pendingChanges.get(s.id);
+        return [pending?.lng ?? s.longitude, pending?.lat ?? s.latitude];
+      });
+
+      // Try OSRM road-snapping first
+      const waypoints = sorted.map(s => {
+        const pending = pendingChanges.get(s.id);
+        return { latitude: pending?.lat ?? s.latitude, longitude: pending?.lng ?? s.longitude };
+      });
+      const roadPath = await fetchRoadRoute(waypoints);
+      const finalCoords = roadPath && roadPath.length > 1 ? roadPath : coordinates;
+
+      const geometry = {
+        type: 'LineString',
+        coordinates: finalCoords,
+      };
+
+      const { error } = await supabase
+        .from('routes')
+        .update({ route_geometry: geometry })
+        .eq('id', routeId);
+      if (error) {
+        console.warn('[StopMapEditor] Failed to update route geometry:', error);
+      }
+    }
+
     setSaving(false);
     if (errors > 0) {
       toast.error(`${errors} stop(s) failed to update`);
     } else {
-      toast.success(`${pendingChanges.size} stop(s) updated`);
+      toast.success(`${pendingChanges.size} stop(s) updated & route path synced`);
       setPendingChanges(new Map());
       onStopsUpdated();
     }
