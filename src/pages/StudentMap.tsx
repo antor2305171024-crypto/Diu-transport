@@ -538,9 +538,45 @@ export default function StudentMap() {
 
     let cancelled = false;
     const drawHighlight = async () => {
-      const roadPath = await fetchRoadRoute(matchingRouteSegment.stops);
+      let coordinates: [number, number][] | null = null;
+
+      // Try to extract segment from stored route geometry first
+      if (matchingRouteSegment.routeGeometry) {
+        const fullPath = parseStoredGeometry(matchingRouteSegment.routeGeometry);
+        if (fullPath && fullPath.length > 1) {
+          // Find the closest points on the full path to origin and destination
+          const originLng = matchingRouteSegment.origin.longitude;
+          const originLat = matchingRouteSegment.origin.latitude;
+          const destLng = matchingRouteSegment.destination.longitude;
+          const destLat = matchingRouteSegment.destination.latitude;
+
+          let originIdx = 0;
+          let destIdx = fullPath.length - 1;
+          let minOriginDist = Infinity;
+          let minDestDist = Infinity;
+
+          for (let i = 0; i < fullPath.length; i++) {
+            const dO = Math.hypot(fullPath[i][0] - originLng, fullPath[i][1] - originLat);
+            const dD = Math.hypot(fullPath[i][0] - destLng, fullPath[i][1] - destLat);
+            if (dO < minOriginDist) { minOriginDist = dO; originIdx = i; }
+            if (dD < minDestDist) { minDestDist = dD; destIdx = i; }
+          }
+
+          const start = Math.min(originIdx, destIdx);
+          const end = Math.max(originIdx, destIdx);
+          if (end > start) {
+            coordinates = fullPath.slice(start, end + 1);
+          }
+        }
+      }
+
+      // Fallback to OSRM road routing
+      if (!coordinates || coordinates.length < 2) {
+        const roadPath = await fetchRoadRoute(matchingRouteSegment.stops);
+        if (cancelled) return;
+        coordinates = roadPath || matchingRouteSegment.stops.map(s => [s.longitude, s.latitude] as [number, number]);
+      }
       if (cancelled) return;
-      const coordinates = roadPath || matchingRouteSegment.stops.map(s => [s.longitude, s.latitude] as [number, number]);
 
       const sourceId = 'highlight-route';
       if (map.getSource(sourceId)) {
