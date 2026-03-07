@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link
+  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -37,6 +37,8 @@ export default function AdminDashboard() {
   const [newStopLng, setNewStopLng] = useState('');
   const [newStopRouteId, setNewStopRouteId] = useState('');
   const [newStopOrder, setNewStopOrder] = useState('1');
+  const [editingStopId, setEditingStopId] = useState<string | null>(null);
+  const [editingStopName, setEditingStopName] = useState('');
   const [assignDriverId, setAssignDriverId] = useState('');
   const [assignBusId, setAssignBusId] = useState('');
   const [assignRouteId, setAssignRouteId] = useState('');
@@ -559,14 +561,73 @@ export default function AdminDashboard() {
                     <Plus className="w-4 h-4 mr-1" /> Add Stop
                   </Button>
                 </div>
-                <div className="space-y-1">
-                  {stops.map(stop => (
-                    <div key={stop.id} className="flex items-center gap-2 p-2 bg-muted rounded-lg text-sm">
-                      <MapPin className="w-4 h-4 text-primary" />
-                      <span className="text-foreground font-medium">{stop.name}</span>
-                      <span className="text-xs text-muted-foreground">({stop.latitude.toFixed(4)}, {stop.longitude.toFixed(4)})</span>
-                    </div>
-                  ))}
+                <div className="space-y-1 max-h-64 overflow-y-auto">
+                  {routes.map(route => {
+                    const routeStops = stops.filter(s => s.route_id === route.id).sort((a, b) => a.stop_order - b.stop_order);
+                    if (routeStops.length === 0) return null;
+                    return (
+                      <div key={route.id} className="mb-3">
+                        <div className="text-xs font-semibold text-muted-foreground mb-1 flex items-center gap-1.5">
+                          <div className="w-2.5 h-2.5 rounded-full" style={{ background: route.color }} />
+                          {route.name}
+                        </div>
+                        {routeStops.map(stop => (
+                          <div key={stop.id} className="flex items-center gap-2 p-2 bg-muted rounded-lg text-sm mb-0.5">
+                            <span className="text-xs text-muted-foreground w-5 text-center font-mono">{stop.stop_order}</span>
+                            <MapPin className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+                            {editingStopId === stop.id ? (
+                              <>
+                                <Input
+                                  value={editingStopName}
+                                  onChange={e => setEditingStopName(e.target.value)}
+                                  className="h-7 text-sm rounded-lg flex-1"
+                                  autoFocus
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') {
+                                      supabase.from('route_stops').update({ name: editingStopName }).eq('id', stop.id).then(({ error }) => {
+                                        if (error) toast.error(error.message);
+                                        else { toast.success('Stop renamed'); fetchStops(); }
+                                      });
+                                      setEditingStopId(null);
+                                    }
+                                    if (e.key === 'Escape') setEditingStopId(null);
+                                  }}
+                                />
+                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => {
+                                  supabase.from('route_stops').update({ name: editingStopName }).eq('id', stop.id).then(({ error }) => {
+                                    if (error) toast.error(error.message);
+                                    else { toast.success('Stop renamed'); fetchStops(); }
+                                  });
+                                  setEditingStopId(null);
+                                }}>
+                                  <Check className="w-3.5 h-3.5 text-green-500" />
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => setEditingStopId(null)}>
+                                  <X className="w-3.5 h-3.5 text-muted-foreground" />
+                                </Button>
+                              </>
+                            ) : (
+                              <>
+                                <span className="text-foreground font-medium flex-1">{stop.name}</span>
+                                <span className="text-xs text-muted-foreground hidden sm:inline">({stop.latitude.toFixed(4)}, {stop.longitude.toFixed(4)})</span>
+                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => { setEditingStopId(stop.id); setEditingStopName(stop.name); }}>
+                                  <Edit className="w-3.5 h-3.5 text-muted-foreground" />
+                                </Button>
+                                <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => {
+                                  supabase.from('route_stops').delete().eq('id', stop.id).then(({ error }) => {
+                                    if (error) toast.error(error.message);
+                                    else { toast.success('Stop deleted'); fetchStops(); }
+                                  });
+                                }}>
+                                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 
