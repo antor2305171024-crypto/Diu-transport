@@ -35,6 +35,26 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     ? stops
     : stops.filter(s => s.route_id === filterRouteId);
 
+  // Reverse geocode a lat/lng to get a place/road name
+  const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
+    try {
+      const res = await fetch(
+        `https://api.mapbox.com/geocoding/v5/mapbox.places/${lng},${lat}.json?types=poi,address,neighborhood,locality,place&language=bn,en&access_token=${MAPBOX_TOKEN}`
+      );
+      if (!res.ok) return '';
+      const data = await res.json();
+      if (data.features?.length > 0) {
+        // Prefer shorter, more specific names
+        const feature = data.features[0];
+        const name = feature.text || feature.place_name?.split(',')[0] || '';
+        return name;
+      }
+    } catch (e) {
+      console.warn('[StopMapEditor] Reverse geocode failed:', e);
+    }
+    return '';
+  }, []);
+
   const getRouteColor = (routeId: string) => {
     const route = routes.find(r => r.id === routeId);
     return (route as any)?.color || '#6366f1';
