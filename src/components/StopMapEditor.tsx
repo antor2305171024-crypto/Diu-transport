@@ -34,6 +34,17 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
 
+  // Drawing mode state
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [isFreehand, setIsFreehand] = useState(false);
+  const isFreehandRef = useRef(false);
+  const isDrawingFreehandRef = useRef(false);
+  const [drawWaypoints, setDrawWaypoints] = useState<[number, number][]>([]); // [lat, lng]
+  const drawMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const [generatingPath, setGeneratingPath] = useState(false);
+  const [drawnGeometry, setDrawnGeometry] = useState<any>(null);
+  const [savingDraw, setSavingDraw] = useState(false);
+
   const filteredStops = filterRouteId === 'all'
     ? stops
     : stops.filter(s => s.route_id === filterRouteId);
