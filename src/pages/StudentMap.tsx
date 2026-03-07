@@ -549,43 +549,128 @@ export default function StudentMap() {
     };
   }, [searchQuery]);
 
-  // Route search matching — now supports coordinate-based places
+  // Route search matching — finds ALL matching routes and picks the SHORTEST path
   const matchingRouteSegment = useMemo(() => {
     if (!originStop || !destinationStop || !originCoords || !destCoords) return null;
 
     const originKey = originStop.trim().toLowerCase();
     const destKey = destinationStop.trim().toLowerCase();
 
-    let bestMatch: { routeId: string; routeName: string; routeColor: string; routeGeometry: any; stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>; origin: { name: string; latitude: number; longitude: number }; destination: { name: string; latitude: number; longitude: number } } | null = null;
+    type MatchType = {
+      routeId: string; routeName: string; routeColor: string; routeGeometry: any;
+      stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>;
+      origin: { name: string; latitude: number; longitude: number };
+      destination: { name: string; latitude: number; longitude: number };
+      totalDistance: number;
+    };
 
-    // Check if both stops are on the same bus route
+    const allMatches: MatchType[] = [];
+
+    // Find ALL routes where both origin and destination exist
     for (const route of routesWithStops) {
       const originIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === originKey);
       const destIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === destKey);
-      if (originIdx !== -1 && destIdx !== -1) {
+      if (originIdx !== -1 && destIdx !== -1 && originIdx !== destIdx) {
         const start = Math.min(originIdx, destIdx);
         const end = Math.max(originIdx, destIdx);
         const segmentStops = route.stops.slice(start, end + 1);
-        if (!bestMatch || segmentStops.length < bestMatch.stops.length) {
-          bestMatch = {
-            routeId: route.id,
-            routeName: route.name,
-            routeColor: route.color || '#6366f1',
-            routeGeometry: route.route_geometry,
-            stops: segmentStops,
+
+        // Calculate total distance along segment stops
+        let totalDistance = 0;
+        for (let i = 0; i < segmentStops.length - 1; i++) {
+          totalDistance += getDistanceKm(
+            segmentStops[i].latitude, segmentStops[i].longitude,
+            segmentStops[i + 1].latitude, segmentStops[i + 1].longitude
+          );
+        }
+
+        allMatches.push({
+          routeId: route.id,
+          routeName: route.name,
+          routeColor: route.color || '#6366f1',
+          routeGeometry: route.route_geometry,
+          stops: segmentStops,
+          origin: route.stops[originIdx],
+          destination: route.stops[destIdx],
+          totalDistance,
+        });
+      }
+    }
+
+    // Pick the shortest route by total distance
+    if (allMatches.length > 0) {
+      allMatches.sort((a, b) => a.totalDistance - b.totalDistance);
+      return allMatches[0];
+    }
+
+    // Also check if origin OR destination matches a stop — find closest route
+    // by proximity to the non-matching coordinate
+    const proximityMatches: MatchType[] = [];
+    for (const route of routesWithStops) {
+      if (route.stops.length < 2) continue;
+      const originIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === originKey);
+      const destIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === destKey);
+
+      // One matches, find nearest stop for the other
+      if (originIdx !== -1 && destIdx === -1) {
+        let nearestIdx = -1, nearestDist = Infinity;
+        for (let i = 0; i < route.stops.length; i++) {
+          if (i === originIdx) continue;
+          const d = getDistanceKm(destCoords.lat, destCoords.lng, route.stops[i].latitude, route.stops[i].longitude);
+          if (d < nearestDist && d < 2) { nearestDist = d; nearestIdx = i; }
+        }
+        if (nearestIdx !== -1) {
+          const start = Math.min(originIdx, nearestIdx);
+          const end = Math.max(originIdx, nearestIdx);
+          const segmentStops = route.stops.slice(start, end + 1);
+          let totalDistance = 0;
+          for (let i = 0; i < segmentStops.length - 1; i++) {
+            totalDistance += getDistanceKm(segmentStops[i].latitude, segmentStops[i].longitude, segmentStops[i + 1].latitude, segmentStops[i + 1].longitude);
+          }
+          proximityMatches.push({
+            routeId: route.id, routeName: route.name, routeColor: route.color || '#6366f1',
+            routeGeometry: route.route_geometry, stops: segmentStops,
             origin: route.stops[originIdx],
+            destination: route.stops[nearestIdx],
+            totalDistance,
+          });
+        }
+      } else if (destIdx !== -1 && originIdx === -1) {
+        let nearestIdx = -1, nearestDist = Infinity;
+        for (let i = 0; i < route.stops.length; i++) {
+          if (i === destIdx) continue;
+          const d = getDistanceKm(originCoords.lat, originCoords.lng, route.stops[i].latitude, route.stops[i].longitude);
+          if (d < nearestDist && d < 2) { nearestDist = d; nearestIdx = i; }
+        }
+        if (nearestIdx !== -1) {
+          const start = Math.min(nearestIdx, destIdx);
+          const end = Math.max(nearestIdx, destIdx);
+          const segmentStops = route.stops.slice(start, end + 1);
+          let totalDistance = 0;
+          for (let i = 0; i < segmentStops.length - 1; i++) {
+            totalDistance += getDistanceKm(segmentStops[i].latitude, segmentStops[i].longitude, segmentStops[i + 1].latitude, segmentStops[i + 1].longitude);
+          }
+          proximityMatches.push({
+            routeId: route.id, routeName: route.name, routeColor: route.color || '#6366f1',
+            routeGeometry: route.route_geometry, stops: segmentStops,
+            origin: route.stops[nearestIdx],
             destination: route.stops[destIdx],
-          };
+            totalDistance,
+          });
         }
       }
     }
 
-    if (bestMatch) return bestMatch;
+    if (proximityMatches.length > 0) {
+      proximityMatches.sort((a, b) => a.totalDistance - b.totalDistance);
+      return proximityMatches[0];
+    }
 
-    // Fallback: direct route between any two places using coordinates
+    // Fallback: direct route between any two places using OSRM road routing
+    const directDist = getDistanceKm(originCoords.lat, originCoords.lng, destCoords.lat, destCoords.lng);
     return {
       routeId: 'direct',
-      routeName: 'Direct Route',
+      routeName: 'সরাসরি রুট',
       routeColor: '#3b82f6',
       routeGeometry: null,
       stops: [
@@ -594,6 +679,7 @@ export default function StudentMap() {
       ],
       origin: { name: originStop, latitude: originCoords.lat, longitude: originCoords.lng },
       destination: { name: destinationStop, latitude: destCoords.lat, longitude: destCoords.lng },
+      totalDistance: directDist,
     };
   }, [originStop, destinationStop, originCoords, destCoords, routesWithStops]);
 
@@ -1005,10 +1091,13 @@ export default function StudentMap() {
                   </span>
                 </div>
                 <p className="text-[10px] text-muted-foreground mb-1">
-                  {matchingRouteSegment.routeId !== 'direct' ? `${matchingRouteSegment.stops.length} stops • ` : ''}{getDistanceKm(
+                  {matchingRouteSegment.routeId !== 'direct' ? `${matchingRouteSegment.stops.length} stops • ` : ''}{matchingRouteSegment.totalDistance?.toFixed(1) || getDistanceKm(
                     matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
                     matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
-                  ).toFixed(1)} km (approx)
+                  ).toFixed(1)} km • ⏱️ ~{Math.round((matchingRouteSegment.totalDistance || getDistanceKm(
+                    matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
+                    matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
+                  )) / 25 * 60)} min (approx)
                 </p>
                 {matchingRouteSegment.routeId !== 'direct' && (
                   <p className="text-[10px] text-muted-foreground">
