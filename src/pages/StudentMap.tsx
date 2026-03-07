@@ -478,15 +478,49 @@ export default function StudentMap() {
     return uniqueStops.filter(s => s.name.toLowerCase().includes(q) || s.routes.some(r => r.name.toLowerCase().includes(q)));
   }, [uniqueStops, searchQuery]);
 
-  // Route search matching
+  // Mapbox Geocoding search
+  useEffect(() => {
+    if (!searchQuery.trim() || searchQuery.length < 2) {
+      setGeocodeResults([]);
+      return;
+    }
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const bbox = '88.0,20.0,93.0,27.0'; // Bangladesh bounding box
+        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(searchQuery)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=5&language=bn,en`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          const results = (data.features || []).map((f: any) => ({
+            name: f.text || f.place_name,
+            place_name: f.place_name,
+            latitude: f.center[1],
+            longitude: f.center[0],
+          }));
+          setGeocodeResults(results);
+        }
+      } catch (e) {
+        console.warn('Geocoding failed:', e);
+      }
+      setIsSearching(false);
+    }, 400);
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
+  }, [searchQuery]);
+
+  // Route search matching — now supports coordinate-based places
   const matchingRouteSegment = useMemo(() => {
-    if (!originStop || !destinationStop) return null;
+    if (!originStop || !destinationStop || !originCoords || !destCoords) return null;
 
     const originKey = originStop.trim().toLowerCase();
     const destKey = destinationStop.trim().toLowerCase();
 
     let bestMatch: { routeId: string; routeName: string; routeColor: string; routeGeometry: any; stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>; origin: { name: string; latitude: number; longitude: number }; destination: { name: string; latitude: number; longitude: number } } | null = null;
 
+    // Check if both stops are on the same bus route
     for (const route of routesWithStops) {
       const originIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === originKey);
       const destIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === destKey);
@@ -510,23 +544,20 @@ export default function StudentMap() {
 
     if (bestMatch) return bestMatch;
 
-    const originData = uniqueStops.find(s => s.name.trim().toLowerCase() === originKey);
-    const destData = uniqueStops.find(s => s.name.trim().toLowerCase() === destKey);
-    if (!originData || !destData) return null;
-
+    // Fallback: direct route between any two places using coordinates
     return {
       routeId: 'direct',
-      routeName: 'Direct',
-      routeColor: '#f59e0b',
+      routeName: 'Direct Route',
+      routeColor: '#3b82f6',
       routeGeometry: null,
       stops: [
-        { id: 'origin', name: originData.name, latitude: originData.latitude, longitude: originData.longitude, stop_order: 0 },
-        { id: 'dest', name: destData.name, latitude: destData.latitude, longitude: destData.longitude, stop_order: 1 },
+        { id: 'origin', name: originStop, latitude: originCoords.lat, longitude: originCoords.lng, stop_order: 0 },
+        { id: 'dest', name: destinationStop, latitude: destCoords.lat, longitude: destCoords.lng, stop_order: 1 },
       ],
-      origin: originData,
-      destination: destData,
+      origin: { name: originStop, latitude: originCoords.lat, longitude: originCoords.lng },
+      destination: { name: destinationStop, latitude: destCoords.lat, longitude: destCoords.lng },
     };
-  }, [originStop, destinationStop, routesWithStops, uniqueStops]);
+  }, [originStop, destinationStop, originCoords, destCoords, routesWithStops]);
 
   // Draw highlighted route segment
   useEffect(() => {
