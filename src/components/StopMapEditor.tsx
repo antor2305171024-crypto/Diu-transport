@@ -787,7 +787,9 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       </div>
 
       <p className="text-xs text-muted-foreground mt-2">
-        🖱️ Drag stop markers to adjust, drag <Plus className="w-3 h-3 inline" /> midpoints to add new stops. Roads are snapped via OSRM.
+        🖱️ Drag stops to adjust | <Plus className="w-3 h-3 inline" /> midpoints to add stops | 🎨 Click Draw / Freehand to draw route path directly
+        {isDrawing && !isFreehand && <span className="text-primary font-medium ml-1">🎯 ম্যাপে ক্লিক করুন</span>}
+        {isDrawing && isFreehand && <span className="text-primary font-medium ml-1">✏️ মাউস চেপে ধরে আঁকুন</span>}
       </p>
     </div>
   );
