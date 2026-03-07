@@ -560,7 +560,7 @@ export default function StudentMap() {
     };
   }, [originStop, destinationStop, originCoords, destCoords, routesWithStops]);
 
-  // Draw highlighted route segment
+  // Draw highlighted route segment + origin/destination markers
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
@@ -568,10 +568,15 @@ export default function StudentMap() {
     // Remove previous highlight
     const prevId = highlightSourceIdRef.current;
     if (prevId) {
+      if (map.getLayer(prevId + '-border')) map.removeLayer(prevId + '-border');
       if (map.getLayer(prevId)) map.removeLayer(prevId);
       if (map.getSource(prevId)) map.removeSource(prevId);
       highlightSourceIdRef.current = null;
     }
+
+    // Remove previous search markers
+    searchMarkersRef.current.forEach(m => m.remove());
+    searchMarkersRef.current = [];
 
     if (!matchingRouteSegment || matchingRouteSegment.stops.length < 2) return;
 
@@ -583,7 +588,6 @@ export default function StudentMap() {
       if (matchingRouteSegment.routeGeometry) {
         const fullPath = parseStoredGeometry(matchingRouteSegment.routeGeometry);
         if (fullPath && fullPath.length > 1) {
-          // Find the closest points on the full path to origin and destination
           const originLng = matchingRouteSegment.origin.longitude;
           const originLat = matchingRouteSegment.origin.latitude;
           const destLng = matchingRouteSegment.destination.longitude;
@@ -618,6 +622,8 @@ export default function StudentMap() {
       if (cancelled) return;
 
       const sourceId = 'highlight-route';
+      const routeColor = matchingRouteSegment.routeColor;
+
       if (map.getSource(sourceId)) {
         (map.getSource(sourceId) as mapboxgl.GeoJSONSource).setData({
           type: 'Feature',
@@ -633,16 +639,51 @@ export default function StudentMap() {
             geometry: { type: 'LineString', coordinates },
           },
         });
+        // Border/glow layer
+        map.addLayer({
+          id: sourceId + '-border',
+          type: 'line',
+          source: sourceId,
+          paint: { 'line-color': routeColor, 'line-width': 12, 'line-opacity': 0.25 },
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+        });
         map.addLayer({
           id: sourceId,
           type: 'line',
           source: sourceId,
-          paint: { 'line-color': '#f59e0b', 'line-width': 7, 'line-opacity': 1 },
+          paint: { 'line-color': routeColor, 'line-width': 6, 'line-opacity': 1 },
           layout: { 'line-cap': 'round', 'line-join': 'round' },
         });
       }
       highlightSourceIdRef.current = sourceId;
 
+      // Add origin marker (green)
+      const originEl = document.createElement('div');
+      originEl.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="background:#22c55e;color:white;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);font-family:'Plus Jakarta Sans',system-ui;">
+          ${matchingRouteSegment.origin.name}
+        </div>
+        <div style="width:16px;height:16px;border-radius:50%;background:#22c55e;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);margin-top:4px;"></div>
+      </div>`;
+      const originMarker = new mapboxgl.Marker({ element: originEl, anchor: 'bottom' })
+        .setLngLat([matchingRouteSegment.origin.longitude, matchingRouteSegment.origin.latitude])
+        .addTo(map);
+      searchMarkersRef.current.push(originMarker);
+
+      // Add destination marker (red)
+      const destEl = document.createElement('div');
+      destEl.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="background:#ef4444;color:white;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);font-family:'Plus Jakarta Sans',system-ui;">
+          ${matchingRouteSegment.destination.name}
+        </div>
+        <div style="width:16px;height:16px;border-radius:50%;background:#ef4444;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);margin-top:4px;"></div>
+      </div>`;
+      const destMarker = new mapboxgl.Marker({ element: destEl, anchor: 'bottom' })
+        .setLngLat([matchingRouteSegment.destination.longitude, matchingRouteSegment.destination.latitude])
+        .addTo(map);
+      searchMarkersRef.current.push(destMarker);
+
+      // Fit bounds
       const bounds = new mapboxgl.LngLatBounds();
       coordinates.forEach(c => bounds.extend(c as [number, number]));
       map.fitBounds(bounds, { padding: 80, maxZoom: 15 });
