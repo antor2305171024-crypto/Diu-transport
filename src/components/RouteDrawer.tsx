@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { MousePointerClick, Undo2, Trash2, Save, Loader2, Eye, RotateCcw } from 'lucide-react';
+import { MousePointerClick, Undo2, Trash2, Save, Loader2, Eye, RotateCcw, Pencil } from 'lucide-react';
 import type { Route as RouteType } from '@/lib/types';
 
 interface Props {
