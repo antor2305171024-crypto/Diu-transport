@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, Plus, MapPin } from 'lucide-react';
+import { Save, RotateCcw, Plus, MapPin, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { Route as RouteType, RouteStop } from '@/lib/types';
 import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute } from '@/lib/routeService';
@@ -28,6 +28,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [editName, setEditName] = useState('');
   const [savingName, setSavingName] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
 
@@ -437,6 +438,49 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     }
   };
 
+  const handleDeleteStop = async () => {
+    if (!selectedStop) return;
+    const routeId = selectedStop.route_id;
+    const deletedOrder = selectedStop.stop_order;
+    setDeleting(true);
+
+    // Delete the stop
+    const { error } = await supabase.from('route_stops').delete().eq('id', selectedStop.id);
+    if (error) {
+      toast.error('Failed to delete: ' + error.message);
+      setDeleting(false);
+      return;
+    }
+
+    // Re-order remaining stops
+    const remaining = stops
+      .filter(s => s.route_id === routeId && s.id !== selectedStop.id && s.stop_order > deletedOrder)
+      .sort((a, b) => a.stop_order - b.stop_order);
+    for (const s of remaining) {
+      await supabase.from('route_stops').update({ stop_order: s.stop_order - 1 }).eq('id', s.id);
+    }
+
+    // Re-generate route geometry from remaining stops
+    const allRemaining = stops
+      .filter(s => s.route_id === routeId && s.id !== selectedStop.id)
+      .sort((a, b) => a.stop_order - b.stop_order);
+    if (allRemaining.length >= 2) {
+      const waypoints = allRemaining.map(s => ({ latitude: s.latitude, longitude: s.longitude }));
+      const roadPath = await fetchRoadRoute(waypoints);
+      const coords = roadPath && roadPath.length > 1
+        ? roadPath
+        : allRemaining.map(s => [s.longitude, s.latitude]);
+      await supabase.from('routes').update({
+        route_geometry: { type: 'LineString', coordinates: coords },
+      }).eq('id', routeId);
+    }
+
+    setDeleting(false);
+    setSelectedStop(null);
+    toast.success('Stop deleted & route path updated');
+    onStopsUpdated();
+  };
+
   const resetChanges = () => {
     setPendingChanges(new Map());
   };
@@ -503,6 +547,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
               />
               <Button size="sm" className="gradient-primary text-primary-foreground rounded-lg h-9 px-4" onClick={handleRenameSave} disabled={savingName}>
                 {savingName ? 'Saving...' : 'Save'}
+              </Button>
+              <Button size="sm" variant="destructive" className="rounded-lg h-9 px-3" onClick={handleDeleteStop} disabled={deleting}>
+                <Trash2 className="w-3.5 h-3.5" />
+                {deleting ? '...' : ''}
               </Button>
             </div>
           </div>
