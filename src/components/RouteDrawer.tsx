@@ -487,7 +487,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       </div>
 
       <p className="text-xs text-muted-foreground mb-3">
-        Route সিলেক্ট করুন → "Draw Mode" চালু করুন → ম্যাপে ক্লিক করে waypoints দিন → "Generate Path" দিন → Save করুন।
+        <strong>Click Mode:</strong> ম্যাপে ক্লিক করে waypoints দিন। <strong>Freehand:</strong> মাউস চেপে ধরে রাস্তার উপর দিয়ে আঁকুন। → "Generate Path" দিলে OSRM রাস্তায় স্ন্যাপ করবে → Save করুন।
         {existingGeometry && <span className="text-primary font-medium"> (ড্যাশ লাইনে আগের path দেখানো হচ্ছে)</span>}
       </p>
 
