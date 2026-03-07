@@ -438,6 +438,49 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     }
   };
 
+  const handleDeleteStop = async () => {
+    if (!selectedStop) return;
+    const routeId = selectedStop.route_id;
+    const deletedOrder = selectedStop.stop_order;
+    setDeleting(true);
+
+    // Delete the stop
+    const { error } = await supabase.from('route_stops').delete().eq('id', selectedStop.id);
+    if (error) {
+      toast.error('Failed to delete: ' + error.message);
+      setDeleting(false);
+      return;
+    }
+
+    // Re-order remaining stops
+    const remaining = stops
+      .filter(s => s.route_id === routeId && s.id !== selectedStop.id && s.stop_order > deletedOrder)
+      .sort((a, b) => a.stop_order - b.stop_order);
+    for (const s of remaining) {
+      await supabase.from('route_stops').update({ stop_order: s.stop_order - 1 }).eq('id', s.id);
+    }
+
+    // Re-generate route geometry from remaining stops
+    const allRemaining = stops
+      .filter(s => s.route_id === routeId && s.id !== selectedStop.id)
+      .sort((a, b) => a.stop_order - b.stop_order);
+    if (allRemaining.length >= 2) {
+      const waypoints = allRemaining.map(s => ({ latitude: s.latitude, longitude: s.longitude }));
+      const roadPath = await fetchRoadRoute(waypoints);
+      const coords = roadPath && roadPath.length > 1
+        ? roadPath
+        : allRemaining.map(s => [s.longitude, s.latitude]);
+      await supabase.from('routes').update({
+        route_geometry: { type: 'LineString', coordinates: coords },
+      }).eq('id', routeId);
+    }
+
+    setDeleting(false);
+    setSelectedStop(null);
+    toast.success('Stop deleted & route path updated');
+    onStopsUpdated();
+  };
+
   const resetChanges = () => {
     setPendingChanges(new Map());
   };
