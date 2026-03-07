@@ -286,19 +286,17 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         .addTo(map);
 
       const popupId = `stop-name-input-${stop.id}`;
-      const popup = new mapboxgl.Popup({ offset: 15, maxWidth: '240px' })
+      const popup = new mapboxgl.Popup({ offset: 15, maxWidth: '260px', closeOnClick: false, focusAfterOpen: false })
         .setHTML(`
-          <div style="font-family:system-ui;min-width:180px;">
+          <div style="font-family:system-ui;min-width:200px;" class="stop-popup-container">
             <div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;">
               <input id="${popupId}" type="text" value="${stop.name.replace(/"/g, '&quot;')}" 
-                style="flex:1;font-size:13px;font-weight:600;border:1.5px solid #e2e8f0;border-radius:8px;padding:4px 8px;outline:none;background:#f8fafc;"
-                onfocus="this.style.borderColor='#6366f1'"
-                onblur="this.style.borderColor='#e2e8f0'"
+                style="flex:1;font-size:13px;font-weight:600;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px 8px;outline:none;background:#f8fafc;width:100%;min-width:0;"
               />
-              <button id="${popupId}-save" style="background:#6366f1;color:white;border:none;border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;">
-                Save
-              </button>
             </div>
+            <button id="${popupId}-save" style="background:#6366f1;color:white;border:none;border-radius:6px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;width:100%;margin-bottom:6px;">
+              ✓ Save Name
+            </button>
             <span style="font-size:11px;color:#666;">${routeName}</span><br/>
             <span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span><br/>
             <span style="font-size:10px;color:#666;">📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}</span>
@@ -312,9 +310,16 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
           const saveBtn = document.getElementById(`${popupId}-save`);
           if (!input || !saveBtn) return;
 
+          // Prevent map interactions when typing
+          input.addEventListener('mousedown', (e) => e.stopPropagation());
+          input.addEventListener('touchstart', (e) => e.stopPropagation());
+          input.addEventListener('focus', () => { input.style.borderColor = '#6366f1'; });
+          input.addEventListener('blur', () => { input.style.borderColor = '#e2e8f0'; });
+
           const doSave = async () => {
             const newName = input.value.trim();
             if (!newName || newName === stop.name) return;
+            saveBtn.textContent = 'Saving...';
             const { error } = await supabase.from('route_stops').update({ name: newName }).eq('id', stop.id);
             if (error) toast.error('Failed to rename: ' + error.message);
             else { toast.success(`Renamed to "${newName}"`); onStopsUpdated(); }
@@ -322,7 +327,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
 
           saveBtn.addEventListener('click', doSave);
           input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); });
-        }, 50);
+        }, 100);
       });
 
       marker.setPopup(popup);
