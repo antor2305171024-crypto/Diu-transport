@@ -5,10 +5,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, Plus, MapPin, Trash2 } from 'lucide-react';
+import { Save, RotateCcw, Plus, MapPin, Trash2, MousePointerClick, Pencil, Undo2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import type { Route as RouteType, RouteStop } from '@/lib/types';
-import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute } from '@/lib/routeService';
+import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute, clearRouteCache } from '@/lib/routeService';
 
 interface Props {
   routes: RouteType[];
