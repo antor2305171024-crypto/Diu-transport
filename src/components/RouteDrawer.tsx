@@ -24,6 +24,10 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
   const [selectedRouteId, setSelectedRouteId] = useState<string>('');
   const [waypoints, setWaypoints] = useState<[number, number][]>([]);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [isFreehand, setIsFreehand] = useState(false);
+  const isFreehandRef = useRef(false);
+  const isDrawingFreehandRef = useRef(false);
+  const lastFreehandPointRef = useRef<[number, number] | null>(null);
   const [saving, setSaving] = useState(false);
   const [generatedGeometry, setGeneratedGeometry] = useState<any>(null);
   const [appendMode, setAppendMode] = useState(true);
