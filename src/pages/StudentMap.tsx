@@ -922,16 +922,16 @@ export default function StudentMap() {
                 <div className="flex items-center gap-2 mb-1">
                   <MapPin className="w-3.5 h-3.5 text-primary" />
                   <span className="text-xs font-semibold text-foreground">
-                    {matchingRouteSegment.routeName === 'Direct' ? 'No direct route found' : `Via ${matchingRouteSegment.routeName}`}
+                    {matchingRouteSegment.routeId === 'direct' ? `📍 ${matchingRouteSegment.origin.name} → ${matchingRouteSegment.destination.name}` : `🚌 Via ${matchingRouteSegment.routeName}`}
                   </span>
                 </div>
                 <p className="text-[10px] text-muted-foreground mb-1">
-                  {matchingRouteSegment.stops.length} stops • {getDistanceKm(
+                  {matchingRouteSegment.routeId !== 'direct' ? `${matchingRouteSegment.stops.length} stops • ` : ''}{getDistanceKm(
                     matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
                     matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
                   ).toFixed(1)} km (approx)
                 </p>
-                {matchingRouteSegment.routeName !== 'Direct' && (
+                {matchingRouteSegment.routeId !== 'direct' && (
                   <p className="text-[10px] text-muted-foreground">
                     {matchingRouteSegment.stops.map(s => s.name).join(' → ')}
                   </p>
