@@ -182,6 +182,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     const routeStops = stops.filter(s => s.route_id === routeId);
     const newOrder = afterOrder + 1;
 
+    // Reverse geocode for auto-naming
+    const autoName = await reverseGeocode(lat, lng);
+    const stopName = autoName || `Stop ${newOrder}`;
+
     // Shift all stops with order >= newOrder
     const toShift = routeStops.filter(s => s.stop_order >= newOrder).sort((a, b) => b.stop_order - a.stop_order);
     for (const s of toShift) {
@@ -191,7 +195,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     // Insert new stop
     const { error } = await supabase.from('route_stops').insert({
       route_id: routeId,
-      name: `Stop ${newOrder}`,
+      name: stopName,
       latitude: lat,
       longitude: lng,
       stop_order: newOrder,
@@ -329,13 +333,17 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         `);
       marker.setPopup(popup);
 
-      marker.on('dragend', () => {
+      marker.on('dragend', async () => {
         const lngLat = marker.getLngLat();
+        const autoName = await reverseGeocode(lngLat.lat, lngLat.lng);
         setPendingChanges(prev => {
           const next = new Map(prev);
-          next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng });
+          next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng, autoName: autoName || undefined });
           return next;
         });
+        if (autoName) {
+          toast.info(`📍 "${autoName}" detected — will update name on Save`);
+        }
       });
 
       markersRef.current.set(stop.id, marker);
