@@ -24,9 +24,11 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [filterRouteId, setFilterRouteId] = useState<string>('all');
   const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number }>>(new Map());
   const [saving, setSaving] = useState(false);
+  const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
+  const [editName, setEditName] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
-  const editingPopupRef = useRef<boolean>(false);
 
   const filteredStops = filterRouteId === 'all'
     ? stops
