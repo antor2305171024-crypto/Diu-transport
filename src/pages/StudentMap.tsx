@@ -94,9 +94,14 @@ export default function StudentMap() {
   const [showRouteSearch, setShowRouteSearch] = useState(false);
   const [originStop, setOriginStop] = useState<string | null>(null);
   const [destinationStop, setDestinationStop] = useState<string | null>(null);
+  const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [destCoords, setDestCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchField, setSearchField] = useState<'origin' | 'destination'>('origin');
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [geocodeResults, setGeocodeResults] = useState<Array<{ name: string; latitude: number; longitude: number; place_name: string }>>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -104,6 +109,7 @@ export default function StudentMap() {
   const stopMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const routeSourceIdsRef = useRef<string[]>([]);
   const highlightSourceIdRef = useRef<string | null>(null);
+  const searchMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const hasFitBoundsRef = useRef(false);
 
   // Initialize map
@@ -473,15 +479,49 @@ export default function StudentMap() {
     return uniqueStops.filter(s => s.name.toLowerCase().includes(q) || s.routes.some(r => r.name.toLowerCase().includes(q)));
   }, [uniqueStops, searchQuery]);
 
-  // Route search matching
+  // Mapbox Geocoding search
+  useEffect(() => {
+    if (!searchQuery.trim() || searchQuery.length < 2) {
+      setGeocodeResults([]);
+      return;
+    }
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const bbox = '88.0,20.0,93.0,27.0'; // Bangladesh bounding box
+        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(searchQuery)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=5&language=bn,en`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          const results = (data.features || []).map((f: any) => ({
+            name: f.text || f.place_name,
+            place_name: f.place_name,
+            latitude: f.center[1],
+            longitude: f.center[0],
+          }));
+          setGeocodeResults(results);
+        }
+      } catch (e) {
+        console.warn('Geocoding failed:', e);
+      }
+      setIsSearching(false);
+    }, 400);
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
+  }, [searchQuery]);
+
+  // Route search matching — now supports coordinate-based places
   const matchingRouteSegment = useMemo(() => {
-    if (!originStop || !destinationStop) return null;
+    if (!originStop || !destinationStop || !originCoords || !destCoords) return null;
 
     const originKey = originStop.trim().toLowerCase();
     const destKey = destinationStop.trim().toLowerCase();
 
     let bestMatch: { routeId: string; routeName: string; routeColor: string; routeGeometry: any; stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>; origin: { name: string; latitude: number; longitude: number }; destination: { name: string; latitude: number; longitude: number } } | null = null;
 
+    // Check if both stops are on the same bus route
     for (const route of routesWithStops) {
       const originIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === originKey);
       const destIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === destKey);
@@ -505,25 +545,22 @@ export default function StudentMap() {
 
     if (bestMatch) return bestMatch;
 
-    const originData = uniqueStops.find(s => s.name.trim().toLowerCase() === originKey);
-    const destData = uniqueStops.find(s => s.name.trim().toLowerCase() === destKey);
-    if (!originData || !destData) return null;
-
+    // Fallback: direct route between any two places using coordinates
     return {
       routeId: 'direct',
-      routeName: 'Direct',
-      routeColor: '#f59e0b',
+      routeName: 'Direct Route',
+      routeColor: '#3b82f6',
       routeGeometry: null,
       stops: [
-        { id: 'origin', name: originData.name, latitude: originData.latitude, longitude: originData.longitude, stop_order: 0 },
-        { id: 'dest', name: destData.name, latitude: destData.latitude, longitude: destData.longitude, stop_order: 1 },
+        { id: 'origin', name: originStop, latitude: originCoords.lat, longitude: originCoords.lng, stop_order: 0 },
+        { id: 'dest', name: destinationStop, latitude: destCoords.lat, longitude: destCoords.lng, stop_order: 1 },
       ],
-      origin: originData,
-      destination: destData,
+      origin: { name: originStop, latitude: originCoords.lat, longitude: originCoords.lng },
+      destination: { name: destinationStop, latitude: destCoords.lat, longitude: destCoords.lng },
     };
-  }, [originStop, destinationStop, routesWithStops, uniqueStops]);
+  }, [originStop, destinationStop, originCoords, destCoords, routesWithStops]);
 
-  // Draw highlighted route segment
+  // Draw highlighted route segment + origin/destination markers
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
@@ -531,10 +568,15 @@ export default function StudentMap() {
     // Remove previous highlight
     const prevId = highlightSourceIdRef.current;
     if (prevId) {
+      if (map.getLayer(prevId + '-border')) map.removeLayer(prevId + '-border');
       if (map.getLayer(prevId)) map.removeLayer(prevId);
       if (map.getSource(prevId)) map.removeSource(prevId);
       highlightSourceIdRef.current = null;
     }
+
+    // Remove previous search markers
+    searchMarkersRef.current.forEach(m => m.remove());
+    searchMarkersRef.current = [];
 
     if (!matchingRouteSegment || matchingRouteSegment.stops.length < 2) return;
 
@@ -546,7 +588,6 @@ export default function StudentMap() {
       if (matchingRouteSegment.routeGeometry) {
         const fullPath = parseStoredGeometry(matchingRouteSegment.routeGeometry);
         if (fullPath && fullPath.length > 1) {
-          // Find the closest points on the full path to origin and destination
           const originLng = matchingRouteSegment.origin.longitude;
           const originLat = matchingRouteSegment.origin.latitude;
           const destLng = matchingRouteSegment.destination.longitude;
@@ -581,6 +622,8 @@ export default function StudentMap() {
       if (cancelled) return;
 
       const sourceId = 'highlight-route';
+      const routeColor = matchingRouteSegment.routeColor;
+
       if (map.getSource(sourceId)) {
         (map.getSource(sourceId) as mapboxgl.GeoJSONSource).setData({
           type: 'Feature',
@@ -596,16 +639,51 @@ export default function StudentMap() {
             geometry: { type: 'LineString', coordinates },
           },
         });
+        // Border/glow layer
+        map.addLayer({
+          id: sourceId + '-border',
+          type: 'line',
+          source: sourceId,
+          paint: { 'line-color': routeColor, 'line-width': 12, 'line-opacity': 0.25 },
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+        });
         map.addLayer({
           id: sourceId,
           type: 'line',
           source: sourceId,
-          paint: { 'line-color': '#f59e0b', 'line-width': 7, 'line-opacity': 1 },
+          paint: { 'line-color': routeColor, 'line-width': 6, 'line-opacity': 1 },
           layout: { 'line-cap': 'round', 'line-join': 'round' },
         });
       }
       highlightSourceIdRef.current = sourceId;
 
+      // Add origin marker (green)
+      const originEl = document.createElement('div');
+      originEl.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="background:#22c55e;color:white;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);font-family:'Plus Jakarta Sans',system-ui;">
+          ${matchingRouteSegment.origin.name}
+        </div>
+        <div style="width:16px;height:16px;border-radius:50%;background:#22c55e;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);margin-top:4px;"></div>
+      </div>`;
+      const originMarker = new mapboxgl.Marker({ element: originEl, anchor: 'bottom' })
+        .setLngLat([matchingRouteSegment.origin.longitude, matchingRouteSegment.origin.latitude])
+        .addTo(map);
+      searchMarkersRef.current.push(originMarker);
+
+      // Add destination marker (red)
+      const destEl = document.createElement('div');
+      destEl.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="background:#ef4444;color:white;padding:4px 10px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);font-family:'Plus Jakarta Sans',system-ui;">
+          ${matchingRouteSegment.destination.name}
+        </div>
+        <div style="width:16px;height:16px;border-radius:50%;background:#ef4444;border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);margin-top:4px;"></div>
+      </div>`;
+      const destMarker = new mapboxgl.Marker({ element: destEl, anchor: 'bottom' })
+        .setLngLat([matchingRouteSegment.destination.longitude, matchingRouteSegment.destination.latitude])
+        .addTo(map);
+      searchMarkersRef.current.push(destMarker);
+
+      // Fit bounds
       const bounds = new mapboxgl.LngLatBounds();
       coordinates.forEach(c => bounds.extend(c as [number, number]));
       map.fitBounds(bounds, { padding: 80, maxZoom: 15 });
@@ -746,7 +824,10 @@ export default function StudentMap() {
                 setShowRouteSearch(false);
                 setOriginStop(null);
                 setDestinationStop(null);
+                setOriginCoords(null);
+                setDestCoords(null);
                 setSearchQuery('');
+                setGeocodeResults([]);
                 // Remove highlight
                 const map = mapRef.current;
                 const prevId = highlightSourceIdRef.current;
@@ -762,23 +843,23 @@ export default function StudentMap() {
 
             <div className="flex items-center gap-2 mb-3">
               <button
-                onClick={() => { setSearchField('origin'); setSearchQuery(''); }}
+                onClick={() => { setSearchField('origin'); setSearchQuery(''); setGeocodeResults([]); }}
                 className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
                   searchField === 'origin' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
                 }`}
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">From</span>
-                <span className="text-foreground font-medium">{originStop || 'Select start'}</span>
+                <span className="text-foreground font-medium truncate block">{originStop || 'যেকোনো জায়গা লিখুন'}</span>
               </button>
               <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
               <button
-                onClick={() => { setSearchField('destination'); setSearchQuery(''); }}
+                onClick={() => { setSearchField('destination'); setSearchQuery(''); setGeocodeResults([]); }}
                 className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
                   searchField === 'destination' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
                 }`}
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">To</span>
-                <span className="text-foreground font-medium">{destinationStop || 'Select end'}</span>
+                <span className="text-foreground font-medium truncate block">{destinationStop || 'যেকোনো জায়গা লিখুন'}</span>
               </button>
             </div>
 
@@ -786,39 +867,96 @@ export default function StudentMap() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${searchField === 'origin' ? 'starting' : 'destination'} stop...`}
+              placeholder={`${searchField === 'origin' ? 'কোথা থেকে' : 'কোথায়'} যাবেন? জায়গার নাম লিখুন...`}
               className="w-full px-3 py-2 rounded-xl bg-muted text-foreground text-xs border border-border focus:outline-none focus:border-primary mb-2"
             />
 
-            <div className="max-h-40 overflow-auto space-y-1">
-              {filteredStops.map(stop => (
-                <button
-                  key={stop.name}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
-                    (searchField === 'origin' && originStop === stop.name) || (searchField === 'destination' && destinationStop === stop.name)
-                      ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
-                  }`}
-                  onClick={() => {
-                    if (searchField === 'origin') {
-                      setOriginStop(stop.name);
-                      setSearchField('destination');
-                    } else {
-                      setDestinationStop(stop.name);
-                    }
-                    setSearchQuery('');
-                  }}
-                >
-                  <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
-                  <span className="flex-1">{stop.name}</span>
-                  <div className="flex gap-1">
-                    {stop.routes.map(r => (
-                      <span key={r.id} className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-primary-foreground" style={{ background: r.color || '#6366f1' }}>
-                        {r.name.replace(/^R\d+ - /, '').substring(0, 8)}
-                      </span>
-                    ))}
-                  </div>
-                </button>
-              ))}
+            <div className="max-h-48 overflow-auto space-y-0.5">
+              {/* Bus stops matching search */}
+              {filteredStops.length > 0 && (
+                <>
+                  {searchQuery.trim() && <p className="text-[10px] text-muted-foreground px-2 py-1 font-semibold">🚏 Bus Stops</p>}
+                  {filteredStops.map(stop => (
+                    <button
+                      key={`stop-${stop.name}`}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
+                        (searchField === 'origin' && originStop === stop.name) || (searchField === 'destination' && destinationStop === stop.name)
+                          ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
+                      }`}
+                      onClick={() => {
+                        const coords = { lat: stop.latitude, lng: stop.longitude };
+                        if (searchField === 'origin') {
+                          setOriginStop(stop.name);
+                          setOriginCoords(coords);
+                          setSearchField('destination');
+                        } else {
+                          setDestinationStop(stop.name);
+                          setDestCoords(coords);
+                        }
+                        setSearchQuery('');
+                        setGeocodeResults([]);
+                      }}
+                    >
+                      <Bus className="w-3 h-3 text-primary shrink-0" />
+                      <span className="flex-1">{stop.name}</span>
+                      <div className="flex gap-1">
+                        {stop.routes.map(r => (
+                          <span key={r.id} className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-primary-foreground" style={{ background: r.color || '#6366f1' }}>
+                            {r.name.replace(/^R\d+ - /, '').substring(0, 8)}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  ))}
+                </>
+              )}
+
+              {/* Geocoding results */}
+              {geocodeResults.length > 0 && (
+                <>
+                  <p className="text-[10px] text-muted-foreground px-2 py-1 font-semibold mt-1">📍 Places</p>
+                  {geocodeResults.map((place, idx) => (
+                    <button
+                      key={`geo-${idx}`}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 text-foreground"
+                      onClick={() => {
+                        const coords = { lat: place.latitude, lng: place.longitude };
+                        if (searchField === 'origin') {
+                          setOriginStop(place.name);
+                          setOriginCoords(coords);
+                          setSearchField('destination');
+                        } else {
+                          setDestinationStop(place.name);
+                          setDestCoords(coords);
+                        }
+                        setSearchQuery('');
+                        setGeocodeResults([]);
+                      }}
+                    >
+                      <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium block">{place.name}</span>
+                        <span className="text-[10px] text-muted-foreground truncate block">{place.place_name}</span>
+                      </div>
+                    </button>
+                  ))}
+                </>
+              )}
+
+              {/* Loading state */}
+              {isSearching && (
+                <p className="text-xs text-muted-foreground text-center py-3">🔍 Searching...</p>
+              )}
+
+              {/* Empty state */}
+              {searchQuery.trim().length >= 2 && !isSearching && filteredStops.length === 0 && geocodeResults.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-3">No results found</p>
+              )}
+
+              {/* Initial hint */}
+              {!searchQuery.trim() && filteredStops.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-3">জায়গার নাম লিখুন (যেমন: ধানমন্ডি, মিরপুর, গুলশান)</p>
+              )}
             </div>
 
             {matchingRouteSegment && (
@@ -826,16 +964,16 @@ export default function StudentMap() {
                 <div className="flex items-center gap-2 mb-1">
                   <MapPin className="w-3.5 h-3.5 text-primary" />
                   <span className="text-xs font-semibold text-foreground">
-                    {matchingRouteSegment.routeName === 'Direct' ? 'No direct route found' : `Via ${matchingRouteSegment.routeName}`}
+                    {matchingRouteSegment.routeId === 'direct' ? `📍 ${matchingRouteSegment.origin.name} → ${matchingRouteSegment.destination.name}` : `🚌 Via ${matchingRouteSegment.routeName}`}
                   </span>
                 </div>
                 <p className="text-[10px] text-muted-foreground mb-1">
-                  {matchingRouteSegment.stops.length} stops • {getDistanceKm(
+                  {matchingRouteSegment.routeId !== 'direct' ? `${matchingRouteSegment.stops.length} stops • ` : ''}{getDistanceKm(
                     matchingRouteSegment.origin.latitude, matchingRouteSegment.origin.longitude,
                     matchingRouteSegment.destination.latitude, matchingRouteSegment.destination.longitude
                   ).toFixed(1)} km (approx)
                 </p>
-                {matchingRouteSegment.routeName !== 'Direct' && (
+                {matchingRouteSegment.routeId !== 'direct' && (
                   <p className="text-[10px] text-muted-foreground">
                     {matchingRouteSegment.stops.map(s => s.name).join(' → ')}
                   </p>
