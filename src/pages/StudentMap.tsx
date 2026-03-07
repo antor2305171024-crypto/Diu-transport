@@ -479,7 +479,7 @@ export default function StudentMap() {
     const originKey = originStop.trim().toLowerCase();
     const destKey = destinationStop.trim().toLowerCase();
 
-    let bestMatch: { routeName: string; routeColor: string; stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>; origin: { name: string; latitude: number; longitude: number }; destination: { name: string; latitude: number; longitude: number } } | null = null;
+    let bestMatch: { routeId: string; routeName: string; routeColor: string; routeGeometry: any; stops: Array<{ id: string; name: string; latitude: number; longitude: number; stop_order: number }>; origin: { name: string; latitude: number; longitude: number }; destination: { name: string; latitude: number; longitude: number } } | null = null;
 
     for (const route of routesWithStops) {
       const originIdx = route.stops.findIndex(s => s.name.trim().toLowerCase() === originKey);
@@ -490,8 +490,10 @@ export default function StudentMap() {
         const segmentStops = route.stops.slice(start, end + 1);
         if (!bestMatch || segmentStops.length < bestMatch.stops.length) {
           bestMatch = {
+            routeId: route.id,
             routeName: route.name,
             routeColor: route.color || '#6366f1',
+            routeGeometry: route.route_geometry,
             stops: segmentStops,
             origin: route.stops[originIdx],
             destination: route.stops[destIdx],
