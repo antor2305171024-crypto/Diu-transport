@@ -1,18 +1,15 @@
 /**
  * Route Service — handles route geometry fetching, caching, and coordinate conversion.
  * Uses OSRM (free, no API key) for road-following routes.
- * Coordinates are always returned as [lat, lng] for Leaflet compatibility.
+ * All coordinates are returned as [lng, lat] (GeoJSON / Mapbox standard).
  */
 
 const OSRM_BASE = 'https://router.project-osrm.org/route/v1/driving';
 const MAX_WAYPOINTS_PER_CHUNK = 80;
 
-// In-memory cache: key → [lat, lng][]
+// In-memory cache: key → [lng, lat][]
 const routeCache = new Map<string, [number, number][]>();
 
-/**
- * Parse stored GeoJSON geometry (from database) into [lat, lng][] format.
- */
 /**
  * Detect if coordinates are [lng, lat] (GeoJSON standard) or [lat, lng].
  * For Bangladesh: lat ~20-27, lng ~88-93. If first value > 60, it's likely longitude.
@@ -20,10 +17,12 @@ const routeCache = new Map<string, [number, number][]>();
 function isLngLatOrder(coords: number[][]): boolean {
   if (coords.length === 0) return true;
   const sample = coords[0];
-  // If first value is > 60, it's likely longitude (GeoJSON order)
   return sample[0] > 60;
 }
 
+/**
+ * Parse stored GeoJSON geometry (from database) into [lng, lat][] format.
+ */
 export function parseStoredGeometry(geometry: any): [number, number][] | null {
   try {
     if (!geometry) return null;
@@ -39,11 +38,11 @@ export function parseStoredGeometry(geometry: any): [number, number][] | null {
 
     if (coords && coords.length > 1) {
       if (isLngLatOrder(coords)) {
-        // GeoJSON [lng, lat] → Leaflet [lat, lng]
-        return coords.map((c: number[]) => [c[1], c[0]] as [number, number]);
-      } else {
-        // Already [lat, lng] — use as-is
+        // Already [lng, lat] — GeoJSON standard
         return coords.map((c: number[]) => [c[0], c[1]] as [number, number]);
+      } else {
+        // [lat, lng] → flip to [lng, lat]
+        return coords.map((c: number[]) => [c[1], c[0]] as [number, number]);
       }
     }
   } catch (e) {
@@ -54,42 +53,32 @@ export function parseStoredGeometry(geometry: any): [number, number][] | null {
 
 /**
  * Fetch road-following route from OSRM for a set of waypoints.
- * Handles chunking for routes with many waypoints.
- * Returns [lat, lng][] or null on failure.
+ * Returns [lng, lat][] or null on failure.
  */
 export async function fetchRoadRoute(
   waypoints: Array<{ latitude: number; longitude: number }>
 ): Promise<[number, number][] | null> {
   if (waypoints.length < 2) return null;
 
-  // Build cache key
   const cacheKey = waypoints.map(w => `${w.longitude.toFixed(5)},${w.latitude.toFixed(5)}`).join('|');
   if (routeCache.has(cacheKey)) {
     return routeCache.get(cacheKey)!;
   }
 
   try {
-    // If within limit, single request
     if (waypoints.length <= MAX_WAYPOINTS_PER_CHUNK) {
       const result = await fetchOSRMChunk(waypoints);
-      if (result) {
-        routeCache.set(cacheKey, result);
-      }
+      if (result) routeCache.set(cacheKey, result);
       return result;
     }
 
-    // Chunk large routes
     const allCoords: [number, number][] = [];
     for (let i = 0; i < waypoints.length - 1; i += MAX_WAYPOINTS_PER_CHUNK - 1) {
       const chunk = waypoints.slice(i, i + MAX_WAYPOINTS_PER_CHUNK);
       if (chunk.length < 2) break;
       const chunkResult = await fetchOSRMChunk(chunk);
-      if (!chunkResult) return null; // fail entirely if any chunk fails
-
-      // Avoid duplicate points at chunk boundaries
-      if (allCoords.length > 0 && chunkResult.length > 0) {
-        chunkResult.shift();
-      }
+      if (!chunkResult) return null;
+      if (allCoords.length > 0 && chunkResult.length > 0) chunkResult.shift();
       allCoords.push(...chunkResult);
     }
 
@@ -116,27 +105,23 @@ async function fetchOSRMChunk(
   const data = await res.json();
   if (data.code !== 'Ok' || !data.routes?.[0]?.geometry?.coordinates) return null;
 
-  // Convert [lng, lat] → [lat, lng]
-  return data.routes[0].geometry.coordinates.map(
-    (c: [number, number]) => [c[1], c[0]] as [number, number]
-  );
+  // OSRM returns [lng, lat] (GeoJSON standard) — keep as-is
+  return data.routes[0].geometry.coordinates as [number, number][];
 }
 
 /**
  * Get route path for display: prefers stored geometry, falls back to OSRM routing.
- * Never returns dotted/straight lines — returns null if routing fails entirely.
+ * Returns [lng, lat][] coordinates.
  */
 export async function getRoutePath(
   routeGeometry: any,
   stops: Array<{ latitude: number; longitude: number }>
 ): Promise<{ path: [number, number][]; isRoadSnapped: boolean } | null> {
-  // 1. Try stored geometry first
   const stored = parseStoredGeometry(routeGeometry);
   if (stored && stored.length > 1) {
     return { path: stored, isRoadSnapped: true };
   }
 
-  // 2. Fall back to OSRM
   if (stops.length >= 2) {
     const roadPath = await fetchRoadRoute(stops);
     if (roadPath && roadPath.length > 1) {
@@ -144,10 +129,9 @@ export async function getRoutePath(
     }
   }
 
-  // 3. Last resort: straight lines between stops (but mark as not road-snapped)
   if (stops.length >= 2) {
     return {
-      path: stops.map(s => [s.latitude, s.longitude] as [number, number]),
+      path: stops.map(s => [s.longitude, s.latitude] as [number, number]),
       isRoadSnapped: false,
     };
   }
@@ -155,21 +139,18 @@ export async function getRoutePath(
   return null;
 }
 
-/**
- * Clear the route cache (useful after geometry updates).
- */
 export function clearRouteCache() {
   routeCache.clear();
 }
 
 /**
- * Modern map tile URL — CartoDB Voyager for clean, Google Maps-like appearance.
+ * Mapbox configuration
  */
-export const MAP_TILE_URL = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-export const MAP_TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>';
+export const MAPBOX_TOKEN = 'pk.eyJ1IjoiMjMyLTUwLTAyNCIsImEiOiJjbW1nZWtyc3EwaDMwMm9vcGdmaGwwY2s4In0.se-JiWXQQyPV_UeChSss0w';
+export const MAPBOX_STYLE = 'mapbox://styles/mapbox/streets-v12';
 
 /**
- * Default map center (Dhaka, Bangladesh)
+ * Default map center (Dhaka, Bangladesh) — [lng, lat]
  */
-export const DEFAULT_CENTER: [number, number] = [23.8103, 90.4125];
+export const DEFAULT_CENTER: [number, number] = [90.4125, 23.8103];
 export const DEFAULT_ZOOM = 14;
