@@ -321,8 +321,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
             if (!newName || newName === stop.name) return;
             saveBtn.textContent = 'Saving...';
             const { error } = await supabase.from('route_stops').update({ name: newName }).eq('id', stop.id);
-            if (error) toast.error('Failed to rename: ' + error.message);
-            else { toast.success(`Renamed to "${newName}"`); onStopsUpdated(); }
+            if (error) { toast.error('Failed to rename: ' + error.message); saveBtn.textContent = '✓ Save Name'; }
+            else { toast.success(`Renamed to "${newName}"`); saveBtn.textContent = '✓ Saved!'; }
           };
 
           saveBtn.addEventListener('click', doSave);
