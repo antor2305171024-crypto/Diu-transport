@@ -94,9 +94,14 @@ export default function StudentMap() {
   const [showRouteSearch, setShowRouteSearch] = useState(false);
   const [originStop, setOriginStop] = useState<string | null>(null);
   const [destinationStop, setDestinationStop] = useState<string | null>(null);
+  const [originCoords, setOriginCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [destCoords, setDestCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchField, setSearchField] = useState<'origin' | 'destination'>('origin');
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [geocodeResults, setGeocodeResults] = useState<Array<{ name: string; latitude: number; longitude: number; place_name: string }>>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
