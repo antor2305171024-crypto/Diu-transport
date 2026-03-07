@@ -506,12 +506,23 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         <Button
           variant={isDrawing ? 'default' : 'outline'}
           size="sm"
-          className={`rounded-xl ${isDrawing ? 'gradient-primary text-primary-foreground' : ''}`}
-          onClick={() => setIsDrawing(!isDrawing)}
+          className={`rounded-xl ${isDrawing && !isFreehand ? 'gradient-primary text-primary-foreground' : ''}`}
+          onClick={() => { setIsDrawing(!isDrawing); setIsFreehand(false); }}
           disabled={!selectedRouteId}
         >
           <MousePointerClick className="w-4 h-4 mr-1" />
-          {isDrawing ? 'Drawing ON' : 'Draw Mode'}
+          {isDrawing && !isFreehand ? 'Click ON' : 'Click Mode'}
+        </Button>
+
+        <Button
+          variant={isDrawing && isFreehand ? 'default' : 'outline'}
+          size="sm"
+          className={`rounded-xl ${isDrawing && isFreehand ? 'gradient-primary text-primary-foreground' : ''}`}
+          onClick={() => { setIsDrawing(true); setIsFreehand(!isFreehand); }}
+          disabled={!selectedRouteId}
+        >
+          <Pencil className="w-4 h-4 mr-1" />
+          {isDrawing && isFreehand ? 'Freehand ON' : 'Freehand'}
         </Button>
       </div>
 
