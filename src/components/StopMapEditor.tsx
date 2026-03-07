@@ -751,8 +751,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       <div className="relative">
         <div
           ref={mapContainerRef}
-          className="w-full rounded-xl overflow-hidden border border-border"
-          style={{ height: 450 }}
+          className="w-full rounded-xl overflow-hidden border-2 border-border"
+          style={{ height: 450, borderColor: isDrawing ? 'hsl(var(--primary))' : undefined }}
         />
 
         {/* Rename panel overlay */}
