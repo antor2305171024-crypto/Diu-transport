@@ -332,7 +332,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       });
       map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
     }
-  }, [filteredStops, routes, pendingChanges, mapLoaded, filterRouteId, clearOverlays, getStopPos, fetchRoutePath, addMidpointMarkers]);
+  }, [filteredStops, routes, pendingChanges, mapLoaded, filterRouteId, clearOverlays, getStopPos, fetchRoutePath, addMidpointMarkers, selectedStop]);
 
   const saveChanges = async () => {
     if (pendingChanges.size === 0) return;
@@ -388,6 +388,19 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     } else {
       toast.success(`${pendingChanges.size} stop(s) updated & route path synced`);
       setPendingChanges(new Map());
+      onStopsUpdated();
+    }
+  };
+
+  const handleRenameSave = async () => {
+    if (!selectedStop || !editName.trim()) return;
+    setSavingName(true);
+    const { error } = await supabase.from('route_stops').update({ name: editName.trim() }).eq('id', selectedStop.id);
+    setSavingName(false);
+    if (error) toast.error('Failed: ' + error.message);
+    else {
+      toast.success(`Renamed to "${editName.trim()}"`);
+      setSelectedStop(null);
       onStopsUpdated();
     }
   };
