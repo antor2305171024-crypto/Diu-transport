@@ -567,7 +567,8 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       <div className="flex items-center justify-between mt-3">
         <span className="text-xs text-muted-foreground">
           {waypoints.length} waypoint{waypoints.length !== 1 ? 's' : ''} selected
-          {isDrawing && <span className="text-primary font-medium ml-2">🎯 ম্যাপে ক্লিক করুন</span>}
+          {isDrawing && !isFreehand && <span className="text-primary font-medium ml-2">🎯 ম্যাপে ক্লিক করুন</span>}
+          {isDrawing && isFreehand && <span className="text-primary font-medium ml-2">✏️ মাউস চেপে ধরে আঁকুন</span>}
         </span>
 
         <div className="flex gap-2">
