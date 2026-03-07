@@ -5,7 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, Plus } from 'lucide-react';
+import { Save, RotateCcw, Plus, MapPin } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import type { Route as RouteType, RouteStop } from '@/lib/types';
 import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute } from '@/lib/routeService';
 
@@ -24,9 +25,11 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [filterRouteId, setFilterRouteId] = useState<string>('all');
   const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number }>>(new Map());
   const [saving, setSaving] = useState(false);
+  const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
+  const [editName, setEditName] = useState('');
+  const [savingName, setSavingName] = useState(false);
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
-  const editingPopupRef = useRef<boolean>(false);
 
   const filteredStops = filterRouteId === 'all'
     ? stops
@@ -187,8 +190,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
 
-    // Skip rebuilding if user is editing a stop name in a popup
-    if (editingPopupRef.current) return;
+    // Skip rebuilding if user is editing a stop name
+    if (selectedStop) return;
 
     clearOverlays();
 
@@ -287,56 +290,23 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         .setLngLat([pos.lng, pos.lat])
         .addTo(map);
 
-      const popupId = `stop-name-input-${stop.id}`;
-      const popup = new mapboxgl.Popup({ offset: 15, maxWidth: '260px', closeOnClick: false, focusAfterOpen: false })
+      // Click to select for renaming
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setSelectedStop(stop);
+        setEditName(stop.name);
+      });
+
+      const popup = new mapboxgl.Popup({ offset: 15, maxWidth: '220px' })
         .setHTML(`
-          <div style="font-family:system-ui;min-width:200px;" class="stop-popup-container">
-            <div style="display:flex;align-items:center;gap:4px;margin-bottom:6px;">
-              <input id="${popupId}" type="text" value="${stop.name.replace(/"/g, '&quot;')}" 
-                style="flex:1;font-size:13px;font-weight:600;border:1.5px solid #e2e8f0;border-radius:8px;padding:5px 8px;outline:none;background:#f8fafc;width:100%;min-width:0;"
-              />
-            </div>
-            <button id="${popupId}-save" style="background:#6366f1;color:white;border:none;border-radius:6px;padding:5px 12px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap;width:100%;margin-bottom:6px;">
-              ✓ Save Name
-            </button>
-            <span style="font-size:11px;color:#666;">${routeName}</span><br/>
-            <span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span><br/>
+          <div style="font-family:system-ui;">
+            <strong style="font-size:13px;">${stop.name}</strong><br/>
+            <span style="font-size:11px;color:#666;">${routeName} · Stop #${stop.stop_order}</span><br/>
             <span style="font-size:10px;color:#666;">📍 ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}</span>
-            ${hasChange ? '<br/><span style="font-size:10px;color:#f59e0b;font-weight:600;">⚠ Unsaved change</span>' : ''}
+            ${hasChange ? '<br/><span style="font-size:10px;color:#f59e0b;font-weight:600;">⚠ Unsaved</span>' : ''}
+            <br/><span style="font-size:10px;color:#6366f1;cursor:pointer;">Click marker to rename</span>
           </div>
         `);
-
-      popup.on('open', () => {
-        editingPopupRef.current = true;
-        setTimeout(() => {
-          const input = document.getElementById(popupId) as HTMLInputElement;
-          const saveBtn = document.getElementById(`${popupId}-save`);
-          if (!input || !saveBtn) return;
-
-          // Prevent map interactions when typing
-          input.addEventListener('mousedown', (e) => e.stopPropagation());
-          input.addEventListener('touchstart', (e) => e.stopPropagation());
-          input.addEventListener('focus', () => { input.style.borderColor = '#6366f1'; });
-          input.addEventListener('blur', () => { input.style.borderColor = '#e2e8f0'; });
-
-          const doSave = async () => {
-            const newName = input.value.trim();
-            if (!newName || newName === stop.name) return;
-            saveBtn.textContent = 'Saving...';
-            const { error } = await supabase.from('route_stops').update({ name: newName }).eq('id', stop.id);
-            if (error) { toast.error('Failed to rename: ' + error.message); saveBtn.textContent = '✓ Save Name'; }
-            else { toast.success(`Renamed to "${newName}"`); saveBtn.textContent = '✓ Saved!'; }
-          };
-
-          saveBtn.addEventListener('click', doSave);
-          input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSave(); });
-        }, 100);
-      });
-
-      popup.on('close', () => {
-        editingPopupRef.current = false;
-      });
-
       marker.setPopup(popup);
 
       marker.on('dragend', () => {
@@ -363,7 +333,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       });
       map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
     }
-  }, [filteredStops, routes, pendingChanges, mapLoaded, filterRouteId, clearOverlays, getStopPos, fetchRoutePath, addMidpointMarkers]);
+  }, [filteredStops, routes, pendingChanges, mapLoaded, filterRouteId, clearOverlays, getStopPos, fetchRoutePath, addMidpointMarkers, selectedStop]);
 
   const saveChanges = async () => {
     if (pendingChanges.size === 0) return;
@@ -423,6 +393,19 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     }
   };
 
+  const handleRenameSave = async () => {
+    if (!selectedStop || !editName.trim()) return;
+    setSavingName(true);
+    const { error } = await supabase.from('route_stops').update({ name: editName.trim() }).eq('id', selectedStop.id);
+    setSavingName(false);
+    if (error) toast.error('Failed: ' + error.message);
+    else {
+      toast.success(`Renamed to "${editName.trim()}"`);
+      setSelectedStop(null);
+      onStopsUpdated();
+    }
+  };
+
   const resetChanges = () => {
     setPendingChanges(new Map());
   };
@@ -461,11 +444,39 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         </SelectContent>
       </Select>
 
-      <div
-        ref={mapContainerRef}
-        className="w-full rounded-xl overflow-hidden border border-border"
-        style={{ height: 450 }}
-      />
+      <div className="relative">
+        <div
+          ref={mapContainerRef}
+          className="w-full rounded-xl overflow-hidden border border-border"
+          style={{ height: 450 }}
+        />
+
+        {/* Rename panel overlay */}
+        {selectedStop && (
+          <div className="absolute top-3 left-3 right-3 z-10 bg-background/95 backdrop-blur-sm border border-border rounded-xl p-3 shadow-lg">
+            <div className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-primary flex-shrink-0" />
+              <span className="text-xs text-muted-foreground">Stop #{selectedStop.stop_order}</span>
+              <button onClick={() => setSelectedStop(null)} className="ml-auto text-muted-foreground hover:text-foreground">
+                ✕
+              </button>
+            </div>
+            <div className="flex items-center gap-2 mt-2">
+              <Input
+                value={editName}
+                onChange={e => setEditName(e.target.value)}
+                className="rounded-lg h-9 text-sm flex-1"
+                placeholder="Stop name..."
+                autoFocus
+                onKeyDown={e => { if (e.key === 'Enter') handleRenameSave(); if (e.key === 'Escape') setSelectedStop(null); }}
+              />
+              <Button size="sm" className="gradient-primary text-primary-foreground rounded-lg h-9 px-4" onClick={handleRenameSave} disabled={savingName}>
+                {savingName ? 'Saving...' : 'Save'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
 
       <p className="text-xs text-muted-foreground mt-2">
         🖱️ Drag stop markers to adjust, drag <Plus className="w-3 h-3 inline" /> midpoints to add new stops. Roads are snapped via OSRM.
