@@ -109,6 +109,7 @@ export default function StudentMap() {
   const stopMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const routeSourceIdsRef = useRef<string[]>([]);
   const highlightSourceIdRef = useRef<string | null>(null);
+  const searchMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const hasFitBoundsRef = useRef(false);
 
   // Initialize map
