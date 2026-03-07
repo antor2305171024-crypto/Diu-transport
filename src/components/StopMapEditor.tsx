@@ -5,10 +5,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, Plus, MapPin, Trash2 } from 'lucide-react';
+import { Save, RotateCcw, Plus, MapPin, Trash2, MousePointerClick, Pencil, Undo2, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import type { Route as RouteType, RouteStop } from '@/lib/types';
-import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute } from '@/lib/routeService';
+import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute, clearRouteCache } from '@/lib/routeService';
 
 interface Props {
   routes: RouteType[];
@@ -31,6 +33,17 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [deleting, setDeleting] = useState(false);
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
+
+  // Drawing mode state
+  const [isDrawing, setIsDrawing] = useState(false);
+  const [isFreehand, setIsFreehand] = useState(false);
+  const isFreehandRef = useRef(false);
+  const isDrawingFreehandRef = useRef(false);
+  const [drawWaypoints, setDrawWaypoints] = useState<[number, number][]>([]); // [lat, lng]
+  const drawMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const [generatingPath, setGeneratingPath] = useState(false);
+  const [drawnGeometry, setDrawnGeometry] = useState<any>(null);
+  const [savingDraw, setSavingDraw] = useState(false);
 
   const filteredStops = filterRouteId === 'all'
     ? stops
@@ -485,6 +498,176 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     setPendingChanges(new Map());
   };
 
+  // === Drawing Mode Logic ===
+  useEffect(() => { isFreehandRef.current = isFreehand; }, [isFreehand]);
+
+  // Click-to-draw handler
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const onClick = (e: mapboxgl.MapMouseEvent) => {
+      if (!isDrawing || isFreehandRef.current) return;
+      setDrawWaypoints(prev => [...prev, [e.lngLat.lat, e.lngLat.lng]]);
+    };
+    map.on('click', onClick);
+    if (isDrawing) map.getCanvas().style.cursor = 'crosshair';
+    return () => {
+      map.off('click', onClick);
+      map.getCanvas().style.cursor = '';
+    };
+  }, [isDrawing, isFreehand]);
+
+  // Freehand drawing handler
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isDrawing || !isFreehand) return;
+    const canvas = map.getCanvas();
+    const MIN_DIST = 12;
+    let lastPos: { x: number; y: number } | null = null;
+
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      isDrawingFreehandRef.current = true;
+      lastPos = { x: e.clientX, y: e.clientY };
+      map.dragPan.disable();
+      const rect = canvas.getBoundingClientRect();
+      const pt = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
+      setDrawWaypoints(prev => [...prev, [pt.lat, pt.lng]]);
+    };
+    const onMove = (e: MouseEvent) => {
+      if (!isDrawingFreehandRef.current) return;
+      e.preventDefault();
+      if (lastPos) {
+        const dx = e.clientX - lastPos.x, dy = e.clientY - lastPos.y;
+        if (Math.sqrt(dx * dx + dy * dy) < MIN_DIST) return;
+      }
+      lastPos = { x: e.clientX, y: e.clientY };
+      const rect = canvas.getBoundingClientRect();
+      const pt = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
+      setDrawWaypoints(prev => [...prev, [pt.lat, pt.lng]]);
+    };
+    const onUp = () => {
+      if (!isDrawingFreehandRef.current) return;
+      isDrawingFreehandRef.current = false;
+      lastPos = null;
+      map.dragPan.enable();
+    };
+
+    canvas.addEventListener('mousedown', onDown);
+    canvas.addEventListener('mousemove', onMove);
+    canvas.addEventListener('mouseup', onUp);
+    canvas.addEventListener('mouseleave', onUp);
+    return () => {
+      canvas.removeEventListener('mousedown', onDown);
+      canvas.removeEventListener('mousemove', onMove);
+      canvas.removeEventListener('mouseup', onUp);
+      canvas.removeEventListener('mouseleave', onUp);
+      map.dragPan.enable();
+      isDrawingFreehandRef.current = false;
+    };
+  }, [isDrawing, isFreehand]);
+
+  // Render draw waypoints & generated path
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    // Clear draw markers
+    drawMarkersRef.current.forEach(m => m.remove());
+    drawMarkersRef.current = [];
+    if (map.getLayer('draw-line')) map.removeLayer('draw-line');
+    if (map.getSource('draw-line')) map.removeSource('draw-line');
+    if (map.getLayer('draw-path')) map.removeLayer('draw-path');
+    if (map.getSource('draw-path')) map.removeSource('draw-path');
+
+    if (drawWaypoints.length === 0 && !drawnGeometry) return;
+
+    // Waypoint markers
+    drawWaypoints.forEach((wp, i) => {
+      const el = document.createElement('div');
+      el.innerHTML = `<div style="width:20px;height:20px;border-radius:50%;background:#ef4444;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;"><span style="color:white;font-size:9px;font-weight:700;">${i + 1}</span></div>`;
+      const m = new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat([wp[1], wp[0]]).addTo(map);
+      drawMarkersRef.current.push(m);
+    });
+
+    if (drawnGeometry?.coordinates) {
+      const color = filterRouteId !== 'all' ? getRouteColor(filterRouteId) : '#ef4444';
+      map.addSource('draw-path', {
+        type: 'geojson',
+        data: { type: 'Feature', properties: {}, geometry: drawnGeometry },
+      });
+      map.addLayer({
+        id: 'draw-path', type: 'line', source: 'draw-path',
+        paint: { 'line-color': color, 'line-width': 5, 'line-opacity': 0.9 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
+    } else if (drawWaypoints.length > 1) {
+      const coords = drawWaypoints.map(wp => [wp[1], wp[0]] as [number, number]);
+      map.addSource('draw-line', {
+        type: 'geojson',
+        data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } },
+      });
+      map.addLayer({
+        id: 'draw-line', type: 'line', source: 'draw-line',
+        paint: { 'line-color': '#94a3b8', 'line-width': 2, 'line-opacity': 0.6, 'line-dasharray': [2, 2] },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
+    }
+  }, [drawWaypoints, drawnGeometry, mapLoaded, filterRouteId]);
+
+  const generateDrawPath = async () => {
+    if (drawWaypoints.length < 2) { toast.error('কমপক্ষে ২টি waypoint দিন'); return; }
+    setGeneratingPath(true);
+    toast.loading('OSRM থেকে road path তৈরি হচ্ছে...', { id: 'draw-osrm' });
+    try {
+      const BATCH = 80;
+      const allCoords: number[][] = [];
+      for (let i = 0; i < drawWaypoints.length - 1; i += BATCH - 1) {
+        const batch = drawWaypoints.slice(i, Math.min(i + BATCH, drawWaypoints.length));
+        if (batch.length < 2) break;
+        const coordStr = batch.map(wp => `${wp[1]},${wp[0]}`).join(';');
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`);
+        const data = await res.json();
+        if (data.code !== 'Ok' || !data.routes?.[0]) {
+          toast.error('OSRM route তৈরি করতে পারেনি', { id: 'draw-osrm' });
+          setGeneratingPath(false);
+          return;
+        }
+        const coords = data.routes[0].geometry.coordinates;
+        allCoords.push(...(allCoords.length > 0 ? coords.slice(1) : coords));
+      }
+      setDrawnGeometry({ type: 'LineString', coordinates: allCoords });
+      toast.success(`${allCoords.length} points এর road path তৈরি হয়েছে!`, { id: 'draw-osrm' });
+    } catch {
+      toast.error('Road path তৈরিতে সমস্যা', { id: 'draw-osrm' });
+    }
+    setGeneratingPath(false);
+  };
+
+  const saveDrawnPath = async () => {
+    if (!drawnGeometry || filterRouteId === 'all') return;
+    setSavingDraw(true);
+    const { error } = await supabase
+      .from('routes')
+      .update({ route_geometry: drawnGeometry })
+      .eq('id', filterRouteId);
+    if (error) {
+      toast.error('Save করতে সমস্যা: ' + error.message);
+    } else {
+      toast.success('Route path সেভ হয়েছে!');
+      setDrawWaypoints([]);
+      setDrawnGeometry(null);
+      setIsDrawing(false);
+      clearRouteCache();
+      onStopsUpdated();
+    }
+    setSavingDraw(false);
+  };
+
+  const clearDraw = () => { setDrawWaypoints([]); setDrawnGeometry(null); };
+  const undoDraw = () => { setDrawWaypoints(prev => prev.slice(0, -1)); setDrawnGeometry(null); };
+
   return (
     <div className="glass-card p-5">
       <div className="flex items-center justify-between mb-4">
@@ -519,11 +702,57 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         </SelectContent>
       </Select>
 
+      {/* Drawing mode controls */}
+      {filterRouteId !== 'all' && (
+        <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg bg-muted/50">
+          <Button
+            variant={isDrawing && !isFreehand ? 'default' : 'outline'}
+            size="sm"
+            className={`rounded-xl h-8 ${isDrawing && !isFreehand ? 'gradient-primary text-primary-foreground' : ''}`}
+            onClick={() => { setIsDrawing(!isDrawing); setIsFreehand(false); }}
+          >
+            <MousePointerClick className="w-3.5 h-3.5 mr-1" />
+            {isDrawing && !isFreehand ? 'Click ON' : 'Click Draw'}
+          </Button>
+          <Button
+            variant={isDrawing && isFreehand ? 'default' : 'outline'}
+            size="sm"
+            className={`rounded-xl h-8 ${isDrawing && isFreehand ? 'gradient-primary text-primary-foreground' : ''}`}
+            onClick={() => { setIsDrawing(true); setIsFreehand(!isFreehand); }}
+          >
+            <Pencil className="w-3.5 h-3.5 mr-1" />
+            {isDrawing && isFreehand ? 'Freehand ON' : 'Freehand'}
+          </Button>
+
+          {drawWaypoints.length > 0 && (
+            <>
+              <span className="text-xs text-muted-foreground">{drawWaypoints.length} pts</span>
+              <Button variant="outline" size="sm" className="rounded-xl h-7 text-xs" onClick={undoDraw}>
+                <Undo2 className="w-3 h-3 mr-1" /> Undo
+              </Button>
+              <Button variant="outline" size="sm" className="rounded-xl h-7 text-xs text-destructive" onClick={clearDraw}>
+                <Trash2 className="w-3 h-3 mr-1" /> Clear
+              </Button>
+              {!drawnGeometry ? (
+                <Button size="sm" className="rounded-xl h-7 text-xs gradient-primary text-primary-foreground" onClick={generateDrawPath} disabled={drawWaypoints.length < 2 || generatingPath}>
+                  {generatingPath ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : null}
+                  🛣️ Generate
+                </Button>
+              ) : (
+                <Button size="sm" className="rounded-xl h-7 text-xs gradient-primary text-primary-foreground" onClick={saveDrawnPath} disabled={savingDraw}>
+                  {savingDraw ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Save className="w-3 h-3 mr-1" />}
+                  Save Path
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="relative">
         <div
           ref={mapContainerRef}
-          className="w-full rounded-xl overflow-hidden border border-border"
-          style={{ height: 450 }}
+          className="w-full rounded-xl overflow-hidden border-2 border-border"
+          style={{ height: 450, borderColor: isDrawing ? 'hsl(var(--primary))' : undefined }}
         />
 
         {/* Rename panel overlay */}
@@ -558,7 +787,9 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       </div>
 
       <p className="text-xs text-muted-foreground mt-2">
-        🖱️ Drag stop markers to adjust, drag <Plus className="w-3 h-3 inline" /> midpoints to add new stops. Roads are snapped via OSRM.
+        🖱️ Drag stops to adjust | <Plus className="w-3 h-3 inline" /> midpoints to add stops | 🎨 Click Draw / Freehand to draw route path directly
+        {isDrawing && !isFreehand && <span className="text-primary font-medium ml-1">🎯 ম্যাপে ক্লিক করুন</span>}
+        {isDrawing && isFreehand && <span className="text-primary font-medium ml-1">✏️ মাউস চেপে ধরে আঁকুন</span>}
       </p>
     </div>
   );
