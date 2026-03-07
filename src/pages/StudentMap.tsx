@@ -489,24 +489,61 @@ export default function StudentMap() {
     searchTimerRef.current = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const bbox = '88.0,20.0,93.0,27.0'; // Bangladesh bounding box
-        const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(searchQuery)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=5&language=bn,en`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          const results = (data.features || []).map((f: any) => ({
-            name: f.text || f.place_name,
-            place_name: f.place_name,
-            latitude: f.center[1],
-            longitude: f.center[0],
-          }));
-          setGeocodeResults(results);
+        // Search both Mapbox and Nominatim (OpenStreetMap) in parallel for better coverage
+        const bbox = '88.0,20.0,93.0,27.0';
+        const mapboxUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(searchQuery)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=3&language=bn,en`;
+        const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(searchQuery)}&format=json&countrycodes=bd&limit=5&viewbox=88.0,27.0,93.0,20.0&bounded=1&accept-language=bn,en`;
+
+        const [mapboxRes, nominatimRes] = await Promise.allSettled([
+          fetch(mapboxUrl),
+          fetch(nominatimUrl),
+        ]);
+
+        const results: Array<{ name: string; latitude: number; longitude: number; place_name: string }> = [];
+        const seen = new Set<string>();
+
+        // Parse Mapbox results
+        if (mapboxRes.status === 'fulfilled' && mapboxRes.value.ok) {
+          const data = await mapboxRes.value.json();
+          for (const f of (data.features || [])) {
+            const key = `${(f.center[1] as number).toFixed(4)},${(f.center[0] as number).toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                name: f.text || f.place_name,
+                place_name: f.place_name,
+                latitude: f.center[1],
+                longitude: f.center[0],
+              });
+            }
+          }
         }
+
+        // Parse Nominatim results
+        if (nominatimRes.status === 'fulfilled' && nominatimRes.value.ok) {
+          const data = await nominatimRes.value.json();
+          for (const item of data) {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                name: item.display_name.split(',')[0],
+                place_name: item.display_name,
+                latitude: lat,
+                longitude: lng,
+              });
+            }
+          }
+        }
+
+        setGeocodeResults(results.slice(0, 8));
       } catch (e) {
         console.warn('Geocoding failed:', e);
       }
       setIsSearching(false);
-    }, 400);
+    }, 500);
     return () => {
       if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
     };
