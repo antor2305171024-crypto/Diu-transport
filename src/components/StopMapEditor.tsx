@@ -702,6 +702,52 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         </SelectContent>
       </Select>
 
+      {/* Drawing mode controls */}
+      {filterRouteId !== 'all' && (
+        <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg bg-muted/50">
+          <Button
+            variant={isDrawing && !isFreehand ? 'default' : 'outline'}
+            size="sm"
+            className={`rounded-xl h-8 ${isDrawing && !isFreehand ? 'gradient-primary text-primary-foreground' : ''}`}
+            onClick={() => { setIsDrawing(!isDrawing); setIsFreehand(false); }}
+          >
+            <MousePointerClick className="w-3.5 h-3.5 mr-1" />
+            {isDrawing && !isFreehand ? 'Click ON' : 'Click Draw'}
+          </Button>
+          <Button
+            variant={isDrawing && isFreehand ? 'default' : 'outline'}
+            size="sm"
+            className={`rounded-xl h-8 ${isDrawing && isFreehand ? 'gradient-primary text-primary-foreground' : ''}`}
+            onClick={() => { setIsDrawing(true); setIsFreehand(!isFreehand); }}
+          >
+            <Pencil className="w-3.5 h-3.5 mr-1" />
+            {isDrawing && isFreehand ? 'Freehand ON' : 'Freehand'}
+          </Button>
+
+          {drawWaypoints.length > 0 && (
+            <>
+              <span className="text-xs text-muted-foreground">{drawWaypoints.length} pts</span>
+              <Button variant="outline" size="sm" className="rounded-xl h-7 text-xs" onClick={undoDraw}>
+                <Undo2 className="w-3 h-3 mr-1" /> Undo
+              </Button>
+              <Button variant="outline" size="sm" className="rounded-xl h-7 text-xs text-destructive" onClick={clearDraw}>
+                <Trash2 className="w-3 h-3 mr-1" /> Clear
+              </Button>
+              {!drawnGeometry ? (
+                <Button size="sm" className="rounded-xl h-7 text-xs gradient-primary text-primary-foreground" onClick={generateDrawPath} disabled={drawWaypoints.length < 2 || generatingPath}>
+                  {generatingPath ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : null}
+                  🛣️ Generate
+                </Button>
+              ) : (
+                <Button size="sm" className="rounded-xl h-7 text-xs gradient-primary text-primary-foreground" onClick={saveDrawnPath} disabled={savingDraw}>
+                  {savingDraw ? <Loader2 className="w-3 h-3 mr-1 animate-spin" /> : <Save className="w-3 h-3 mr-1" />}
+                  Save Path
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="relative">
         <div
           ref={mapContainerRef}
