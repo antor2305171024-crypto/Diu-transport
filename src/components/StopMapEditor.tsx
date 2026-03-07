@@ -498,6 +498,176 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     setPendingChanges(new Map());
   };
 
+  // === Drawing Mode Logic ===
+  useEffect(() => { isFreehandRef.current = isFreehand; }, [isFreehand]);
+
+  // Click-to-draw handler
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const onClick = (e: mapboxgl.MapMouseEvent) => {
+      if (!isDrawing || isFreehandRef.current) return;
+      setDrawWaypoints(prev => [...prev, [e.lngLat.lat, e.lngLat.lng]]);
+    };
+    map.on('click', onClick);
+    if (isDrawing) map.getCanvas().style.cursor = 'crosshair';
+    return () => {
+      map.off('click', onClick);
+      map.getCanvas().style.cursor = '';
+    };
+  }, [isDrawing, isFreehand]);
+
+  // Freehand drawing handler
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !isDrawing || !isFreehand) return;
+    const canvas = map.getCanvas();
+    const MIN_DIST = 12;
+    let lastPos: { x: number; y: number } | null = null;
+
+    const onDown = (e: MouseEvent) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      isDrawingFreehandRef.current = true;
+      lastPos = { x: e.clientX, y: e.clientY };
+      map.dragPan.disable();
+      const rect = canvas.getBoundingClientRect();
+      const pt = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
+      setDrawWaypoints(prev => [...prev, [pt.lat, pt.lng]]);
+    };
+    const onMove = (e: MouseEvent) => {
+      if (!isDrawingFreehandRef.current) return;
+      e.preventDefault();
+      if (lastPos) {
+        const dx = e.clientX - lastPos.x, dy = e.clientY - lastPos.y;
+        if (Math.sqrt(dx * dx + dy * dy) < MIN_DIST) return;
+      }
+      lastPos = { x: e.clientX, y: e.clientY };
+      const rect = canvas.getBoundingClientRect();
+      const pt = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
+      setDrawWaypoints(prev => [...prev, [pt.lat, pt.lng]]);
+    };
+    const onUp = () => {
+      if (!isDrawingFreehandRef.current) return;
+      isDrawingFreehandRef.current = false;
+      lastPos = null;
+      map.dragPan.enable();
+    };
+
+    canvas.addEventListener('mousedown', onDown);
+    canvas.addEventListener('mousemove', onMove);
+    canvas.addEventListener('mouseup', onUp);
+    canvas.addEventListener('mouseleave', onUp);
+    return () => {
+      canvas.removeEventListener('mousedown', onDown);
+      canvas.removeEventListener('mousemove', onMove);
+      canvas.removeEventListener('mouseup', onUp);
+      canvas.removeEventListener('mouseleave', onUp);
+      map.dragPan.enable();
+      isDrawingFreehandRef.current = false;
+    };
+  }, [isDrawing, isFreehand]);
+
+  // Render draw waypoints & generated path
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+
+    // Clear draw markers
+    drawMarkersRef.current.forEach(m => m.remove());
+    drawMarkersRef.current = [];
+    if (map.getLayer('draw-line')) map.removeLayer('draw-line');
+    if (map.getSource('draw-line')) map.removeSource('draw-line');
+    if (map.getLayer('draw-path')) map.removeLayer('draw-path');
+    if (map.getSource('draw-path')) map.removeSource('draw-path');
+
+    if (drawWaypoints.length === 0 && !drawnGeometry) return;
+
+    // Waypoint markers
+    drawWaypoints.forEach((wp, i) => {
+      const el = document.createElement('div');
+      el.innerHTML = `<div style="width:20px;height:20px;border-radius:50%;background:#ef4444;border:2px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;"><span style="color:white;font-size:9px;font-weight:700;">${i + 1}</span></div>`;
+      const m = new mapboxgl.Marker({ element: el, anchor: 'center' }).setLngLat([wp[1], wp[0]]).addTo(map);
+      drawMarkersRef.current.push(m);
+    });
+
+    if (drawnGeometry?.coordinates) {
+      const color = filterRouteId !== 'all' ? getRouteColor(filterRouteId) : '#ef4444';
+      map.addSource('draw-path', {
+        type: 'geojson',
+        data: { type: 'Feature', properties: {}, geometry: drawnGeometry },
+      });
+      map.addLayer({
+        id: 'draw-path', type: 'line', source: 'draw-path',
+        paint: { 'line-color': color, 'line-width': 5, 'line-opacity': 0.9 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
+    } else if (drawWaypoints.length > 1) {
+      const coords = drawWaypoints.map(wp => [wp[1], wp[0]] as [number, number]);
+      map.addSource('draw-line', {
+        type: 'geojson',
+        data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } },
+      });
+      map.addLayer({
+        id: 'draw-line', type: 'line', source: 'draw-line',
+        paint: { 'line-color': '#94a3b8', 'line-width': 2, 'line-opacity': 0.6, 'line-dasharray': [2, 2] },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
+    }
+  }, [drawWaypoints, drawnGeometry, mapLoaded, filterRouteId]);
+
+  const generateDrawPath = async () => {
+    if (drawWaypoints.length < 2) { toast.error('কমপক্ষে ২টি waypoint দিন'); return; }
+    setGeneratingPath(true);
+    toast.loading('OSRM থেকে road path তৈরি হচ্ছে...', { id: 'draw-osrm' });
+    try {
+      const BATCH = 80;
+      const allCoords: number[][] = [];
+      for (let i = 0; i < drawWaypoints.length - 1; i += BATCH - 1) {
+        const batch = drawWaypoints.slice(i, Math.min(i + BATCH, drawWaypoints.length));
+        if (batch.length < 2) break;
+        const coordStr = batch.map(wp => `${wp[1]},${wp[0]}`).join(';');
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`);
+        const data = await res.json();
+        if (data.code !== 'Ok' || !data.routes?.[0]) {
+          toast.error('OSRM route তৈরি করতে পারেনি', { id: 'draw-osrm' });
+          setGeneratingPath(false);
+          return;
+        }
+        const coords = data.routes[0].geometry.coordinates;
+        allCoords.push(...(allCoords.length > 0 ? coords.slice(1) : coords));
+      }
+      setDrawnGeometry({ type: 'LineString', coordinates: allCoords });
+      toast.success(`${allCoords.length} points এর road path তৈরি হয়েছে!`, { id: 'draw-osrm' });
+    } catch {
+      toast.error('Road path তৈরিতে সমস্যা', { id: 'draw-osrm' });
+    }
+    setGeneratingPath(false);
+  };
+
+  const saveDrawnPath = async () => {
+    if (!drawnGeometry || filterRouteId === 'all') return;
+    setSavingDraw(true);
+    const { error } = await supabase
+      .from('routes')
+      .update({ route_geometry: drawnGeometry })
+      .eq('id', filterRouteId);
+    if (error) {
+      toast.error('Save করতে সমস্যা: ' + error.message);
+    } else {
+      toast.success('Route path সেভ হয়েছে!');
+      setDrawWaypoints([]);
+      setDrawnGeometry(null);
+      setIsDrawing(false);
+      clearRouteCache();
+      onStopsUpdated();
+    }
+    setSavingDraw(false);
+  };
+
+  const clearDraw = () => { setDrawWaypoints([]); setDrawnGeometry(null); };
+  const undoDraw = () => { setDrawWaypoints(prev => prev.slice(0, -1)); setDrawnGeometry(null); };
+
   return (
     <div className="glass-card p-5">
       <div className="flex items-center justify-between mb-4">
