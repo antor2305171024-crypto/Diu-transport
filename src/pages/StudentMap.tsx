@@ -782,7 +782,10 @@ export default function StudentMap() {
                 setShowRouteSearch(false);
                 setOriginStop(null);
                 setDestinationStop(null);
+                setOriginCoords(null);
+                setDestCoords(null);
                 setSearchQuery('');
+                setGeocodeResults([]);
                 // Remove highlight
                 const map = mapRef.current;
                 const prevId = highlightSourceIdRef.current;
@@ -798,23 +801,23 @@ export default function StudentMap() {
 
             <div className="flex items-center gap-2 mb-3">
               <button
-                onClick={() => { setSearchField('origin'); setSearchQuery(''); }}
+                onClick={() => { setSearchField('origin'); setSearchQuery(''); setGeocodeResults([]); }}
                 className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
                   searchField === 'origin' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
                 }`}
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">From</span>
-                <span className="text-foreground font-medium">{originStop || 'Select start'}</span>
+                <span className="text-foreground font-medium truncate block">{originStop || 'যেকোনো জায়গা লিখুন'}</span>
               </button>
               <ArrowRight className="w-4 h-4 text-muted-foreground shrink-0" />
               <button
-                onClick={() => { setSearchField('destination'); setSearchQuery(''); }}
+                onClick={() => { setSearchField('destination'); setSearchQuery(''); setGeocodeResults([]); }}
                 className={`flex-1 text-left px-3 py-2 rounded-xl text-xs border transition-colors ${
                   searchField === 'destination' ? 'border-primary bg-primary/10' : 'border-border bg-muted'
                 }`}
               >
                 <span className="text-muted-foreground block text-[10px] mb-0.5">To</span>
-                <span className="text-foreground font-medium">{destinationStop || 'Select end'}</span>
+                <span className="text-foreground font-medium truncate block">{destinationStop || 'যেকোনো জায়গা লিখুন'}</span>
               </button>
             </div>
 
@@ -822,39 +825,96 @@ export default function StudentMap() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${searchField === 'origin' ? 'starting' : 'destination'} stop...`}
+              placeholder={`${searchField === 'origin' ? 'কোথা থেকে' : 'কোথায়'} যাবেন? জায়গার নাম লিখুন...`}
               className="w-full px-3 py-2 rounded-xl bg-muted text-foreground text-xs border border-border focus:outline-none focus:border-primary mb-2"
             />
 
-            <div className="max-h-40 overflow-auto space-y-1">
-              {filteredStops.map(stop => (
-                <button
-                  key={stop.name}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
-                    (searchField === 'origin' && originStop === stop.name) || (searchField === 'destination' && destinationStop === stop.name)
-                      ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
-                  }`}
-                  onClick={() => {
-                    if (searchField === 'origin') {
-                      setOriginStop(stop.name);
-                      setSearchField('destination');
-                    } else {
-                      setDestinationStop(stop.name);
-                    }
-                    setSearchQuery('');
-                  }}
-                >
-                  <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
-                  <span className="flex-1">{stop.name}</span>
-                  <div className="flex gap-1">
-                    {stop.routes.map(r => (
-                      <span key={r.id} className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-primary-foreground" style={{ background: r.color || '#6366f1' }}>
-                        {r.name.replace(/^R\d+ - /, '').substring(0, 8)}
-                      </span>
-                    ))}
-                  </div>
-                </button>
-              ))}
+            <div className="max-h-48 overflow-auto space-y-0.5">
+              {/* Bus stops matching search */}
+              {filteredStops.length > 0 && (
+                <>
+                  {searchQuery.trim() && <p className="text-[10px] text-muted-foreground px-2 py-1 font-semibold">🚏 Bus Stops</p>}
+                  {filteredStops.map(stop => (
+                    <button
+                      key={`stop-${stop.name}`}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 ${
+                        (searchField === 'origin' && originStop === stop.name) || (searchField === 'destination' && destinationStop === stop.name)
+                          ? 'bg-primary/20 text-primary font-semibold' : 'text-foreground'
+                      }`}
+                      onClick={() => {
+                        const coords = { lat: stop.latitude, lng: stop.longitude };
+                        if (searchField === 'origin') {
+                          setOriginStop(stop.name);
+                          setOriginCoords(coords);
+                          setSearchField('destination');
+                        } else {
+                          setDestinationStop(stop.name);
+                          setDestCoords(coords);
+                        }
+                        setSearchQuery('');
+                        setGeocodeResults([]);
+                      }}
+                    >
+                      <Bus className="w-3 h-3 text-primary shrink-0" />
+                      <span className="flex-1">{stop.name}</span>
+                      <div className="flex gap-1">
+                        {stop.routes.map(r => (
+                          <span key={r.id} className="px-1.5 py-0.5 rounded-full text-[9px] font-medium text-primary-foreground" style={{ background: r.color || '#6366f1' }}>
+                            {r.name.replace(/^R\d+ - /, '').substring(0, 8)}
+                          </span>
+                        ))}
+                      </div>
+                    </button>
+                  ))}
+                </>
+              )}
+
+              {/* Geocoding results */}
+              {geocodeResults.length > 0 && (
+                <>
+                  <p className="text-[10px] text-muted-foreground px-2 py-1 font-semibold mt-1">📍 Places</p>
+                  {geocodeResults.map((place, idx) => (
+                    <button
+                      key={`geo-${idx}`}
+                      className="w-full text-left px-3 py-2 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 text-foreground"
+                      onClick={() => {
+                        const coords = { lat: place.latitude, lng: place.longitude };
+                        if (searchField === 'origin') {
+                          setOriginStop(place.name);
+                          setOriginCoords(coords);
+                          setSearchField('destination');
+                        } else {
+                          setDestinationStop(place.name);
+                          setDestCoords(coords);
+                        }
+                        setSearchQuery('');
+                        setGeocodeResults([]);
+                      }}
+                    >
+                      <MapPin className="w-3 h-3 text-muted-foreground shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium block">{place.name}</span>
+                        <span className="text-[10px] text-muted-foreground truncate block">{place.place_name}</span>
+                      </div>
+                    </button>
+                  ))}
+                </>
+              )}
+
+              {/* Loading state */}
+              {isSearching && (
+                <p className="text-xs text-muted-foreground text-center py-3">🔍 Searching...</p>
+              )}
+
+              {/* Empty state */}
+              {searchQuery.trim().length >= 2 && !isSearching && filteredStops.length === 0 && geocodeResults.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-3">No results found</p>
+              )}
+
+              {/* Initial hint */}
+              {!searchQuery.trim() && filteredStops.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-3">জায়গার নাম লিখুন (যেমন: ধানমন্ডি, মিরপুর, গুলশান)</p>
+              )}
             </div>
 
             {matchingRouteSegment && (
