@@ -13,19 +13,38 @@ const routeCache = new Map<string, [number, number][]>();
 /**
  * Parse stored GeoJSON geometry (from database) into [lat, lng][] format.
  */
+/**
+ * Detect if coordinates are [lng, lat] (GeoJSON standard) or [lat, lng].
+ * For Bangladesh: lat ~20-27, lng ~88-93. If first value > 60, it's likely longitude.
+ */
+function isLngLatOrder(coords: number[][]): boolean {
+  if (coords.length === 0) return true;
+  const sample = coords[0];
+  // If first value is > 60, it's likely longitude (GeoJSON order)
+  return sample[0] > 60;
+}
+
 export function parseStoredGeometry(geometry: any): [number, number][] | null {
   try {
     if (!geometry) return null;
     const geo = typeof geometry === 'string' ? JSON.parse(geometry) : geometry;
 
-    // GeoJSON LineString: coordinates are [lng, lat]
+    let coords: number[][] | null = null;
+
     if (geo.type === 'LineString' && Array.isArray(geo.coordinates) && geo.coordinates.length > 1) {
-      return geo.coordinates.map((c: number[]) => [c[1], c[0]] as [number, number]);
+      coords = geo.coordinates;
+    } else if (Array.isArray(geo) && geo.length > 1 && Array.isArray(geo[0])) {
+      coords = geo;
     }
 
-    // Plain array of [lng, lat]
-    if (Array.isArray(geo) && geo.length > 1 && Array.isArray(geo[0])) {
-      return geo.map((c: number[]) => [c[1], c[0]] as [number, number]);
+    if (coords && coords.length > 1) {
+      if (isLngLatOrder(coords)) {
+        // GeoJSON [lng, lat] → Leaflet [lat, lng]
+        return coords.map((c: number[]) => [c[1], c[0]] as [number, number]);
+      } else {
+        // Already [lat, lng] — use as-is
+        return coords.map((c: number[]) => [c[0], c[1]] as [number, number]);
+      }
     }
   } catch (e) {
     console.warn('[routeService] Failed to parse stored geometry:', e);
