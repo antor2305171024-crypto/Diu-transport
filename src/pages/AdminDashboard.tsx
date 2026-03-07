@@ -285,6 +285,82 @@ export default function AdminDashboard() {
   };
 
   // Parse Google Maps link and fetch route via OSRM
+  // Extract coordinates from Google Maps URL - handles all formats
+  const extractCoordsFromGoogleMapsUrl = (url: string): [number, number][] => {
+    const coords: [number, number][] = [];
+    const addCoord = (lat: number, lng: number) => {
+      // Validate Bangladesh-ish range broadly (allow some margin)
+      if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+        // Deduplicate
+        if (!coords.some(c => Math.abs(c[0] - lng) < 0.0001 && Math.abs(c[1] - lat) < 0.0001)) {
+          coords.push([lng, lat]); // OSRM expects [lng, lat]
+        }
+      }
+    };
+
+    // 1. /dir/lat,lng/lat,lng/ pattern
+    const dirMatch = url.match(/\/dir\/(.+?)(?:\?|$|@)/);
+    if (dirMatch) {
+      const parts = dirMatch[1].split('/');
+      for (const part of parts) {
+        const m = part.match(/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/);
+        if (m) addCoord(parseFloat(m[1]), parseFloat(m[2]));
+      }
+    }
+
+    // 2. @lat,lng,zoom pattern (viewport center)
+    const atMatch = url.match(/@(-?\d+\.?\d+),(-?\d+\.?\d+)/);
+    if (atMatch) {
+      addCoord(parseFloat(atMatch[1]), parseFloat(atMatch[2]));
+    }
+
+    // 3. !3d (lat) and !4d (lng) encoded data params
+    const lat3d = [...url.matchAll(/!3d(-?\d+\.?\d+)/g)];
+    const lng4d = [...url.matchAll(/!4d(-?\d+\.?\d+)/g)];
+    for (let i = 0; i < Math.min(lat3d.length, lng4d.length); i++) {
+      addCoord(parseFloat(lat3d[i][1]), parseFloat(lng4d[i][1]));
+    }
+
+    // 4. ?q=lat,lng or &ll=lat,lng
+    const qMatch = url.match(/[?&](?:q|ll|center|destination|origin)=(-?\d+\.?\d+),(-?\d+\.?\d+)/);
+    if (qMatch) addCoord(parseFloat(qMatch[1]), parseFloat(qMatch[2]));
+
+    // 5. /place/lat,lng pattern
+    const placeMatch = url.match(/\/place\/(-?\d+\.?\d+),(-?\d+\.?\d+)/);
+    if (placeMatch) addCoord(parseFloat(placeMatch[1]), parseFloat(placeMatch[2]));
+
+    // 6. Fallback: extract ALL decimal coordinate pairs from the entire URL
+    const allPairs = [...url.matchAll(/(-?\d{1,3}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/g)];
+    for (const m of allPairs) {
+      const a = parseFloat(m[1]), b = parseFloat(m[2]);
+      // Determine which is lat/lng based on BD range (lat ~20-27, lng ~88-93)
+      if (a >= 15 && a <= 35 && b >= 80 && b <= 100) addCoord(a, b);
+      else if (b >= 15 && b <= 35 && a >= 80 && a <= 100) addCoord(b, a);
+      else if (a >= -90 && a <= 90 && b >= -180 && b <= 180) addCoord(a, b);
+    }
+
+    return coords;
+  };
+
+  // Geocode a place name using Nominatim
+  const geocodePlace = async (name: string): Promise<[number, number] | null> => {
+    try {
+      const query = encodeURIComponent(name.replace(/\+/g, ' '));
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1&countrycodes=bd`);
+      const data = await res.json();
+      if (data?.[0]) return [parseFloat(data[0].lon), parseFloat(data[0].lat)];
+    } catch { }
+    return null;
+  };
+
+  // Extract place names from Google Maps /dir/ URL
+  const extractPlaceNames = (url: string): string[] => {
+    const dirMatch = url.match(/\/dir\/(.+?)(?:\?|$|@)/);
+    if (!dirMatch) return [];
+    const parts = dirMatch[1].split('/').filter(p => p.trim());
+    return parts.filter(p => !p.match(/^-?\d+\.?\d*,\s*-?\d+\.?\d*$/));
+  };
+
   const importFromGoogleMapsLink = async () => {
     if (!geoRouteId) {
       toast.error('আগে একটি route select করুন');
@@ -298,60 +374,57 @@ export default function AdminDashboard() {
     setGmapsLoading(true);
     try {
       const url = gmapsLink.trim();
-      const coords: [number, number][] = [];
+      let coords = extractCoordsFromGoogleMapsUrl(url);
 
-      // Format: /dir/lat,lng/lat,lng/...
-      const dirMatch = url.match(/\/dir\/(.+?)(?:\?|$|@)/);
-      if (dirMatch) {
-        const parts = dirMatch[1].split('/');
-        for (const part of parts) {
-          const m = part.match(/^(-?\d+\.?\d*),\s*(-?\d+\.?\d*)$/);
-          if (m) coords.push([parseFloat(m[2]), parseFloat(m[1])]);
-        }
-      }
-
-      // Fallback: extract all coordinate pairs from URL
+      // If not enough coords, try geocoding place names from the URL
       if (coords.length < 2) {
-        const allCoords = [...url.matchAll(/(-?\d{1,3}\.\d{3,}),\s*(-?\d{1,3}\.\d{3,})/g)];
-        const found: [number, number][] = [];
-        for (const m of allCoords) {
-          const a = parseFloat(m[1]), b = parseFloat(m[2]);
-          if (a >= -90 && a <= 90 && b >= -180 && b <= 180) found.push([b, a]);
-          else if (b >= -90 && b <= 90 && a >= -180 && a <= 180) found.push([a, b]);
-        }
-        // Deduplicate
-        for (const c of found) {
-          if (!coords.some(u => Math.abs(u[0] - c[0]) < 0.0001 && Math.abs(u[1] - c[1]) < 0.0001)) {
-            coords.push(c);
+        const placeNames = extractPlaceNames(url);
+        if (placeNames.length > 0) {
+          toast.loading(`${placeNames.length}টি স্থানের নাম পাওয়া গেছে, geocoding হচ্ছে...`, { id: 'gmaps' });
+          for (const name of placeNames) {
+            const result = await geocodePlace(name);
+            if (result) {
+              if (!coords.some(c => Math.abs(c[0] - result[0]) < 0.001 && Math.abs(c[1] - result[1]) < 0.001)) {
+                coords.push(result);
+              }
+            }
           }
         }
       }
 
       if (coords.length < 2) {
-        toast.error('Link থেকে যথেষ্ট coordinates পাওয়া যায়নি। Google Maps direction link ব্যবহার করুন');
+        toast.error('Link থেকে যথেষ্ট coordinates পাওয়া যায়নি। Google Maps এ দুটি স্থানের directions খুলে সেই URL copy করুন।', { id: 'gmaps' });
         setGmapsLoading(false);
         return;
       }
 
-      toast.info(`${coords.length}টি waypoint পাওয়া গেছে, road path আনা হচ্ছে...`);
+      toast.loading(`${coords.length}টি waypoint পাওয়া গেছে, road path আনা হচ্ছে...`, { id: 'gmaps' });
 
-      const coordString = coords.map(c => `${c[0]},${c[1]}`).join(';');
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
-      const response = await fetch(osrmUrl);
-      const data = await response.json();
-
-      if (data.code !== 'Ok' || !data.routes?.[0]?.geometry) {
-        toast.error('Road path আনতে সমস্যা হয়েছে');
-        setGmapsLoading(false);
-        return;
+      // Chunk for OSRM (max 100 waypoints per request)
+      const BATCH = 80;
+      const allRouteCoords: number[][] = [];
+      for (let i = 0; i < coords.length - 1; i += BATCH - 1) {
+        const batch = coords.slice(i, Math.min(i + BATCH, coords.length));
+        if (batch.length < 2) break;
+        const coordString = batch.map(c => `${c[0]},${c[1]}`).join(';');
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
+        const response = await fetch(osrmUrl);
+        const data = await response.json();
+        if (data.code !== 'Ok' || !data.routes?.[0]?.geometry) {
+          toast.error('Road path আনতে সমস্যা হয়েছে', { id: 'gmaps' });
+          setGmapsLoading(false);
+          return;
+        }
+        const batchCoords = data.routes[0].geometry.coordinates;
+        allRouteCoords.push(...(allRouteCoords.length > 0 ? batchCoords.slice(1) : batchCoords));
       }
 
-      const geometry = data.routes[0].geometry;
+      const geometry = { type: 'LineString', coordinates: allRouteCoords };
       setGeoJsonText(JSON.stringify(geometry, null, 2));
-      toast.success(`✅ ${geometry.coordinates.length} points এর road path পাওয়া গেছে! এবার Save করুন।`);
+      toast.success(`✅ ${allRouteCoords.length} points এর road path পাওয়া গেছে! এবার Save করুন।`, { id: 'gmaps' });
       setGmapsLink('');
     } catch (err) {
-      toast.error('Link parse করতে সমস্যা হয়েছে');
+      toast.error('Link parse করতে সমস্যা হয়েছে', { id: 'gmaps' });
     }
     setGmapsLoading(false);
   };
