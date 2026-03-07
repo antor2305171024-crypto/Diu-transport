@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -9,6 +9,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { MousePointerClick, Undo2, Trash2, Save, Loader2, Eye, RotateCcw, Pencil } from 'lucide-react';
 import type { Route as RouteType } from '@/lib/types';
+import { MAPBOX_TOKEN, MAPBOX_STYLE, clearRouteCache } from '@/lib/routeService';
 
 interface Props {
   routes: RouteType[];
@@ -17,17 +18,15 @@ interface Props {
 
 export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const waypointMarkersRef = useRef<L.Marker[]>([]);
-  const routeLineRef = useRef<L.Polyline | null>(null);
-  const existingLineRef = useRef<L.Polyline | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const waypointMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const [mapLoaded, setMapLoaded] = useState(false);
   const [selectedRouteId, setSelectedRouteId] = useState<string>('');
-  const [waypoints, setWaypoints] = useState<[number, number][]>([]);
+  const [waypoints, setWaypoints] = useState<[number, number][]>([]); // [lat, lng] for OSRM compat
   const [isDrawing, setIsDrawing] = useState(false);
   const [isFreehand, setIsFreehand] = useState(false);
   const isFreehandRef = useRef(false);
   const isDrawingFreehandRef = useRef(false);
-  const lastFreehandPointRef = useRef<[number, number] | null>(null);
   const [saving, setSaving] = useState(false);
   const [generatedGeometry, setGeneratedGeometry] = useState<any>(null);
   const [appendMode, setAppendMode] = useState(true);
@@ -39,170 +38,148 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
   // Initialize map
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
-    const map = L.map(mapContainerRef.current, {
-      center: [23.8103, 90.4125],
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: mapContainerRef.current,
+      style: MAPBOX_STYLE,
+      center: [90.4125, 23.8103],
       zoom: 12,
-      zoomControl: true,
     });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-      maxZoom: 19,
-    }).addTo(map);
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    map.on('load', () => setMapLoaded(true));
     mapRef.current = map;
     return () => { map.remove(); mapRef.current = null; };
   }, []);
 
-  // Load existing geometry when route is selected
+  // Load existing geometry
   const loadExistingGeometry = useCallback(async (routeId: string) => {
-    if (!routeId) {
-      setExistingGeometry(null);
-      return;
-    }
+    if (!routeId) { setExistingGeometry(null); return; }
     setLoadingExisting(true);
     try {
-      const { data, error } = await supabase
-        .from('routes')
-        .select('route_geometry')
-        .eq('id', routeId)
-        .single();
-
-      if (error) {
-        console.error('Existing geometry fetch error:', error);
-        setExistingGeometry(null);
-      } else if (data?.route_geometry) {
+      const { data, error } = await supabase.from('routes').select('route_geometry').eq('id', routeId).single();
+      if (error) { setExistingGeometry(null); }
+      else if (data?.route_geometry) {
         const geo = data.route_geometry as any;
         if (geo?.type === 'LineString' && geo?.coordinates?.length > 0) {
           setExistingGeometry(geo);
           toast.info(`এই route এ আগে থেকে ${geo.coordinates.length} points আছে`);
-        } else {
-          setExistingGeometry(null);
-        }
-      } else {
-        setExistingGeometry(null);
-      }
-    } catch (err) {
-      console.error('Failed to load existing geometry:', err);
-      setExistingGeometry(null);
-    }
+        } else { setExistingGeometry(null); }
+      } else { setExistingGeometry(null); }
+    } catch { setExistingGeometry(null); }
     setLoadingExisting(false);
   }, []);
 
   // Show existing geometry on map
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapLoaded) return;
 
-    existingLineRef.current?.remove();
-    existingLineRef.current = null;
+    if (map.getLayer('existing-route')) map.removeLayer('existing-route');
+    if (map.getSource('existing-route')) map.removeSource('existing-route');
 
     if (existingGeometry?.coordinates?.length > 0) {
-      const latlngs = existingGeometry.coordinates.map((c: number[]) => [c[1], c[0]] as [number, number]);
-      const color = selectedRoute?.color || '#6366f1';
-      existingLineRef.current = L.polyline(latlngs, {
-        color,
-        weight: 5,
-        opacity: 0.4,
-        dashArray: '10, 6',
-      }).addTo(map);
-      map.fitBounds(existingLineRef.current.getBounds(), { padding: [40, 40] });
+      map.addSource('existing-route', {
+        type: 'geojson',
+        data: { type: 'Feature', properties: {}, geometry: existingGeometry },
+      });
+      map.addLayer({
+        id: 'existing-route',
+        type: 'line',
+        source: 'existing-route',
+        paint: {
+          'line-color': selectedRoute?.color || '#6366f1',
+          'line-width': 5,
+          'line-opacity': 0.4,
+          'line-dasharray': [2, 1],
+        },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
+
+      const coords = existingGeometry.coordinates as [number, number][];
+      const bounds = new mapboxgl.LngLatBounds();
+      coords.forEach(c => bounds.extend(c));
+      map.fitBounds(bounds, { padding: 40 });
     }
-  }, [existingGeometry, selectedRoute]);
+  }, [existingGeometry, selectedRoute, mapLoaded]);
 
   // Keep freehand ref in sync
-  useEffect(() => {
-    isFreehandRef.current = isFreehand;
-  }, [isFreehand]);
+  useEffect(() => { isFreehandRef.current = isFreehand; }, [isFreehand]);
 
-  // Handle map clicks when drawing (click mode only)
+  // Handle map clicks (click mode)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const onClick = (e: L.LeafletMouseEvent) => {
+    const onClick = (e: mapboxgl.MapMouseEvent) => {
       if (!isDrawing || isFreehandRef.current) return;
-      setWaypoints(prev => [...prev, [e.latlng.lat, e.latlng.lng]]);
+      setWaypoints(prev => [...prev, [e.lngLat.lat, e.lngLat.lng]]);
     };
 
     map.on('click', onClick);
-    if (isDrawing) {
-      map.getContainer().style.cursor = isFreehand ? 'crosshair' : 'crosshair';
-    } else {
-      map.getContainer().style.cursor = '';
-    }
+    map.getCanvas().style.cursor = isDrawing ? 'crosshair' : '';
 
     return () => {
       map.off('click', onClick);
-      map.getContainer().style.cursor = '';
+      map.getCanvas().style.cursor = '';
     };
   }, [isDrawing, isFreehand]);
 
-  // Freehand drawing: mousedown → mousemove → mouseup
+  // Freehand drawing
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isDrawing || !isFreehand) return;
 
-    const container = map.getContainer();
-    const MIN_DISTANCE_PX = 12; // minimum pixel distance between captured points
+    const canvas = map.getCanvas();
+    const MIN_DISTANCE_PX = 12;
     let lastScreenPos: { x: number; y: number } | null = null;
 
     const onMouseDown = (e: MouseEvent) => {
-      if (e.button !== 0) return; // left click only
+      if (e.button !== 0) return;
       e.preventDefault();
       isDrawingFreehandRef.current = true;
       lastScreenPos = { x: e.clientX, y: e.clientY };
-      lastFreehandPointRef.current = null;
-      map.dragging.disable();
-      container.style.cursor = 'crosshair';
+      map.dragPan.disable();
+      canvas.style.cursor = 'crosshair';
 
-      // Add first point
-      const point = map.containerPointToLatLng(L.point(
-        e.clientX - container.getBoundingClientRect().left,
-        e.clientY - container.getBoundingClientRect().top
-      ));
+      const rect = canvas.getBoundingClientRect();
+      const point = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
       setWaypoints(prev => [...prev, [point.lat, point.lng]]);
-      lastFreehandPointRef.current = [point.lat, point.lng];
     };
 
     const onMouseMove = (e: MouseEvent) => {
       if (!isDrawingFreehandRef.current) return;
       e.preventDefault();
 
-      // Only add point if moved enough pixels
       if (lastScreenPos) {
         const dx = e.clientX - lastScreenPos.x;
         const dy = e.clientY - lastScreenPos.y;
         if (Math.sqrt(dx * dx + dy * dy) < MIN_DISTANCE_PX) return;
       }
-
       lastScreenPos = { x: e.clientX, y: e.clientY };
 
-      const rect = container.getBoundingClientRect();
-      const point = map.containerPointToLatLng(L.point(
-        e.clientX - rect.left,
-        e.clientY - rect.top
-      ));
+      const rect = canvas.getBoundingClientRect();
+      const point = map.unproject([e.clientX - rect.left, e.clientY - rect.top]);
       setWaypoints(prev => [...prev, [point.lat, point.lng]]);
-      lastFreehandPointRef.current = [point.lat, point.lng];
     };
 
     const onMouseUp = () => {
       if (!isDrawingFreehandRef.current) return;
       isDrawingFreehandRef.current = false;
       lastScreenPos = null;
-      map.dragging.enable();
+      map.dragPan.enable();
     };
 
-    container.addEventListener('mousedown', onMouseDown);
-    container.addEventListener('mousemove', onMouseMove);
-    container.addEventListener('mouseup', onMouseUp);
-    container.addEventListener('mouseleave', onMouseUp);
+    canvas.addEventListener('mousedown', onMouseDown);
+    canvas.addEventListener('mousemove', onMouseMove);
+    canvas.addEventListener('mouseup', onMouseUp);
+    canvas.addEventListener('mouseleave', onMouseUp);
 
     return () => {
-      container.removeEventListener('mousedown', onMouseDown);
-      container.removeEventListener('mousemove', onMouseMove);
-      container.removeEventListener('mouseup', onMouseUp);
-      container.removeEventListener('mouseleave', onMouseUp);
-      map.dragging.enable();
+      canvas.removeEventListener('mousedown', onMouseDown);
+      canvas.removeEventListener('mousemove', onMouseMove);
+      canvas.removeEventListener('mouseup', onMouseUp);
+      canvas.removeEventListener('mouseleave', onMouseUp);
+      map.dragPan.enable();
       isDrawingFreehandRef.current = false;
     };
   }, [isDrawing, isFreehand]);
@@ -210,45 +187,72 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
   // Render waypoint markers and connecting line
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapLoaded) return;
 
+    // Clear old markers
     waypointMarkersRef.current.forEach(m => m.remove());
     waypointMarkersRef.current = [];
-    routeLineRef.current?.remove();
-    routeLineRef.current = null;
+
+    // Clear old lines
+    if (map.getLayer('drawn-route')) map.removeLayer('drawn-route');
+    if (map.getSource('drawn-route')) map.removeSource('drawn-route');
+    if (map.getLayer('waypoint-line')) map.removeLayer('waypoint-line');
+    if (map.getSource('waypoint-line')) map.removeSource('waypoint-line');
 
     if (waypoints.length === 0 && !generatedGeometry) return;
 
+    // Add waypoint markers
     waypoints.forEach((wp, i) => {
-      const icon = L.divIcon({
-        className: 'route-drawer-marker',
-        html: `
-          <div style="width:24px;height:24px;border-radius:50%;background:hsl(var(--primary));border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;cursor:pointer;">
-            <span style="color:white;font-size:10px;font-weight:700;">${i + 1}</span>
-          </div>
-        `,
-        iconSize: [24, 24],
-        iconAnchor: [12, 12],
-      });
-      const marker = L.marker(wp, { icon }).addTo(map);
-      marker.bindPopup(`Waypoint ${i + 1}<br/>${wp[0].toFixed(5)}, ${wp[1].toFixed(5)}`);
+      const el = document.createElement('div');
+      el.innerHTML = `
+        <div style="width:24px;height:24px;border-radius:50%;background:hsl(217, 91%, 60%);border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;cursor:pointer;">
+          <span style="color:white;font-size:10px;font-weight:700;">${i + 1}</span>
+        </div>
+      `;
+      const marker = new mapboxgl.Marker({ element: el, anchor: 'center' })
+        .setLngLat([wp[1], wp[0]]) // convert [lat, lng] → [lng, lat]
+        .addTo(map);
+
+      const popup = new mapboxgl.Popup({ offset: 15 }).setHTML(
+        `Waypoint ${i + 1}<br/>${wp[0].toFixed(5)}, ${wp[1].toFixed(5)}`
+      );
+      marker.setPopup(popup);
       waypointMarkersRef.current.push(marker);
     });
 
     if (generatedGeometry?.coordinates) {
-      const latlngs = generatedGeometry.coordinates.map((c: number[]) => [c[1], c[0]] as [number, number]);
       const color = selectedRoute?.color || '#6366f1';
-      routeLineRef.current = L.polyline(latlngs, { color, weight: 4, opacity: 0.8 }).addTo(map);
-      map.fitBounds(routeLineRef.current.getBounds(), { padding: [40, 40] });
+      map.addSource('drawn-route', {
+        type: 'geojson',
+        data: { type: 'Feature', properties: {}, geometry: generatedGeometry },
+      });
+      map.addLayer({
+        id: 'drawn-route',
+        type: 'line',
+        source: 'drawn-route',
+        paint: { 'line-color': color, 'line-width': 4, 'line-opacity': 0.8 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
+
+      const coords = generatedGeometry.coordinates as [number, number][];
+      const bounds = new mapboxgl.LngLatBounds();
+      coords.forEach(c => bounds.extend(c));
+      map.fitBounds(bounds, { padding: 40 });
     } else if (waypoints.length > 1) {
-      routeLineRef.current = L.polyline(waypoints, {
-        color: '#94a3b8',
-        weight: 2,
-        opacity: 0.6,
-        dashArray: '6, 8',
-      }).addTo(map);
+      const coordinates = waypoints.map(wp => [wp[1], wp[0]] as [number, number]);
+      map.addSource('waypoint-line', {
+        type: 'geojson',
+        data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } },
+      });
+      map.addLayer({
+        id: 'waypoint-line',
+        type: 'line',
+        source: 'waypoint-line',
+        paint: { 'line-color': '#94a3b8', 'line-width': 2, 'line-opacity': 0.6, 'line-dasharray': [2, 2] },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
     }
-  }, [waypoints, generatedGeometry, selectedRoute]);
+  }, [waypoints, generatedGeometry, selectedRoute, mapLoaded]);
 
   const undoLastWaypoint = () => {
     setWaypoints(prev => prev.slice(0, -1));
@@ -272,20 +276,14 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
   };
 
-  // Simple append: keep all old points, only add new points that are NOT near any old point
   const appendNewSegment = (oldCoords: number[][], newCoords: number[][]): number[][] => {
     if (oldCoords.length === 0) return newCoords;
     if (newCoords.length === 0) return oldCoords;
 
-    // Build a spatial index: bucket old coords by rough grid for fast lookup
-    const NEAR_THRESHOLD = 50; // meters - any new point within 50m of old point is skipped
-    
-    // For each new point, check if it's near ANY old point
-    // To speed up, only check against old points within ~0.001 degree (~100m)
-    const oldSet = new Set<string>();
-    const gridSize = 0.0005; // ~55m grid cells
+    const NEAR_THRESHOLD = 50;
+    const gridSize = 0.0005;
     const oldGrid = new Map<string, number[][]>();
-    
+
     for (const coord of oldCoords) {
       const key = `${Math.floor(coord[0] / gridSize)},${Math.floor(coord[1] / gridSize)}`;
       if (!oldGrid.has(key)) oldGrid.set(key, []);
@@ -295,16 +293,13 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
     const isNearOld = (coord: number[]): boolean => {
       const gx = Math.floor(coord[0] / gridSize);
       const gy = Math.floor(coord[1] / gridSize);
-      // Check 3x3 grid neighborhood
       for (let dx = -1; dx <= 1; dx++) {
         for (let dy = -1; dy <= 1; dy++) {
           const key = `${gx + dx},${gy + dy}`;
           const bucket = oldGrid.get(key);
           if (bucket) {
             for (const oldCoord of bucket) {
-              if (distanceMeters(coord, oldCoord) < NEAR_THRESHOLD) {
-                return true;
-              }
+              if (distanceMeters(coord, oldCoord) < NEAR_THRESHOLD) return true;
             }
           }
         }
@@ -312,20 +307,11 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       return false;
     };
 
-    // Filter: only keep new points that are NOT near old path
     const uniqueNewPoints = newCoords.filter(coord => !isNearOld(coord));
-
-    console.log(`Append: old=${oldCoords.length}, new total=${newCoords.length}, new unique=${uniqueNewPoints.length}, skipped=${newCoords.length - uniqueNewPoints.length}`);
-
-    if (uniqueNewPoints.length === 0) {
-      console.warn('All new points overlap with existing path!');
-      return oldCoords;
-    }
-
+    if (uniqueNewPoints.length === 0) return oldCoords;
     return [...oldCoords, ...uniqueNewPoints];
   };
 
-  // Simple dedup: remove consecutive points that are < 5m apart
   const deduplicateConsecutive = (coords: number[][]): number[][] => {
     if (coords.length < 2) return coords;
     const result: number[][] = [coords[0]];
@@ -338,11 +324,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
   };
 
   const generatePath = async () => {
-    if (waypoints.length < 2) {
-      toast.error('কমপক্ষে ২টি waypoint দিন');
-      return;
-    }
-
+    if (waypoints.length < 2) { toast.error('কমপক্ষে ২টি waypoint দিন'); return; }
     toast.loading('OSRM থেকে road path তৈরি হচ্ছে...', { id: 'osrm' });
 
     try {
@@ -353,6 +335,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         const batch = waypoints.slice(i, Math.min(i + BATCH_SIZE, waypoints.length));
         if (batch.length < 2) break;
 
+        // waypoints are [lat, lng], OSRM wants lng,lat in URL
         const coordString = batch.map(wp => `${wp[1]},${wp[0]}`).join(';');
         const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordString}?overview=full&geometries=geojson`;
         const response = await fetch(osrmUrl);
@@ -363,26 +346,19 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
           return;
         }
 
-        const coords = data.routes[0].geometry.coordinates;
+        const coords = data.routes[0].geometry.coordinates; // [lng, lat][]
         if (allCoordinates.length > 0) {
           allCoordinates.push(...coords.slice(1));
         } else {
           allCoordinates.push(...coords);
         }
-
-        toast.loading(`Batch ${Math.floor(i / (BATCH_SIZE - 1)) + 1}/${Math.ceil((waypoints.length - 1) / (BATCH_SIZE - 1))} প্রসেস হচ্ছে...`, { id: 'osrm' });
       }
 
       const cleanedCoordinates = deduplicateConsecutive(allCoordinates);
       const mergedGeometry = { type: 'LineString', coordinates: cleanedCoordinates };
       setGeneratedGeometry(mergedGeometry);
-
-      const removed = allCoordinates.length - cleanedCoordinates.length;
-      toast.success(
-        `${cleanedCoordinates.length} points এর road path তৈরি হয়েছে!${removed > 0 ? ` (${removed} duplicate points সরানো হয়েছে)` : ''}`,
-        { id: 'osrm' }
-      );
-    } catch (err) {
+      toast.success(`${cleanedCoordinates.length} points এর road path তৈরি হয়েছে!`, { id: 'osrm' });
+    } catch {
       toast.error('Road path তৈরিতে সমস্যা', { id: 'osrm' });
     }
   };
@@ -395,15 +371,10 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       let finalGeometry = generatedGeometry;
 
       if (appendMode) {
-        // Re-fetch fresh existing geometry right before saving
         const { data: freshData, error: fetchError } = await supabase
-          .from('routes')
-          .select('route_geometry')
-          .eq('id', selectedRouteId)
-          .single();
+          .from('routes').select('route_geometry').eq('id', selectedRouteId).single();
 
         if (fetchError) {
-          console.error('Fetch existing geometry error:', fetchError);
           toast.error('পূর্বের geometry আনতে সমস্যা: ' + fetchError.message);
           setSaving(false);
           return;
@@ -420,12 +391,6 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         }
       }
 
-      console.log('Saving geometry:', {
-        routeId: selectedRouteId,
-        mode: appendMode ? 'append' : 'overwrite',
-        totalPoints: finalGeometry.coordinates.length,
-      });
-
       const { data, error } = await supabase
         .from('routes')
         .update({ route_geometry: finalGeometry as any })
@@ -433,7 +398,6 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         .select('id');
 
       if (error) {
-        console.error('Save error:', error);
         toast.error('Save করতে সমস্যা: ' + error.message);
       } else if (!data || data.length === 0) {
         toast.error('Save করতে পারেনি — আপনি কি Admin হিসেবে login করেছেন?');
@@ -442,12 +406,11 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
         setWaypoints([]);
         setGeneratedGeometry(null);
         setIsDrawing(false);
-        // Reload existing geometry to show updated state
+        clearRouteCache();
         await loadExistingGeometry(selectedRouteId);
         onGeometrySaved();
       }
-    } catch (err) {
-      console.error('Save exception:', err);
+    } catch {
       toast.error('Save করতে সমস্যা হয়েছে');
     }
 
@@ -469,6 +432,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       toast.success('Route geometry রিসেট হয়েছে');
       setExistingGeometry(null);
       clearAll();
+      clearRouteCache();
       onGeometrySaved();
     }
   };
@@ -530,11 +494,7 @@ export default function RouteDrawer({ routes, onGeometrySaved }: Props) {
       {selectedRouteId && (
         <div className="flex items-center justify-between mb-3 p-2 rounded-lg bg-muted/50">
           <div className="flex items-center gap-2">
-            <Switch
-              id="append-mode"
-              checked={appendMode}
-              onCheckedChange={setAppendMode}
-            />
+            <Switch id="append-mode" checked={appendMode} onCheckedChange={setAppendMode} />
             <Label htmlFor="append-mode" className="text-xs cursor-pointer">
               {appendMode ? '📎 Append Mode (আগেরটার সাথে যুক্ত হবে)' : '🔄 Overwrite Mode (আগেরটা রিপ্লেস হবে)'}
             </Label>

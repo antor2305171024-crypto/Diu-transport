@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Save, RotateCcw } from 'lucide-react';
 import type { Route as RouteType, RouteStop } from '@/lib/types';
+import { MAPBOX_TOKEN, MAPBOX_STYLE } from '@/lib/routeService';
 
 interface Props {
   routes: RouteType[];
@@ -16,9 +17,9 @@ interface Props {
 
 export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) {
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<Map<string, L.Marker>>(new Map());
-  const polylineRef = useRef<L.Polyline | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
+  const [mapLoaded, setMapLoaded] = useState(false);
   const [filterRouteId, setFilterRouteId] = useState<string>('all');
   const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number }>>(new Map());
 
@@ -34,18 +35,15 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   // Initialize map
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
-
-    const map = L.map(mapContainerRef.current, {
-      center: [23.8103, 90.4125],
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: mapContainerRef.current,
+      style: MAPBOX_STYLE,
+      center: [90.4125, 23.8103],
       zoom: 12,
-      zoomControl: true,
     });
-
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
-      maxZoom: 19,
-    }).addTo(map);
-
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    map.on('load', () => setMapLoaded(true));
     mapRef.current = map;
 
     return () => {
@@ -54,16 +52,23 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     };
   }, []);
 
-  // Update markers when filter or stops change
+  // Update markers and polylines when filter or stops change
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapLoaded) return;
 
     // Clear old markers
     markersRef.current.forEach(m => m.remove());
     markersRef.current.clear();
-    polylineRef.current?.remove();
-    polylineRef.current = null;
+
+    // Clear old route polylines
+    const existingSources = (map.getStyle()?.sources || {});
+    Object.keys(existingSources).forEach(id => {
+      if (id.startsWith('stop-route-')) {
+        if (map.getLayer(id)) map.removeLayer(id);
+        if (map.getSource(id)) map.removeSource(id);
+      }
+    });
 
     if (filteredStops.length === 0) return;
 
@@ -80,11 +85,25 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       const color = getRouteColor(routeId);
       const sorted = [...routeStops].sort((a, b) => a.stop_order - b.stop_order);
       if (sorted.length > 1) {
-        const latlngs = sorted.map(s => {
+        const coordinates = sorted.map(s => {
           const pending = pendingChanges.get(s.id);
-          return pending ? [pending.lat, pending.lng] as [number, number] : [s.latitude, s.longitude] as [number, number];
-        });
-        L.polyline(latlngs, { color, weight: 3, opacity: 0.6, dashArray: '8, 6' }).addTo(map);
+          return pending ? [pending.lng, pending.lat] : [s.longitude, s.latitude];
+        }) as [number, number][];
+
+        const sourceId = `stop-route-${routeId}`;
+        if (!map.getSource(sourceId)) {
+          map.addSource(sourceId, {
+            type: 'geojson',
+            data: { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates } },
+          });
+          map.addLayer({
+            id: sourceId,
+            type: 'line',
+            source: sourceId,
+            paint: { 'line-color': color, 'line-width': 3, 'line-opacity': 0.6, 'line-dasharray': [2, 1.5] },
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+          });
+        }
       }
     });
 
@@ -97,22 +116,20 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       const routeName = routes.find(r => r.id === stop.route_id)?.name || '';
       const hasChange = pendingChanges.has(stop.id);
 
-      const icon = L.divIcon({
-        className: 'draggable-stop-marker',
-        html: `
-          <div style="position:relative;cursor:grab;">
-            <div style="width:28px;height:28px;border-radius:50%;background:${color};border:3px solid ${hasChange ? '#f59e0b' : 'white'};box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;">
-              <span style="color:white;font-size:10px;font-weight:700;">${stop.stop_order}</span>
-            </div>
+      const el = document.createElement('div');
+      el.innerHTML = `
+        <div style="position:relative;cursor:grab;">
+          <div style="width:28px;height:28px;border-radius:50%;background:${color};border:3px solid ${hasChange ? '#f59e0b' : 'white'};box-shadow:0 2px 8px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:center;">
+            <span style="color:white;font-size:10px;font-weight:700;">${stop.stop_order}</span>
           </div>
-        `,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14],
-      });
+        </div>
+      `;
 
-      const marker = L.marker([lat, lng], { icon, draggable: true }).addTo(map);
+      const marker = new mapboxgl.Marker({ element: el, draggable: true, anchor: 'center' })
+        .setLngLat([lng, lat])
+        .addTo(map);
 
-      marker.bindPopup(`
+      const popup = new mapboxgl.Popup({ offset: 15 }).setHTML(`
         <div style="font-family:system-ui;min-width:160px;">
           <strong style="font-size:13px;">${stop.name}</strong><br/>
           <span style="font-size:11px;color:#666;">${routeName}</span><br/>
@@ -121,12 +138,13 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
           ${hasChange ? '<br/><span style="font-size:10px;color:#f59e0b;font-weight:600;">⚠ Unsaved change</span>' : ''}
         </div>
       `);
+      marker.setPopup(popup);
 
       marker.on('dragend', () => {
-        const pos = marker.getLatLng();
+        const lngLat = marker.getLngLat();
         setPendingChanges(prev => {
           const next = new Map(prev);
-          next.set(stop.id, { lat: pos.lat, lng: pos.lng });
+          next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng });
           return next;
         });
       });
@@ -136,13 +154,14 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
 
     // Fit bounds
     if (filteredStops.length > 0) {
-      const latlngs = filteredStops.map(s => {
+      const bounds = new mapboxgl.LngLatBounds();
+      filteredStops.forEach(s => {
         const p = pendingChanges.get(s.id);
-        return [p?.lat ?? s.latitude, p?.lng ?? s.longitude] as [number, number];
+        bounds.extend([p?.lng ?? s.longitude, p?.lat ?? s.latitude]);
       });
-      map.fitBounds(L.latLngBounds(latlngs), { padding: [40, 40], maxZoom: 14 });
+      map.fitBounds(bounds, { padding: 40, maxZoom: 14 });
     }
-  }, [filteredStops, routes, pendingChanges]);
+  }, [filteredStops, routes, pendingChanges, mapLoaded]);
 
   const saveChanges = async () => {
     if (pendingChanges.size === 0) return;

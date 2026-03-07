@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import mapboxgl from 'mapbox-gl';
+import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -9,8 +9,8 @@ import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import {
   getRoutePath,
-  MAP_TILE_URL,
-  MAP_TILE_ATTRIBUTION,
+  MAPBOX_TOKEN,
+  MAPBOX_STYLE,
   DEFAULT_CENTER,
   DEFAULT_ZOOM,
   clearRouteCache,
@@ -46,57 +46,40 @@ function getSpeedColor(speed: number | null): { color: string; label: string } {
   return { color: '#ef4444', label: s === 0 ? 'Stopped' : 'Slow' };
 }
 
-function createBusIcon(seatStatus: string, speed: number | null = null, busNumber?: string) {
+function createBusMarkerEl(seatStatus: string, speed: number | null = null, _busNumber?: string): HTMLDivElement {
   const seatColorName = getSeatColor(seatStatus);
   const seatColors: Record<string, string> = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
   const seatC = seatColors[seatColorName];
   const { color: speedC, label: speedLabel } = getSpeedColor(speed);
 
-  return L.divIcon({
-    className: 'bus-marker',
-    html: `
-      <div style="position:relative;width:48px;height:64px;">
-        <div style="position:absolute;top:10px;left:2px;width:44px;height:44px;">
-          <div style="position:absolute;inset:-4px;border-radius:50%;background:${seatC}20;animation:bus-pulse 2s ease-in-out infinite;"></div>
-          <div style="width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 16px ${seatC}50, 0 2px 6px rgba(0,0,0,0.15);display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${seatC}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
-              <circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
-            </svg>
-          </div>
-        </div>
-        <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);line-height:14px;letter-spacing:0.3px;">
-          ${speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel}
+  const el = document.createElement('div');
+  el.style.cursor = 'pointer';
+  el.innerHTML = `
+    <div style="position:relative;width:48px;height:64px;">
+      <div style="position:absolute;top:10px;left:2px;width:44px;height:44px;">
+        <div style="position:absolute;inset:-4px;border-radius:50%;background:${seatC}20;animation:bus-pulse 2s ease-in-out infinite;"></div>
+        <div style="width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 16px ${seatC}50, 0 2px 6px rgba(0,0,0,0.15);display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${seatC}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
+            <circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
+          </svg>
         </div>
       </div>
-    `,
-    iconSize: [48, 64],
-    iconAnchor: [24, 42],
-    popupAnchor: [0, -42],
-  });
+      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);line-height:14px;letter-spacing:0.3px;">
+        ${speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel}
+      </div>
+    </div>
+  `;
+  return el;
 }
 
-function createStopIcon(color: string, isSelected: boolean = false) {
+function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDivElement {
   const size = isSelected ? 18 : 14;
   const border = isSelected ? 3 : 2;
-  return L.divIcon({
-    className: 'stop-marker',
-    html: `
-      <div style="width:${size}px;height:${size}px;border-radius:50%;background:${color || '#6366f1'};border:${border}px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);transition:all 0.2s;"></div>
-    `,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    popupAnchor: [0, -size / 2],
-  });
+  const el = document.createElement('div');
+  el.innerHTML = `<div style="width:${size}px;height:${size}px;border-radius:50%;background:${color || '#6366f1'};border:${border}px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);transition:all 0.2s;"></div>`;
+  return el;
 }
-
-// Polyline styling constants
-const ROUTE_LINE_STYLE = {
-  default: { weight: 5, opacity: 0.7, lineCap: 'round' as const, lineJoin: 'round' as const },
-  selected: { weight: 7, opacity: 1, lineCap: 'round' as const, lineJoin: 'round' as const },
-  selectedBorder: { weight: 11, opacity: 0.4, lineCap: 'round' as const, lineJoin: 'round' as const },
-  highlight: { weight: 7, opacity: 1, lineCap: 'round' as const, lineJoin: 'round' as const, color: '#f59e0b' },
-};
 
 export default function StudentMap() {
   const { signOut } = useAuth();
@@ -112,29 +95,29 @@ export default function StudentMap() {
   const [destinationStop, setDestinationStop] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchField, setSearchField] = useState<'origin' | 'destination'>('origin');
-  const mapRef = useRef<L.Map | null>(null);
+  const [mapLoaded, setMapLoaded] = useState(false);
+
+  const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
-  const markersRef = useRef<Map<string, L.Marker>>(new Map());
-  const stopMarkersRef = useRef<L.Marker[]>([]);
-  const routePolylinesRef = useRef<L.Polyline[]>([]);
-  const highlightPolylineRef = useRef<L.Polyline | null>(null);
+  const busMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
+  const stopMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const routeSourceIdsRef = useRef<string[]>([]);
+  const highlightSourceIdRef = useRef<string | null>(null);
   const hasFitBoundsRef = useRef(false);
 
-  // Initialize map with modern tiles
+  // Initialize map
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
 
-    const map = L.map(mapContainerRef.current, {
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: mapContainerRef.current,
+      style: MAPBOX_STYLE,
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
-      zoomControl: false,
     });
 
-    L.tileLayer(MAP_TILE_URL, {
-      attribution: MAP_TILE_ATTRIBUTION,
-      maxZoom: 19,
-    }).addTo(map);
-
+    map.on('load', () => setMapLoaded(true));
     mapRef.current = map;
 
     return () => {
@@ -147,7 +130,7 @@ export default function StudentMap() {
   useEffect(() => {
     navigator.geolocation?.getCurrentPosition(
       (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setUserLocation({ lat: DEFAULT_CENTER[0], lng: DEFAULT_CENTER[1] })
+      () => setUserLocation({ lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] })
     );
   }, []);
 
@@ -183,40 +166,47 @@ export default function StudentMap() {
 
     const currentIds = new Set(buses.map(b => b.id));
 
-    markersRef.current.forEach((marker, id) => {
+    busMarkersRef.current.forEach((marker, id) => {
       if (!currentIds.has(id)) {
         marker.remove();
-        markersRef.current.delete(id);
+        busMarkersRef.current.delete(id);
       }
     });
 
     buses.forEach((bus) => {
-      const existing = markersRef.current.get(bus.id);
+      const existing = busMarkersRef.current.get(bus.id);
       if (existing) {
-        existing.setLatLng([bus.latitude, bus.longitude]);
-        existing.setIcon(createBusIcon(bus.seat_status, bus.speed, bus.bus_number));
+        existing.setLngLat([bus.longitude, bus.latitude]);
+        const el = existing.getElement();
+        const newEl = createBusMarkerEl(bus.seat_status, bus.speed, bus.bus_number);
+        el.innerHTML = newEl.innerHTML;
       } else {
-        const marker = L.marker([bus.latitude, bus.longitude], {
-          icon: createBusIcon(bus.seat_status, bus.speed, bus.bus_number),
-        }).addTo(map);
-        marker.on('click', () => setSelectedBus(bus));
-        markersRef.current.set(bus.id, marker);
+        const el = createBusMarkerEl(bus.seat_status, bus.speed, bus.bus_number);
+        el.addEventListener('click', () => setSelectedBus(bus));
+        const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat([bus.longitude, bus.latitude])
+          .addTo(map);
+        busMarkersRef.current.set(bus.id, marker);
       }
     });
 
     if (buses.length > 0 && !hasFitBoundsRef.current) {
-      const bounds = L.latLngBounds(buses.map(b => [b.latitude, b.longitude] as [number, number]));
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+      const bounds = new mapboxgl.LngLatBounds();
+      buses.forEach(b => bounds.extend([b.longitude, b.latitude]));
+      map.fitBounds(bounds, { padding: 50, maxZoom: 15 });
       hasFitBoundsRef.current = true;
     }
   }, [buses]);
 
+  // Update click handlers when buses change
   useEffect(() => {
     buses.forEach((bus) => {
-      const marker = markersRef.current.get(bus.id);
+      const marker = busMarkersRef.current.get(bus.id);
       if (marker) {
-        marker.off('click');
-        marker.on('click', () => setSelectedBus(bus));
+        const el = marker.getElement();
+        const newEl = el.cloneNode(true) as HTMLElement;
+        newEl.addEventListener('click', () => setSelectedBus(bus));
+        el.parentNode?.replaceChild(newEl, el);
       }
     });
   }, [buses]);
@@ -282,17 +272,21 @@ export default function StudentMap() {
   // Draw route polylines and stop markers
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || routesWithStops.length === 0) return;
+    if (!map || !mapLoaded || routesWithStops.length === 0) return;
 
     let cancelled = false;
-    const localPolylines: L.Polyline[] = [];
-    const localMarkers: L.Marker[] = [];
 
-    // Clear previous
+    // Clear previous stop markers
     stopMarkersRef.current.forEach(m => m.remove());
     stopMarkersRef.current = [];
-    routePolylinesRef.current.forEach(p => p.remove());
-    routePolylinesRef.current = [];
+
+    // Clear previous route layers/sources
+    routeSourceIdsRef.current.forEach(id => {
+      if (map.getLayer(id + '-border')) map.removeLayer(id + '-border');
+      if (map.getLayer(id)) map.removeLayer(id);
+      if (map.getSource(id)) map.removeSource(id);
+    });
+    routeSourceIdsRef.current = [];
 
     const routesToShow = selectedRoute
       ? routesWithStops.filter(r => r.id === selectedRoute)
@@ -306,32 +300,49 @@ export default function StudentMap() {
         if (cancelled) return;
         const color = route.color || '#6366f1';
         const isSelected = selectedRoute === route.id;
+        const sourceId = `route-${route.id}`;
 
-        // Get road-following path
         if (route.stops.length > 1 || route.route_geometry) {
           const result = await getRoutePath(route.route_geometry, route.stops);
           if (cancelled) return;
 
           if (result) {
-            const { path } = result;
+            const { path } = result; // [lng, lat][]
 
-            // Selected route: white border behind colored line
-            if (isSelected) {
-              const borderPolyline = L.polyline(path, {
-                color: '#ffffff',
-                ...ROUTE_LINE_STYLE.selectedBorder,
-              }).addTo(map);
-              localPolylines.push(borderPolyline);
-              routePolylinesRef.current.push(borderPolyline);
+            if (!map.getSource(sourceId)) {
+              map.addSource(sourceId, {
+                type: 'geojson',
+                data: {
+                  type: 'Feature',
+                  properties: {},
+                  geometry: { type: 'LineString', coordinates: path },
+                },
+              });
+
+              if (isSelected) {
+                map.addLayer({
+                  id: sourceId + '-border',
+                  type: 'line',
+                  source: sourceId,
+                  paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.4 },
+                  layout: { 'line-cap': 'round', 'line-join': 'round' },
+                });
+              }
+
+              map.addLayer({
+                id: sourceId,
+                type: 'line',
+                source: sourceId,
+                paint: {
+                  'line-color': color,
+                  'line-width': isSelected ? 7 : 5,
+                  'line-opacity': isSelected ? 1 : 0.7,
+                },
+                layout: { 'line-cap': 'round', 'line-join': 'round' },
+              });
+
+              routeSourceIdsRef.current.push(sourceId);
             }
-
-            // Main route line — always solid, never dashed
-            const polyline = L.polyline(path, {
-              color,
-              ...(isSelected ? ROUTE_LINE_STYLE.selected : ROUTE_LINE_STYLE.default),
-            }).addTo(map);
-            localPolylines.push(polyline);
-            routePolylinesRef.current.push(polyline);
           }
         }
 
@@ -339,30 +350,28 @@ export default function StudentMap() {
 
         // Stop markers
         route.stops.forEach((stop, idx) => {
-          const marker = L.marker([stop.latitude, stop.longitude], {
-            icon: createStopIcon(color, isSelected),
-          }).addTo(map);
-          marker.bindPopup(`
+          const el = createStopMarkerEl(color, isSelected);
+          const marker = new mapboxgl.Marker({ element: el, anchor: 'center' })
+            .setLngLat([stop.longitude, stop.latitude])
+            .addTo(map);
+
+          const popup = new mapboxgl.Popup({ offset: 10 }).setHTML(`
             <div style="font-family:'Plus Jakarta Sans',system-ui;min-width:160px;">
               <strong style="font-size:13px;">${stop.name}</strong><br/>
               <span style="font-size:11px;color:#666;">${route.name}</span><br/>
               <span style="font-size:10px;color:#999;">Stop #${stop.stop_order}</span>
             </div>
           `);
-          localMarkers.push(marker);
+          marker.setPopup(popup);
           stopMarkersRef.current.push(marker);
 
-          // Selected route: numbered labels above markers
+          // Selected route: numbered labels
           if (isSelected) {
-            const label = L.marker([stop.latitude, stop.longitude], {
-              icon: L.divIcon({
-                className: 'stop-label',
-                html: `<div style="background:${color};color:white;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);font-family:'Plus Jakarta Sans',system-ui;">${idx + 1}. ${stop.name}</div>`,
-                iconSize: [0, 0],
-                iconAnchor: [0, 40],
-              }),
-            }).addTo(map);
-            localMarkers.push(label);
+            const labelEl = document.createElement('div');
+            labelEl.innerHTML = `<div style="background:${color};color:white;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);font-family:'Plus Jakarta Sans',system-ui;">${idx + 1}. ${stop.name}</div>`;
+            const label = new mapboxgl.Marker({ element: labelEl, anchor: 'bottom', offset: [0, -12] })
+              .setLngLat([stop.longitude, stop.latitude])
+              .addTo(map);
             stopMarkersRef.current.push(label);
           }
         });
@@ -373,8 +382,9 @@ export default function StudentMap() {
       if (!cancelled && shouldFitBounds) {
         const allRouteStops = routesToShow.flatMap(r => r.stops);
         if (allRouteStops.length > 0) {
-          const bounds = L.latLngBounds(allRouteStops.map(s => [s.latitude, s.longitude] as [number, number]));
-          map.fitBounds(bounds, { padding: [80, 80], maxZoom: 14 });
+          const bounds = new mapboxgl.LngLatBounds();
+          allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+          map.fitBounds(bounds, { padding: 80, maxZoom: 14 });
           if (!selectedRoute) hasFitBoundsRef.current = true;
         }
       }
@@ -384,10 +394,8 @@ export default function StudentMap() {
 
     return () => {
       cancelled = true;
-      localPolylines.forEach(p => p.remove());
-      localMarkers.forEach(m => m.remove());
     };
-  }, [routesWithStops, selectedRoute]);
+  }, [routesWithStops, selectedRoute, mapLoaded]);
 
   // Nearest stop helpers
   const findNearestStop = (bus: BusWithDetails) => {
@@ -513,24 +521,57 @@ export default function StudentMap() {
   // Draw highlighted route segment
   useEffect(() => {
     const map = mapRef.current;
-    if (highlightPolylineRef.current) {
-      highlightPolylineRef.current.remove();
-      highlightPolylineRef.current = null;
+    if (!map || !mapLoaded) return;
+
+    // Remove previous highlight
+    const prevId = highlightSourceIdRef.current;
+    if (prevId) {
+      if (map.getLayer(prevId)) map.removeLayer(prevId);
+      if (map.getSource(prevId)) map.removeSource(prevId);
+      highlightSourceIdRef.current = null;
     }
-    if (!map || !matchingRouteSegment || matchingRouteSegment.stops.length < 2) return;
+
+    if (!matchingRouteSegment || matchingRouteSegment.stops.length < 2) return;
 
     let cancelled = false;
     const drawHighlight = async () => {
       const roadPath = await fetchRoadRoute(matchingRouteSegment.stops);
       if (cancelled) return;
-      const latlngs = roadPath || matchingRouteSegment.stops.map(s => [s.latitude, s.longitude] as [number, number]);
-      const polyline = L.polyline(latlngs, ROUTE_LINE_STYLE.highlight).addTo(map);
-      highlightPolylineRef.current = polyline;
-      map.fitBounds(polyline.getBounds(), { padding: [80, 80], maxZoom: 15 });
+      const coordinates = roadPath || matchingRouteSegment.stops.map(s => [s.longitude, s.latitude] as [number, number]);
+
+      const sourceId = 'highlight-route';
+      if (map.getSource(sourceId)) {
+        (map.getSource(sourceId) as mapboxgl.GeoJSONSource).setData({
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates },
+        });
+      } else {
+        map.addSource(sourceId, {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates },
+          },
+        });
+        map.addLayer({
+          id: sourceId,
+          type: 'line',
+          source: sourceId,
+          paint: { 'line-color': '#f59e0b', 'line-width': 7, 'line-opacity': 1 },
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+        });
+      }
+      highlightSourceIdRef.current = sourceId;
+
+      const bounds = new mapboxgl.LngLatBounds();
+      coordinates.forEach(c => bounds.extend(c as [number, number]));
+      map.fitBounds(bounds, { padding: 80, maxZoom: 15 });
     };
     drawHighlight();
     return () => { cancelled = true; };
-  }, [matchingRouteSegment]);
+  }, [matchingRouteSegment, mapLoaded]);
 
   const getBestBus = () => {
     if (!userLocation || buses.length < 2) return null;
@@ -665,9 +706,13 @@ export default function StudentMap() {
                 setOriginStop(null);
                 setDestinationStop(null);
                 setSearchQuery('');
-                if (highlightPolylineRef.current) {
-                  highlightPolylineRef.current.remove();
-                  highlightPolylineRef.current = null;
+                // Remove highlight
+                const map = mapRef.current;
+                const prevId = highlightSourceIdRef.current;
+                if (map && prevId) {
+                  if (map.getLayer(prevId)) map.removeLayer(prevId);
+                  if (map.getSource(prevId)) map.removeSource(prevId);
+                  highlightSourceIdRef.current = null;
                 }
               }}>
                 <X className="w-4 h-4 text-muted-foreground" />
