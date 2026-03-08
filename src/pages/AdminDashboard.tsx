@@ -554,36 +554,48 @@ export default function AdminDashboard() {
           {/* BUSES TAB */}
           <TabsContent value="buses">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
-              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Manage Buses</h3>
-              <div className="flex flex-col sm:flex-row gap-2 mb-4">
-                <Input placeholder="Bus Number (e.g. BUS-01)" value={newBusNumber} onChange={e => setNewBusNumber(e.target.value)} className="rounded-xl" />
-                <div className="flex gap-2">
-                  <Input placeholder="Capacity" type="number" value={newBusCapacity} onChange={e => setNewBusCapacity(e.target.value)} className="rounded-xl w-full sm:w-24" />
-                  <Button onClick={addBus} className="gradient-primary text-primary-foreground rounded-xl shrink-0">
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
+              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Bus Overview</h3>
+              <p className="text-xs text-muted-foreground mb-4">প্রতিটি বাসের বর্তমান assignment ও route তথ্য দেখুন।</p>
               <div className="space-y-2">
-                {buses.map(bus => (
-                  <div key={bus.id} className="flex items-center justify-between p-3 bg-muted rounded-xl">
-                    <div className="flex items-center gap-3">
-                      <Bus className="w-5 h-5 text-primary" />
-                      <div>
-                        <p className="font-semibold text-sm text-foreground">{bus.bus_number}</p>
-                        <p className="text-xs text-muted-foreground">{bus.capacity} seats</p>
+                {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">কোনো বাস নেই</p>}
+                {buses.map(bus => {
+                  const busAssignment = assignments.find((a: any) => a.bus_id === bus.id);
+                  const assignedRoute = busAssignment?.routes?.name || null;
+                  const assignedDriver = busAssignment?.driver_name || null;
+                  const location = busLocations.find((l: any) => l.bus_id === bus.id);
+                  const isLive = !!location;
+
+                  return (
+                    <div key={bus.id} className="p-3 sm:p-4 bg-muted rounded-xl">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isLive ? 'bg-green-500/20' : 'bg-primary/10'}`}>
+                            <Bus className={`w-5 h-5 ${isLive ? 'text-green-500' : 'text-primary'}`} />
+                          </div>
+                          <div>
+                            <p className="font-bold text-sm text-foreground">{bus.bus_number}</p>
+                            <p className="text-xs text-muted-foreground">{bus.capacity} seats • {bus.is_active ? '✅ Active' : '⛔ Inactive'}</p>
+                          </div>
+                        </div>
+                        {isLive && (
+                          <span className="text-[10px] font-semibold bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full animate-pulse">
+                            🟢 LIVE
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 ml-[52px]">
+                        <div className="text-xs">
+                          <span className="text-muted-foreground">Route: </span>
+                          <span className="text-foreground font-medium">{assignedRoute || '—  নির্ধারিত নয়'}</span>
+                        </div>
+                        <div className="text-xs">
+                          <span className="text-muted-foreground">Driver: </span>
+                          <span className="text-foreground font-medium">{assignedDriver || '— নির্ধারিত নয়'}</span>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => toggleBus(bus.id, bus.is_active)}>
-                        {bus.is_active ? <Power className="w-4 h-4 text-success" /> : <PowerOff className="w-4 h-4 text-destructive" />}
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteBus(bus.id)}>
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </motion.div>
           </TabsContent>
