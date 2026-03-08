@@ -205,12 +205,16 @@ export default function DriverApp() {
         stopMarkersRef.current.push(label);
       });
 
-      // Fit bounds
+      // Fit bounds — but keep zoom tight around driver location if available
       if (stops.length > 0) {
-        const bounds = new mapboxgl.LngLatBounds();
-        stops.forEach((s: any) => bounds.extend([s.longitude, s.latitude]));
-        if (currentLocation) bounds.extend([currentLocation.lng, currentLocation.lat]);
-        map.fitBounds(bounds, { padding: 60, maxZoom: 15 });
+        if (currentLocation) {
+          // Driver location available — stay zoomed in on driver, don't zoom out to all stops
+          map.flyTo({ center: [currentLocation.lng, currentLocation.lat], zoom: 15, duration: 800 });
+        } else {
+          const bounds = new mapboxgl.LngLatBounds();
+          stops.forEach((s: any) => bounds.extend([s.longitude, s.latitude]));
+          map.fitBounds(bounds, { padding: 60, maxZoom: 15 });
+        }
       }
     };
 
