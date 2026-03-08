@@ -131,7 +131,7 @@ export default function AdminDashboard() {
   const fetchBusLocations = async () => {
     const { data } = await supabase
       .from('bus_locations')
-      .select('*, buses:bus_id(bus_number)')
+      .select('*, buses:bus_id(bus_number), routes:route_id(name)')
       .eq('is_tracking', true);
     if (data) setBusLocations(data);
   };
@@ -1012,7 +1012,10 @@ export default function AdminDashboard() {
                       <div className="flex-1">
                         <p className="font-semibold text-sm text-foreground">{loc.buses?.bus_number || 'Bus'}</p>
                         <p className="text-xs text-muted-foreground">
-                          {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)} • {loc.seat_status}
+                          {loc.routes?.name || 'কোনো রুট নেই'} • {loc.driver_name || 'Driver'} • {loc.seat_status}
+                        </p>
+                        <p className="text-xs text-muted-foreground/60">
+                          {loc.latitude.toFixed(4)}, {loc.longitude.toFixed(4)}
                         </p>
                       </div>
                       <div className="text-right">
