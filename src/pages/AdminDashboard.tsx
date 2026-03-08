@@ -509,12 +509,22 @@ export default function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="buses" className="w-full">
-          <TabsList className="w-full grid grid-cols-5 h-12 rounded-2xl bg-muted p-1 mb-4">
-            <TabsTrigger value="buses" className="rounded-xl text-xs">Buses</TabsTrigger>
-            <TabsTrigger value="routes" className="rounded-xl text-xs">Routes</TabsTrigger>
-            <TabsTrigger value="drivers" className="rounded-xl text-xs">Drivers</TabsTrigger>
-            <TabsTrigger value="announce" className="rounded-xl text-xs">Announce</TabsTrigger>
-            <TabsTrigger value="live" className="rounded-xl text-xs">Live</TabsTrigger>
+          <TabsList className="sticky top-0 z-30 w-full flex gap-2 bg-background/80 backdrop-blur-xl border border-border/50 rounded-2xl p-1.5 mb-4 shadow-lg">
+            <TabsTrigger value="buses" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
+              <Bus className="w-3.5 h-3.5 mr-1.5" />Buses
+            </TabsTrigger>
+            <TabsTrigger value="routes" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
+              <Route className="w-3.5 h-3.5 mr-1.5" />Routes
+            </TabsTrigger>
+            <TabsTrigger value="drivers" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
+              <Users className="w-3.5 h-3.5 mr-1.5" />Drivers
+            </TabsTrigger>
+            <TabsTrigger value="announce" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
+              <Bell className="w-3.5 h-3.5 mr-1.5" />Announce
+            </TabsTrigger>
+            <TabsTrigger value="live" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
+              <Activity className="w-3.5 h-3.5 mr-1.5" />Live
+            </TabsTrigger>
           </TabsList>
 
           {/* BUSES TAB */}
