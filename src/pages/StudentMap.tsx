@@ -91,6 +91,7 @@ export default function StudentMap() {
   const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<Set<string>>(new Set());
   const [showAnnouncements, setShowAnnouncements] = useState(false);
   const [showRouteSearch, setShowRouteSearch] = useState(false);
   const [originStop, setOriginStop] = useState<string | null>(null);
