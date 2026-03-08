@@ -140,19 +140,7 @@ export default function StudentMap() {
     };
   }, []);
 
-  // Get user location & watch for updates
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      setUserLocation({ lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] });
-      return;
-    }
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setUserLocation({ lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] }),
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
-    );
-    return () => { navigator.geolocation.clearWatch(watchId); };
-  }, []);
+  // User location now comes from global LocationProvider
 
   // User location marker (Google Maps-style blue dot)
   useEffect(() => {
