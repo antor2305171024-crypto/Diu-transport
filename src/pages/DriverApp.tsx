@@ -383,6 +383,7 @@ export default function DriverApp() {
     userMarkerRef.current = null;
     stopMarkersRef.current = [];
     routeSourceIdRef.current = null;
+    autoTrackStarted.current = false;
     setStep('select');
     setIsTracking(false);
     setCurrentLocation(null);
