@@ -487,7 +487,7 @@ export default function DriverApp() {
             transition={{ delay: 0.1 }}
             className="glass-card p-5"
           >
-            <h3 className="font-bold text-foreground mb-3">Seat Availability</h3>
+            <h3 className="font-bold text-foreground mb-3">সিট প্রাপ্যতা</h3>
             <div className="grid grid-cols-2 gap-3">
               {SEAT_STATUSES.map((status) => (
                 <button
