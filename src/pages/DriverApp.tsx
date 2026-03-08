@@ -525,7 +525,7 @@ export default function DriverApp() {
                 disabled={!busNumberInput.trim() || !selectedRouteId}
                 className="w-full h-14 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold text-lg hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-2"
               >
-                ট্র্যাকিং শুরু করুন
+                যাত্রা শুরু করুন
                 <ChevronRight className="w-5 h-5 ml-2" />
               </Button>
             </div>
