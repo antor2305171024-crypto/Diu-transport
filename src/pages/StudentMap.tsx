@@ -117,8 +117,10 @@ export default function StudentMap() {
   const routeSourceIdsRef = useRef<string[]>([]);
   const highlightSourceIdRef = useRef<string | null>(null);
   const searchMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const routeInfoMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const hasFitBoundsRef = useRef(false);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  const [navigationActive, setNavigationActive] = useState(false);
 
   // Initialize map
   useEffect(() => {
