@@ -103,6 +103,11 @@ export default function StudentMap() {
   const [isSearching, setIsSearching] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Welcome flow states
+  const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
+  const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
+  const welcomeTriggeredRef = useRef(false);
+
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const busMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
