@@ -155,6 +155,7 @@ export default function StudentMap() {
     }
 
     const el = document.createElement('div');
+    el.style.zIndex = '999';
     el.innerHTML = `
       <div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
         <div style="position:absolute;inset:0;border-radius:50%;background:rgba(66,133,244,0.15);animation:user-loc-pulse 2s ease-out infinite;"></div>
