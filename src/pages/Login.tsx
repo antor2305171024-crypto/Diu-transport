@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import { Bus, MapPin, ArrowRight } from 'lucide-react';
+import { Bus, MapPin, ArrowRight, Navigation, Zap, Shield, Wifi } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function Login() {
@@ -39,134 +39,212 @@ export default function Login() {
     setLoading(false);
   };
 
+  const features = [
+    { icon: Navigation, label: 'Live GPS Tracking', color: 'from-emerald-400 to-teal-500' },
+    { icon: Zap, label: 'Instant ETA', color: 'from-amber-400 to-orange-500' },
+    { icon: Shield, label: 'Safe & Secure', color: 'from-violet-400 to-purple-600' },
+    { icon: Wifi, label: 'Real-time Updates', color: 'from-sky-400 to-blue-600' },
+  ];
+
   return (
-    <div className="min-h-screen flex">
-      {/* Left - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 gradient-primary relative overflow-hidden items-center justify-center p-12">
-        <div className="absolute inset-0 opacity-10">
-          {Array.from({ length: 20 }).map((_, i) => (
-            <div
-              key={i}
-              className="absolute rounded-full bg-primary-foreground/20"
-              style={{
-                width: Math.random() * 300 + 50,
-                height: Math.random() * 300 + 50,
-                top: `${Math.random() * 100}%`,
-                left: `${Math.random() * 100}%`,
-              }}
-            />
-          ))}
-        </div>
+    <div className="min-h-screen flex relative overflow-hidden">
+      {/* Animated background blobs - visible on all screens */}
+      <div className="fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-[hsl(222,47%,6%)] via-[hsl(230,35%,12%)] to-[hsl(250,30%,10%)]" />
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          animate={{ x: [0, 80, -40, 0], y: [0, -60, 40, 0], scale: [1, 1.2, 0.9, 1] }}
+          transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[hsl(217,91%,60%/0.3)] to-[hsl(262,83%,58%/0.15)] blur-3xl"
+        />
+        <motion.div
+          animate={{ x: [0, -60, 50, 0], y: [0, 70, -30, 0], scale: [1, 0.85, 1.15, 1] }}
+          transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute bottom-[-15%] right-[-10%] w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-[hsl(262,83%,58%/0.25)] to-[hsl(330,80%,55%/0.15)] blur-3xl"
+        />
+        <motion.div
+          animate={{ x: [0, 40, -60, 0], y: [0, -80, 20, 0] }}
+          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute top-[40%] left-[30%] w-[400px] h-[400px] rounded-full bg-gradient-to-br from-[hsl(142,71%,45%/0.12)] to-[hsl(190,90%,50%/0.08)] blur-3xl"
+        />
+        {/* Grid overlay */}
+        <div className="absolute inset-0 opacity-[0.03]" style={{
+          backgroundImage: 'linear-gradient(hsl(0 0% 100%) 1px, transparent 1px), linear-gradient(90deg, hsl(0 0% 100%) 1px, transparent 1px)',
+          backgroundSize: '60px 60px',
+        }} />
+      </div>
+
+      {/* Left - Branding (desktop) */}
+      <div className="hidden lg:flex lg:w-1/2 relative items-center justify-center p-12">
+        <motion.div
+          initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="relative z-10 text-center"
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+          className="relative z-10 text-center max-w-lg"
         >
-          <div className="w-20 h-20 rounded-2xl bg-primary-foreground/20 backdrop-blur-sm flex items-center justify-center mx-auto mb-8">
-            <Bus className="w-10 h-10 text-primary-foreground" />
-          </div>
-          <h1 className="text-4xl font-bold text-primary-foreground mb-4">
-            UniTrack
+          {/* Logo */}
+          <motion.div
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}
+            className="relative mx-auto mb-10 w-24 h-24"
+          >
+            <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-xl animate-pulse" />
+            <div className="relative w-24 h-24 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-2xl">
+              <Bus className="w-12 h-12 text-white" />
+            </div>
+          </motion.div>
+
+          <h1 className="text-5xl font-extrabold text-white mb-4 tracking-tight">
+            Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
           </h1>
-          <p className="text-primary-foreground/80 text-lg max-w-md">
+          <p className="text-white/50 text-lg leading-relaxed mb-12">
             Smart university bus tracking with real-time seat availability and AI-powered arrival predictions
           </p>
-          <div className="mt-12 flex items-center justify-center gap-8 text-primary-foreground/60">
-            <div className="flex items-center gap-2">
-              <MapPin className="w-5 h-5" />
-              <span>Live Tracking</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <Bus className="w-5 h-5" />
-              <span>Smart ETA</span>
-            </div>
+
+          {/* Feature pills */}
+          <div className="grid grid-cols-2 gap-3">
+            {features.map((f, i) => (
+              <motion.div
+                key={f.label}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 + i * 0.1, duration: 0.5 }}
+                className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/[0.06] border border-white/[0.08] backdrop-blur-sm"
+              >
+                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${f.color} flex items-center justify-center flex-shrink-0`}>
+                  <f.icon className="w-4 h-4 text-white" />
+                </div>
+                <span className="text-white/70 text-sm font-medium">{f.label}</span>
+              </motion.div>
+            ))}
           </div>
+
+          {/* Floating bus animation */}
+          <motion.div
+            animate={{ y: [0, -12, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute -bottom-16 -right-8 w-20 h-20 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
+          >
+            <MapPin className="w-8 h-8 text-[hsl(var(--primary))]" />
+          </motion.div>
         </motion.div>
       </div>
 
       {/* Right - Form */}
-      <div className="flex-1 flex items-center justify-center p-8 bg-background">
+      <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
         <motion.div
-          initial={{ opacity: 0, x: 20 }}
+          initial={{ opacity: 0, x: 30 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
           className="w-full max-w-md"
         >
-          <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-xl gradient-primary flex items-center justify-center">
-              <Bus className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <h1 className="text-2xl font-bold text-foreground">UniTrack</h1>
+          {/* Mobile logo */}
+          <div className="lg:hidden flex flex-col items-center mb-10">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+              className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-xl mb-4"
+            >
+              <Bus className="w-8 h-8 text-white" />
+            </motion.div>
+            <h1 className="text-2xl font-bold text-white">
+              Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
+            </h1>
           </div>
 
-          <h2 className="text-3xl font-bold text-foreground mb-2">
-            {isSignUp ? 'Create Account' : 'Welcome Back'}
-          </h2>
-          <p className="text-muted-foreground mb-8">
-            {isSignUp
-              ? 'Sign up to track your campus buses'
-              : 'Sign in to your account'}
-          </p>
+          {/* Form card */}
+          <div className="rounded-3xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-8 shadow-2xl">
+            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
+              {isSignUp ? 'Create Account' : 'Welcome Back'}
+            </h2>
+            <p className="text-white/40 mb-7 text-sm">
+              {isSignUp
+                ? 'Sign up to track your campus buses'
+                : 'Sign in to your account'}
+            </p>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {isSignUp && (
-              <div className="space-y-2">
-                <Label htmlFor="name">Full Name</Label>
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {isSignUp && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="name" className="text-white/60 text-xs font-medium uppercase tracking-wider">Full Name</Label>
+                  <Input
+                    id="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="John Doe"
+                    className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                    required
+                  />
+                </div>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-white/60 text-xs font-medium uppercase tracking-wider">Email</Label>
                 <Input
-                  id="name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="John Doe"
-                  className="h-12 rounded-xl"
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@university.edu"
+                  className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
                   required
                 />
               </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@university.edu"
-                className="h-12 rounded-xl"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="h-12 rounded-xl"
-                required
-              />
-            </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="password" className="text-white/60 text-xs font-medium uppercase tracking-wider">Password</Label>
+                <Input
+                  id="password"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                  required
+                />
+              </div>
 
-            <Button
-              type="submit"
-              disabled={loading}
-              className="w-full h-12 rounded-xl gradient-primary text-primary-foreground font-semibold text-base hover:opacity-90 transition-opacity"
-            >
-              {loading ? 'Please wait...' : isSignUp ? 'Create Account' : 'Sign In'}
-              <ArrowRight className="ml-2 w-5 h-5" />
-            </Button>
-          </form>
+              <Button
+                type="submit"
+                disabled={loading}
+                className="w-full h-12 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-semibold text-base hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-2"
+              >
+                {loading ? (
+                  <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }} className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full" />
+                ) : (
+                  <>
+                    {isSignUp ? 'Create Account' : 'Sign In'}
+                    <ArrowRight className="ml-2 w-5 h-5" />
+                  </>
+                )}
+              </Button>
+            </form>
 
-          <p className="mt-6 text-center text-muted-foreground">
-            {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-            <button
-              onClick={() => setIsSignUp(!isSignUp)}
-              className="text-primary font-semibold hover:underline"
-            >
-              {isSignUp ? 'Sign In' : 'Sign Up'}
-            </button>
-          </p>
+            <p className="mt-6 text-center text-white/40 text-sm">
+              {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+              <button
+                onClick={() => setIsSignUp(!isSignUp)}
+                className="text-[hsl(var(--primary))] font-semibold hover:text-[hsl(var(--accent))] transition-colors"
+              >
+                {isSignUp ? 'Sign In' : 'Sign Up'}
+              </button>
+            </p>
+          </div>
+
+          {/* Mobile features */}
+          <div className="lg:hidden flex flex-wrap justify-center gap-2 mt-6">
+            {features.map((f, i) => (
+              <motion.div
+                key={f.label}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 0.3 + i * 0.08 }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08]"
+              >
+                <f.icon className="w-3 h-3 text-[hsl(var(--primary))]" />
+                <span className="text-white/50 text-xs">{f.label}</span>
+              </motion.div>
+            ))}
+          </div>
         </motion.div>
       </div>
     </div>
