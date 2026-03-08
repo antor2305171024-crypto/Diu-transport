@@ -1042,7 +1042,7 @@ export default function StudentMap() {
             <button
               onClick={() => setSelectedRoute(null)}
               className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                !selectedRoute ? 'bg-primary text-primary-foreground' : 'glass-card text-foreground'
+                !selectedRoute ? 'bg-primary text-primary-foreground' : 'bg-background/50 backdrop-blur-xl border border-border/30 text-foreground'
               }`}
             >
               All Routes
