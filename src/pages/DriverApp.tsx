@@ -484,8 +484,8 @@ export default function DriverApp() {
                 <p className="text-white/40 text-sm">বাস নম্বর ও রুট দিয়ে যাত্রা শুরু করুন</p>
               </div>
 
-              {/* Bus number input */}
-              <div className="space-y-1.5">
+              {/* Bus number input with suggestions */}
+              <div className="space-y-1.5 relative">
                 <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
                   <Bus className="w-3.5 h-3.5" /> বাস নম্বর দিন
                 </label>
@@ -494,7 +494,27 @@ export default function DriverApp() {
                   value={busNumberInput}
                   onChange={e => setBusNumberInput(e.target.value)}
                   className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                  autoComplete="off"
                 />
+                {/* Suggestions dropdown */}
+                {busNumberInput.trim().length > 0 && buses.filter(b => b.bus_number.toLowerCase().includes(busNumberInput.trim().toLowerCase())).length > 0 && (
+                  <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto">
+                    {buses
+                      .filter(b => b.bus_number.toLowerCase().includes(busNumberInput.trim().toLowerCase()))
+                      .map(bus => (
+                        <button
+                          key={bus.id}
+                          type="button"
+                          onClick={() => setBusNumberInput(bus.bus_number)}
+                          className="w-full text-left px-4 py-2.5 text-sm text-white/80 hover:bg-white/[0.08] transition-colors flex items-center gap-2"
+                        >
+                          <span className="text-base">🚌</span>
+                          <span className="font-medium">{bus.bus_number}</span>
+                          <span className="text-white/30 text-xs ml-auto">{bus.capacity} সিট</span>
+                        </button>
+                      ))}
+                  </div>
+                )}
               </div>
 
               {/* Route selection */}
