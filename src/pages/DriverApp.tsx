@@ -38,7 +38,7 @@ export default function DriverApp() {
   const [routes, setRoutes] = useState<RouteOption[]>([]);
   const [selectedBusId, setSelectedBusId] = useState<string>('');
   const [selectedRouteId, setSelectedRouteId] = useState<string>('');
-
+  const [busNumberInput, setBusNumberInput] = useState<string>('');
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
