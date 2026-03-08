@@ -307,14 +307,27 @@ export default function DriverApp() {
   };
 
   const handleStartDriving = async () => {
-    if (!busNumberInput.trim()) { toast.error('বাস নম্বর দিন'); return; }
+    const trimmed = busNumberInput.trim();
+    if (!trimmed) { toast.error('বাস নম্বর দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
 
-    // Find matching bus
-    const matchedBus = buses.find(b => b.bus_number.toLowerCase() === busNumberInput.trim().toLowerCase());
+    // Find or create bus
+    let matchedBus = buses.find(b => b.bus_number.toLowerCase() === trimmed.toLowerCase());
+
     if (!matchedBus) {
-      toast.error('এই নম্বরের কোনো বাস পাওয়া যায়নি। সঠিক বাস নম্বর দিন।');
-      return;
+      // Auto-create the bus in the database
+      const { data: newBus, error } = await supabase
+        .from('buses')
+        .insert({ bus_number: trimmed, capacity: 50 })
+        .select('id, bus_number, capacity')
+        .single();
+
+      if (error) {
+        toast.error('বাস তৈরি করতে সমস্যা হয়েছে: ' + error.message);
+        return;
+      }
+      matchedBus = newBus;
+      setBuses(prev => [...prev, newBus]);
     }
 
     // Check if bus is already being tracked by someone else
