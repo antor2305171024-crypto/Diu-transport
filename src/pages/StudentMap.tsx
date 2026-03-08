@@ -49,17 +49,18 @@ function getSpeedColor(speed: number | null): { color: string; label: string } {
   return { color: '#ef4444', label: s === 0 ? 'Stopped' : 'Slow' };
 }
 
-function createBusMarkerEl(seatStatus: string, speed: number | null = null, _busNumber?: string): HTMLDivElement {
+function createBusMarkerEl(seatStatus: string, speed: number | null = null, busNumber?: string): HTMLDivElement {
   const seatColorName = getSeatColor(seatStatus);
   const seatColors: Record<string, string> = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
   const seatC = seatColors[seatColorName];
   const { color: speedC, label: speedLabel } = getSpeedColor(speed);
+  const displayId = busNumber || 'Bus';
 
   const el = document.createElement('div');
   el.style.cursor = 'pointer';
   el.innerHTML = `
-    <div style="position:relative;width:48px;height:64px;">
-      <div style="position:absolute;top:10px;left:2px;width:44px;height:44px;">
+    <div style="position:relative;width:56px;height:76px;">
+      <div style="position:absolute;top:18px;left:6px;width:44px;height:44px;">
         <div style="position:absolute;inset:-4px;border-radius:50%;background:${seatC}20;animation:bus-pulse 2s ease-in-out infinite;"></div>
         <div style="width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 16px ${seatC}50, 0 2px 6px rgba(0,0,0,0.15);display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${seatC}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -68,7 +69,10 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, _bus
           </svg>
         </div>
       </div>
-      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);line-height:14px;letter-spacing:0.3px;">
+      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);line-height:14px;letter-spacing:0.3px;">
+        ${displayId}
+      </div>
+      <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:1px 6px;border-radius:8px;font-size:8px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.2);line-height:12px;">
         ${speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel}
       </div>
     </div>
