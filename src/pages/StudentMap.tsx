@@ -1064,24 +1064,6 @@ export default function StudentMap() {
         )}
       </div>
 
-      {/* Google Maps style floating search bar */}
-      {!showRouteSearch && !navigationActive && (
-        <button
-          onClick={() => { setShowRouteSearch(true); setShowAnnouncements(false); }}
-          className="absolute z-[999] left-4 right-4 flex items-center gap-3 active:scale-[0.99] transition-all duration-200"
-          style={{ top: routesWithStops.length > 0 ? '108px' : '72px' }}
-        >
-          <div className="w-full bg-white dark:bg-card rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.15)] px-4 py-3 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <Search className="w-4 h-4 text-primary" />
-            </div>
-            <span className="text-sm text-muted-foreground font-medium flex-1 text-left">Search here...</span>
-            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-              <Route className="w-4 h-4 text-muted-foreground" />
-            </div>
-          </div>
-        </button>
-      )}
 
       <AnimatePresence>
         {showAnnouncements && (
