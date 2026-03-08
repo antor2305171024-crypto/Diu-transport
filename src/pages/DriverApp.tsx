@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight } from 'lucide-react';
+import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
 import { toast } from 'sonner';
 import {
@@ -675,6 +675,21 @@ export default function DriverApp() {
                     </div>
                   );
                 })()}
+              </div>
+
+              {/* Password input */}
+              <div className="space-y-1.5 relative">
+                <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
+                  <KeyRound className="w-3.5 h-3.5" /> বাস পাসওয়ার্ড
+                </label>
+                <Input
+                  type="password"
+                  placeholder="৪ ডিজিটের পাসওয়ার্ড"
+                  value={busPasswordInput}
+                  onChange={e => setBusPasswordInput(e.target.value)}
+                  className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                  maxLength={4}
+                />
               </div>
 
               {/* Route selection */}
