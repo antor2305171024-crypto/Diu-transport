@@ -509,21 +509,21 @@ export default function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="buses" className="w-full">
-          <TabsList className="sticky top-0 z-30 w-full flex gap-2 bg-background/80 backdrop-blur-xl border border-border/50 rounded-2xl p-1.5 mb-4 shadow-lg">
-            <TabsTrigger value="buses" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
-              <Bus className="w-3.5 h-3.5 mr-1.5" />Buses
+          <TabsList className="sticky top-0 z-30 w-full flex gap-2 bg-transparent p-1.5 mb-4 h-auto">
+            <TabsTrigger value="buses" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(217_91%_60%/0.15)] text-primary shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+              <Bus className="w-4 h-4 mr-1.5" />Buses
             </TabsTrigger>
-            <TabsTrigger value="routes" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
-              <Route className="w-3.5 h-3.5 mr-1.5" />Routes
+            <TabsTrigger value="routes" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(142_71%_45%/0.15)] text-success shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-success data-[state=active]:text-success-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+              <Route className="w-4 h-4 mr-1.5" />Routes
             </TabsTrigger>
-            <TabsTrigger value="drivers" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
-              <Users className="w-3.5 h-3.5 mr-1.5" />Drivers
+            <TabsTrigger value="drivers" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(262_83%_58%/0.15)] text-accent shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+              <Users className="w-4 h-4 mr-1.5" />Drivers
             </TabsTrigger>
-            <TabsTrigger value="announce" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
-              <Bell className="w-3.5 h-3.5 mr-1.5" />Announce
+            <TabsTrigger value="announce" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(38_92%_50%/0.15)] text-warning shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-warning data-[state=active]:text-warning-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+              <Bell className="w-4 h-4 mr-1.5" />Announce
             </TabsTrigger>
-            <TabsTrigger value="live" className="flex-1 rounded-xl text-xs font-semibold py-2.5 transition-all duration-300 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md data-[state=active]:scale-[1.02] hover:bg-muted">
-              <Activity className="w-3.5 h-3.5 mr-1.5" />Live
+            <TabsTrigger value="live" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(0_84%_60%/0.15)] text-destructive shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+              <Activity className="w-4 h-4 mr-1.5" />Live
             </TabsTrigger>
           </TabsList>
 
