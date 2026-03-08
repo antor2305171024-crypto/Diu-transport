@@ -48,9 +48,13 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const isDrawingFreehandRef = useRef(false);
   const [drawWaypoints, setDrawWaypoints] = useState<[number, number][]>([]); // [lat, lng]
   const drawMarkersRef = useRef<mapboxgl.Marker[]>([]);
-  const [generatingPath, setGeneratingPath] = useState(false);
-  const [drawnGeometry, setDrawnGeometry] = useState<any>(null);
-  const [savingDraw, setSavingDraw] = useState(false);
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchPreviewMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
   const filteredStops = filterRouteId === 'all'
     ? stops
