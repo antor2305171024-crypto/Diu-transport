@@ -987,7 +987,7 @@ export default function StudentMap() {
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-4">
-        <div className="bg-background/60 backdrop-blur-2xl border border-border/30 rounded-2xl shadow-lg p-3 flex items-center justify-between">
+        <div className="bg-background/40 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-2xl shadow-lg p-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
               <Bus className="w-5 h-5 text-primary-foreground" />
