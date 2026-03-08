@@ -48,6 +48,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const isDrawingFreehandRef = useRef(false);
   const [drawWaypoints, setDrawWaypoints] = useState<[number, number][]>([]); // [lat, lng]
   const drawMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const [generatingPath, setGeneratingPath] = useState(false);
+  const [drawnGeometry, setDrawnGeometry] = useState<any>(null);
+  const [savingDraw, setSavingDraw] = useState(false);
+
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
