@@ -1544,10 +1544,23 @@ export default function StudentMap() {
                       <p className="text-[10px] text-muted-foreground truncate">🛣️ {bus.routeName}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-bold text-primary text-sm">{bus.distance.toFixed(1)} km</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <motion.p
+                        key={`dist-${bus.id}-${bus.distance.toFixed(2)}`}
+                        initial={{ scale: 1.15, color: 'hsl(var(--accent))' }}
+                        animate={{ scale: 1, color: 'hsl(var(--primary))' }}
+                        transition={{ duration: 0.4 }}
+                        className="font-bold text-sm"
+                      >
+                        {bus.distance.toFixed(1)} km
+                      </motion.p>
+                      <motion.p
+                        key={`eta-${bus.id}-${bus.speed}`}
+                        initial={{ opacity: 0.5 }}
+                        animate={{ opacity: 1 }}
+                        className="text-[10px] text-muted-foreground"
+                      >
                         ~{userLocation ? calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed) : '?'} min
-                      </p>
+                      </motion.p>
                     </div>
                   </motion.button>
                 ))}
