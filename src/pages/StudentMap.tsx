@@ -1514,6 +1514,10 @@ export default function StudentMap() {
                 <div className="flex items-center gap-2">
                   <span className="text-lg">🚌</span>
                   <p className="font-bold text-foreground text-sm">কাছের Active বাসগুলো</p>
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-[9px] font-bold uppercase tracking-wider">
+                    <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
+                    Live
+                  </span>
                 </div>
                 <button onClick={() => setWelcomeStep('done')} className="text-muted-foreground hover:text-foreground">
                   <X className="w-4 h-4" />
