@@ -1020,32 +1020,35 @@ export default function StudentMap() {
         )}
       </div>
 
-      {/* Announcements panel */}
+      {/* Announcements panel + click-outside dismiss */}
       <AnimatePresence>
         {showAnnouncements && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            className="absolute top-20 left-4 right-4 z-[1000] glass-card p-4 max-h-60 overflow-auto"
-          >
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-foreground">Announcements</h3>
-              <button onClick={() => setShowAnnouncements(false)}>
-                <X className="w-4 h-4 text-muted-foreground" />
-              </button>
-            </div>
-            {announcements.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No announcements</p>
-            ) : (
-              announcements.map(a => (
-                <div key={a.id} className="mb-3 last:mb-0">
-                  <p className="font-medium text-sm text-foreground">{a.title}</p>
-                  <p className="text-xs text-muted-foreground">{a.message}</p>
-                </div>
-              ))
-            )}
-          </motion.div>
+          <>
+            <div className="fixed inset-0 z-[999]" onClick={() => setShowAnnouncements(false)} />
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              className="absolute top-20 left-4 right-4 z-[1000] glass-card p-4 max-h-60 overflow-auto"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-semibold text-foreground">Announcements</h3>
+                <button onClick={() => setShowAnnouncements(false)}>
+                  <X className="w-4 h-4 text-muted-foreground" />
+                </button>
+              </div>
+              {announcements.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No announcements</p>
+              ) : (
+                announcements.map(a => (
+                  <div key={a.id} className="mb-3 last:mb-0">
+                    <p className="font-medium text-sm text-foreground">{a.title}</p>
+                    <p className="text-xs text-muted-foreground">{a.message}</p>
+                  </div>
+                ))
+              )}
+            </motion.div>
+          </>
         )}
       </AnimatePresence>
 
