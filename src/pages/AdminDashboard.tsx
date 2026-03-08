@@ -216,6 +216,25 @@ export default function AdminDashboard() {
     else { toast.success('Driver assigned'); fetchAssignments(); }
   };
 
+  const deleteAssignment = async (id: string) => {
+    const { error } = await supabase.from('driver_assignments').delete().eq('id', id);
+    if (error) toast.error(error.message);
+    else { toast.success('Assignment deleted'); fetchAssignments(); }
+  };
+
+  const deleteAnnouncement = async (id: string) => {
+    const { error } = await supabase.from('announcements').delete().eq('id', id);
+    if (error) toast.error(error.message);
+    else { toast.success('Announcement deleted'); fetchAnnouncements(); }
+  };
+
+  const deleteDriver = async (userId: string) => {
+    // Delete user role, profile will cascade or remain
+    const { error } = await supabase.from('user_roles').delete().eq('user_id', userId).eq('role', 'driver');
+    if (error) toast.error(error.message);
+    else { toast.success('Driver removed'); fetchDrivers(); }
+  };
+
   const sendAnnouncement = async () => {
     if (!announcementTitle || !announcementMsg) return;
     const { error } = await supabase.from('announcements').insert({
@@ -816,6 +835,23 @@ export default function AdminDashboard() {
                     <UserPlus className="w-4 h-4 mr-2" /> Create Driver
                   </Button>
                 </div>
+                {drivers.length > 0 && (
+                  <div className="space-y-2 mt-4 pt-4 border-t border-border">
+                    <p className="text-xs text-muted-foreground font-medium">Existing Drivers</p>
+                    {drivers.map((d: any) => (
+                      <div key={d.user_id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
+                        <Users className="w-4 h-4 text-primary" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-foreground">{d.profiles?.full_name || d.profiles?.email || d.user_id}</p>
+                          <p className="text-xs text-muted-foreground">{d.profiles?.email}</p>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="glass-card p-5">
@@ -851,10 +887,13 @@ export default function AdminDashboard() {
                   {assignments.map((a: any) => (
                     <div key={a.id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
                       <Users className="w-5 h-5 text-primary" />
-                      <div>
+                      <div className="flex-1">
                         <p className="text-sm font-medium text-foreground">{a.driver_name || 'Driver'}</p>
                         <p className="text-xs text-muted-foreground">{a.buses?.bus_number} • {a.routes?.name || 'No route'}</p>
                       </div>
+                      <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteAssignment(a.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   ))}
                 </div>
@@ -880,10 +919,15 @@ export default function AdminDashboard() {
               </div>
               <div className="space-y-2 mt-4">
                 {announcements.map((a: any) => (
-                  <div key={a.id} className="p-3 bg-muted rounded-xl">
-                    <p className="font-semibold text-sm text-foreground">{a.title}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{a.message}</p>
-                    <p className="text-xs text-muted-foreground/60 mt-1">{new Date(a.created_at).toLocaleString()}</p>
+                  <div key={a.id} className="flex items-start gap-3 p-3 bg-muted rounded-xl">
+                    <div className="flex-1">
+                      <p className="font-semibold text-sm text-foreground">{a.title}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{a.message}</p>
+                      <p className="text-xs text-muted-foreground/60 mt-1">{new Date(a.created_at).toLocaleString()}</p>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive shrink-0" onClick={() => deleteAnnouncement(a.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 ))}
               </div>
