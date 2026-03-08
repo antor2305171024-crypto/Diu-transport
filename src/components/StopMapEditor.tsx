@@ -5,12 +5,19 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, Plus, MapPin, Trash2, MousePointerClick, Pencil, Undo2, Loader2 } from 'lucide-react';
+import { Save, RotateCcw, Plus, MapPin, Trash2, MousePointerClick, Pencil, Undo2, Loader2, Search, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import type { Route as RouteType, RouteStop } from '@/lib/types';
 import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute, clearRouteCache } from '@/lib/routeService';
+
+interface SearchResult {
+  id: string;
+  place_name: string;
+  text: string;
+  center: [number, number]; // [lng, lat]
+}
 
 interface Props {
   routes: RouteType[];
@@ -44,6 +51,14 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [generatingPath, setGeneratingPath] = useState(false);
   const [drawnGeometry, setDrawnGeometry] = useState<any>(null);
   const [savingDraw, setSavingDraw] = useState(false);
+
+  // Search state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchPreviewMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
   const filteredStops = filterRouteId === 'all'
     ? stops
@@ -498,6 +513,87 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     setPendingChanges(new Map());
   };
 
+  // === Place Search Logic ===
+  const handleSearch = useCallback(async (query: string) => {
+    setSearchQuery(query);
+    if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
+    if (query.trim().length < 2) {
+      setSearchResults([]);
+      setShowSearchResults(false);
+      return;
+    }
+    searchTimeoutRef.current = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const res = await fetch(
+          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&language=bn,en&country=bd&limit=5&types=poi,address,neighborhood,locality,place`
+        );
+        const data = await res.json();
+        const results: SearchResult[] = (data.features || []).map((f: any) => ({
+          id: f.id,
+          place_name: f.place_name,
+          text: f.text,
+          center: f.center as [number, number],
+        }));
+        setSearchResults(results);
+        setShowSearchResults(results.length > 0);
+      } catch {
+        setSearchResults([]);
+      }
+      setIsSearching(false);
+    }, 350);
+  }, []);
+
+  const handleSearchResultClick = (result: SearchResult) => {
+    const map = mapRef.current;
+    if (!map) return;
+    // Fly to location
+    map.flyTo({ center: result.center, zoom: 15 });
+    // Show preview marker
+    searchPreviewMarkerRef.current?.remove();
+    const el = document.createElement('div');
+    el.innerHTML = `<div style="width:32px;height:32px;border-radius:50%;background:#ef4444;border:3px solid white;box-shadow:0 2px 10px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;animation:pulse 1.5s infinite;"><span style="color:white;font-size:14px;">📍</span></div>`;
+    searchPreviewMarkerRef.current = new mapboxgl.Marker({ element: el, anchor: 'center' })
+      .setLngLat(result.center)
+      .addTo(map);
+    setShowSearchResults(false);
+  };
+
+  const handleAddSearchedStop = async (result: SearchResult) => {
+    if (filterRouteId === 'all') {
+      toast.error('প্রথমে একটি route সিলেক্ট করুন');
+      return;
+    }
+    const routeStops = stops.filter(s => s.route_id === filterRouteId);
+    const newOrder = routeStops.length > 0 ? Math.max(...routeStops.map(s => s.stop_order)) + 1 : 1;
+    const [lng, lat] = result.center;
+
+    const { error } = await supabase.from('route_stops').insert({
+      route_id: filterRouteId,
+      name: result.text || result.place_name.split(',')[0],
+      latitude: lat,
+      longitude: lng,
+      stop_order: newOrder,
+    });
+
+    if (error) {
+      toast.error('Stop যোগ করতে সমস্যা: ' + error.message);
+    } else {
+      toast.success(`"${result.text}" stop #${newOrder} হিসেবে যোগ হয়েছে!`);
+      searchPreviewMarkerRef.current?.remove();
+      setSearchQuery('');
+      setSearchResults([]);
+      onStopsUpdated();
+    }
+  };
+
+  const clearSearch = () => {
+    setSearchQuery('');
+    setSearchResults([]);
+    setShowSearchResults(false);
+    searchPreviewMarkerRef.current?.remove();
+  };
+
   // === Drawing Mode Logic ===
   useEffect(() => { isFreehandRef.current = isFreehand; }, [isFreehand]);
 
@@ -702,7 +798,60 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         </SelectContent>
       </Select>
 
-      {/* Drawing mode controls */}
+      {/* Place search */}
+      <div className="relative mb-3">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={e => handleSearch(e.target.value)}
+              placeholder="🔍 জায়গা খুঁজুন ও stop যোগ করুন..."
+              className="pl-9 pr-8 rounded-xl h-9 text-sm"
+              onFocus={() => searchResults.length > 0 && setShowSearchResults(true)}
+            />
+            {searchQuery && (
+              <button onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {isSearching && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+        </div>
+
+        {showSearchResults && searchResults.length > 0 && (
+          <div className="absolute z-50 top-full mt-1 left-0 right-0 bg-background border border-border rounded-xl shadow-lg overflow-hidden">
+            {searchResults.map(result => (
+              <div
+                key={result.id}
+                className="flex items-center justify-between px-3 py-2 hover:bg-muted/60 cursor-pointer border-b border-border/50 last:border-0"
+              >
+                <div
+                  className="flex items-center gap-2 flex-1 min-w-0"
+                  onClick={() => handleSearchResultClick(result)}
+                >
+                  <MapPin className="w-4 h-4 text-primary flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{result.text}</p>
+                    <p className="text-xs text-muted-foreground truncate">{result.place_name}</p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-lg h-7 text-xs ml-2 flex-shrink-0"
+                  onClick={(e) => { e.stopPropagation(); handleAddSearchedStop(result); }}
+                  disabled={filterRouteId === 'all'}
+                  title={filterRouteId === 'all' ? 'Route সিলেক্ট করুন' : 'Stop হিসেবে যোগ করুন'}
+                >
+                  <Plus className="w-3 h-3 mr-1" /> Add
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {filterRouteId !== 'all' && (
         <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg bg-muted/50">
           <Button
