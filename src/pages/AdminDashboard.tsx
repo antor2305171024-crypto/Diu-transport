@@ -919,10 +919,15 @@ export default function AdminDashboard() {
               </div>
               <div className="space-y-2 mt-4">
                 {announcements.map((a: any) => (
-                  <div key={a.id} className="p-3 bg-muted rounded-xl">
-                    <p className="font-semibold text-sm text-foreground">{a.title}</p>
-                    <p className="text-xs text-muted-foreground mt-1">{a.message}</p>
-                    <p className="text-xs text-muted-foreground/60 mt-1">{new Date(a.created_at).toLocaleString()}</p>
+                  <div key={a.id} className="flex items-start gap-3 p-3 bg-muted rounded-xl">
+                    <div className="flex-1">
+                      <p className="font-semibold text-sm text-foreground">{a.title}</p>
+                      <p className="text-xs text-muted-foreground mt-1">{a.message}</p>
+                      <p className="text-xs text-muted-foreground/60 mt-1">{new Date(a.created_at).toLocaleString()}</p>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive shrink-0" onClick={() => deleteAnnouncement(a.id)}>
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
                 ))}
               </div>
