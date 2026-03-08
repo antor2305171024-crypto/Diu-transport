@@ -480,8 +480,8 @@ export default function DriverApp() {
             {/* Form card */}
             <div className="rounded-3xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-8 shadow-2xl space-y-5">
               <div>
-                <h2 className="text-2xl font-bold text-white mb-1">ট্র্যাকিং শুরু করুন</h2>
-                <p className="text-white/40 text-sm">বাস এবং রুট সিলেক্ট করে যাত্রা শুরু করুন</p>
+                <h2 className="text-2xl font-bold text-white mb-1">যাত্রা শুরু করুন</h2>
+                <p className="text-white/40 text-sm">বাস নম্বর ও রুট দিয়ে যাত্রা শুরু করুন</p>
               </div>
 
               {/* Bus number input */}
