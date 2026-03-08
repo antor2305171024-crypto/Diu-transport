@@ -497,12 +497,15 @@ export default function DriverApp() {
                 />
                 {/* Suggestions dropdown - Bus-01 to Bus-100 */}
                 {busDropdownOpen && busNumberInput.trim().length > 0 && (() => {
-                  const query = busNumberInput.trim().toLowerCase();
+                  const query = busNumberInput.trim().toLowerCase().replace(/[-\s]/g, '');
                   const allBusNumbers = Array.from({ length: 100 }, (_, i) => {
                     const num = String(i + 1).padStart(2, '0');
                     return `Bus-${num}`;
                   });
-                  const filtered = allBusNumbers.filter(b => b.toLowerCase().includes(query));
+                  const filtered = allBusNumbers.filter(b => {
+                    const normalized = b.toLowerCase().replace(/[-\s]/g, '');
+                    return normalized.includes(query) || query.includes(normalized.replace('bus', ''));
+                  });
                   if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase() === query)) return null;
                   return (
                     <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-36 overflow-y-auto">
