@@ -29,7 +29,7 @@ interface RouteOption {
   color: string | null;
 }
 
-type DriverStep = 'select' | 'tracking';
+type DriverStep = 'select' | 'locating' | 'tracking';
 
 export default function DriverApp() {
   // Selection state
@@ -80,37 +80,52 @@ export default function DriverApp() {
     if (routeData) setRoutes(routeData);
   };
 
-  // Initialize map when entering tracking step — get location first, then init map centered on it
+  // === LOCATING STEP: Get GPS, show animation, then move to tracking ===
   useEffect(() => {
-    if (step !== 'tracking' || !mapContainerRef.current || mapRef.current) return;
+    if (step !== 'locating') return;
 
-    // Try to get current position immediately to center map on it
-    const initMap = (center: [number, number]) => {
-      if (!mapContainerRef.current || mapRef.current) return;
-      mapboxgl.accessToken = MAPBOX_TOKEN;
-      const map = new mapboxgl.Map({
-        container: mapContainerRef.current,
-        style: MAPBOX_STYLE,
-        center,
-        zoom: 15,
-      });
-      map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-      map.on('load', () => setMapLoaded(true));
-      mapRef.current = map;
-    };
+    const timeout = setTimeout(() => {
+      // If GPS takes too long, go to tracking anyway with default center
+      setStep('tracking');
+    }, 10000);
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        clearTimeout(timeout);
         const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCurrentLocation(loc);
-        initMap([loc.lng, loc.lat]);
+        // Brief delay so the user sees the "found" animation
+        setTimeout(() => setStep('tracking'), 1200);
       },
       () => {
-        // Fallback to default center if GPS fails
-        initMap(DEFAULT_CENTER);
+        clearTimeout(timeout);
+        // GPS failed — go to tracking with default center
+        setTimeout(() => setStep('tracking'), 800);
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
+
+    return () => clearTimeout(timeout);
+  }, [step]);
+
+  // Initialize map when entering tracking step
+  useEffect(() => {
+    if (step !== 'tracking' || !mapContainerRef.current || mapRef.current) return;
+
+    const center: [number, number] = currentLocation
+      ? [currentLocation.lng, currentLocation.lat]
+      : DEFAULT_CENTER;
+
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: mapContainerRef.current,
+      style: MAPBOX_STYLE,
+      center,
+      zoom: currentLocation ? 15 : DEFAULT_ZOOM,
+    });
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    map.on('load', () => setMapLoaded(true));
+    mapRef.current = map;
 
     return () => {
       if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
@@ -377,7 +392,7 @@ export default function DriverApp() {
     }
 
     setSelectedBusId(matchedBus.id);
-    setStep('tracking');
+    setStep('locating');
   };
 
   const handleBack = async () => {
@@ -393,6 +408,91 @@ export default function DriverApp() {
     setCurrentLocation(null);
     setMapLoaded(false);
   };
+
+  // === LOCATING SCREEN ===
+  if (step === 'locating') {
+    return (
+      <div className="min-h-screen flex items-center justify-center relative overflow-hidden">
+        {/* Dark animated background */}
+        <div className="fixed inset-0 -z-10 overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-[hsl(222,47%,6%)] via-[hsl(230,35%,12%)] to-[hsl(250,30%,10%)]" />
+          <motion.div
+            animate={{ scale: [1, 1.3, 1], opacity: [0.3, 0.5, 0.3] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full bg-gradient-to-br from-[hsl(217,91%,60%/0.25)] to-[hsl(262,83%,58%/0.15)] blur-3xl"
+          />
+        </div>
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col items-center gap-6 text-center px-8"
+        >
+          {/* Pulsing radar animation */}
+          <div className="relative w-32 h-32 flex items-center justify-center">
+            <motion.div
+              animate={{ scale: [1, 2.5], opacity: [0.4, 0] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
+              className="absolute w-20 h-20 rounded-full border-2 border-[hsl(var(--primary)/0.5)]"
+            />
+            <motion.div
+              animate={{ scale: [1, 2.5], opacity: [0.4, 0] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeOut', delay: 0.6 }}
+              className="absolute w-20 h-20 rounded-full border-2 border-[hsl(var(--primary)/0.3)]"
+            />
+            <motion.div
+              animate={{ scale: [1, 2.5], opacity: [0.4, 0] }}
+              transition={{ duration: 2, repeat: Infinity, ease: 'easeOut', delay: 1.2 }}
+              className="absolute w-20 h-20 rounded-full border-2 border-[hsl(var(--primary)/0.2)]"
+            />
+            {/* Center dot */}
+            <motion.div
+              animate={{ scale: [1, 1.15, 1] }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] shadow-[0_0_30px_hsl(var(--primary)/0.5)] flex items-center justify-center z-10"
+            >
+              <Navigation className="w-5 h-5 text-white" />
+            </motion.div>
+          </div>
+
+          {/* Text */}
+          <div className="space-y-2">
+            <motion.h2
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="text-xl font-bold text-white"
+            >
+              {currentLocation ? '📍 অবস্থান পাওয়া গেছে!' : 'আপনার অবস্থান খুঁজছি...'}
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="text-white/50 text-sm"
+            >
+              {currentLocation ? 'ম্যাপ প্রস্তুত হচ্ছে' : 'GPS সিগন্যাল প্রসেস হচ্ছে'}
+            </motion.p>
+          </div>
+
+          {/* Loading dots */}
+          {!currentLocation && (
+            <div className="flex gap-1.5">
+              {[0, 1, 2].map(i => (
+                <motion.div
+                  key={i}
+                  animate={{ opacity: [0.3, 1, 0.3] }}
+                  transition={{ duration: 1.2, repeat: Infinity, delay: i * 0.2 }}
+                  className="w-2 h-2 rounded-full bg-[hsl(var(--primary))]"
+                />
+              ))}
+            </div>
+          )}
+        </motion.div>
+      </div>
+    );
+  }
 
   // === SELECTION SCREEN ===
   if (step === 'select') {
