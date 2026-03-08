@@ -279,12 +279,17 @@ export default function StudentMap() {
     setNearbyBuses(busesWithDist.slice(0, 5));
   }, [buses, userLocation, welcomeStep, routesWithStops]);
 
-  // Update bus markers
+  // Update bus markers — filter by selected route
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const currentIds = new Set(buses.map(b => b.id));
+    // Filter buses: if a route is selected, only show buses on that route
+    const visibleBuses = selectedRoute
+      ? buses.filter(b => (b as any).route_id === selectedRoute)
+      : buses;
+
+    const currentIds = new Set(visibleBuses.map(b => b.id));
 
     busMarkersRef.current.forEach((marker, id) => {
       if (!currentIds.has(id)) {
@@ -293,7 +298,7 @@ export default function StudentMap() {
       }
     });
 
-    buses.forEach((bus) => {
+    visibleBuses.forEach((bus) => {
       const existing = busMarkersRef.current.get(bus.id);
       if (existing) {
         existing.setLngLat([bus.longitude, bus.latitude]);
@@ -310,13 +315,13 @@ export default function StudentMap() {
       }
     });
 
-    if (buses.length > 0 && !hasFitBoundsRef.current) {
+    if (visibleBuses.length > 0 && !hasFitBoundsRef.current) {
       const bounds = new mapboxgl.LngLatBounds();
-      buses.forEach(b => bounds.extend([b.longitude, b.latitude]));
+      visibleBuses.forEach(b => bounds.extend([b.longitude, b.latitude]));
       map.fitBounds(bounds, { padding: 50, maxZoom: 15 });
       hasFitBoundsRef.current = true;
     }
-  }, [buses]);
+  }, [buses, selectedRoute]);
 
   // Update click handlers when buses change
   useEffect(() => {
