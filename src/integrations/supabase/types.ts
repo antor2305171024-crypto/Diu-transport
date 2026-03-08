@@ -45,11 +45,13 @@ export type Database = {
         Row: {
           bus_id: string
           driver_id: string | null
+          driver_name: string | null
           heading: number | null
           id: string
           is_tracking: boolean
           latitude: number
           longitude: number
+          route_id: string | null
           seat_status: string
           speed: number | null
           updated_at: string
@@ -57,11 +59,13 @@ export type Database = {
         Insert: {
           bus_id: string
           driver_id?: string | null
+          driver_name?: string | null
           heading?: number | null
           id?: string
           is_tracking?: boolean
           latitude: number
           longitude: number
+          route_id?: string | null
           seat_status?: string
           speed?: number | null
           updated_at?: string
@@ -69,11 +73,13 @@ export type Database = {
         Update: {
           bus_id?: string
           driver_id?: string | null
+          driver_name?: string | null
           heading?: number | null
           id?: string
           is_tracking?: boolean
           latitude?: number
           longitude?: number
+          route_id?: string | null
           seat_status?: string
           speed?: number | null
           updated_at?: string
@@ -84,6 +90,13 @@ export type Database = {
             columns: ["bus_id"]
             isOneToOne: false
             referencedRelation: "buses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bus_locations_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
             referencedColumns: ["id"]
           },
         ]
