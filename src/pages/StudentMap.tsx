@@ -4,7 +4,7 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import {
@@ -871,6 +871,19 @@ export default function StudentMap() {
     <div className="h-screen w-screen relative overflow-hidden">
       {/* Map */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
+
+      {/* My Location button (Google Maps style) */}
+      {userLocation && (
+        <button
+          onClick={() => {
+            mapRef.current?.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 16, duration: 800 });
+          }}
+          className="absolute bottom-32 right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
+          title="আমার অবস্থান"
+        >
+          <Locate className="w-5 h-5 text-primary" />
+        </button>
+      )}
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-4">
