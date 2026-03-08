@@ -482,26 +482,26 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="gradient-dark p-6 pb-16 rounded-b-3xl">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-              <LayoutDashboard className="w-5 h-5 text-primary" />
+      <div className="gradient-dark p-4 sm:p-6 pb-14 sm:pb-16 rounded-b-3xl">
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+              <LayoutDashboard className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
             </div>
             <div>
-              <h1 className="font-bold text-primary-foreground">Admin Dashboard</h1>
-              <p className="text-xs text-primary-foreground/60">UniTrack Management</p>
+              <h1 className="font-bold text-sm sm:text-base text-primary-foreground">Admin Dashboard</h1>
+              <p className="text-[10px] sm:text-xs text-primary-foreground/60">UniTrack Management</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="text-primary-foreground/70 hover:text-primary-foreground rounded-xl" onClick={signOut}>
-            <LogOut className="w-5 h-5" />
+          <Button variant="ghost" size="icon" className="text-primary-foreground/70 hover:text-primary-foreground rounded-xl h-9 w-9" onClick={signOut}>
+            <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
         </div>
       </div>
 
-      <div className="px-4 -mt-10 pb-8">
+      <div className="px-3 sm:px-4 lg:px-6 -mt-10 pb-8 max-w-4xl mx-auto">
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-4 sm:mb-6">
           <StatCard icon={Bus} label="Total Buses" value={buses.length} color="gradient-primary" />
           <StatCard icon={Route} label="Routes" value={routes.length} color="gradient-success" />
           <StatCard icon={Users} label="Drivers" value={drivers.length} color="gradient-warning" />
@@ -509,23 +509,25 @@ export default function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="buses" className="w-full">
-          <TabsList className="sticky top-0 z-30 w-full flex gap-2 bg-transparent p-1.5 mb-4 h-auto">
-            <TabsTrigger value="buses" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(217_91%_60%/0.15)] text-primary shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Bus className="w-4 h-4 mr-1.5" />Buses
-            </TabsTrigger>
-            <TabsTrigger value="routes" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(142_71%_45%/0.15)] text-success shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-success data-[state=active]:text-success-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Route className="w-4 h-4 mr-1.5" />Routes
-            </TabsTrigger>
-            <TabsTrigger value="drivers" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(262_83%_58%/0.15)] text-accent shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Users className="w-4 h-4 mr-1.5" />Drivers
-            </TabsTrigger>
-            <TabsTrigger value="announce" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(38_92%_50%/0.15)] text-warning shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-warning data-[state=active]:text-warning-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Bell className="w-4 h-4 mr-1.5" />Announce
-            </TabsTrigger>
-            <TabsTrigger value="live" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(0_84%_60%/0.15)] text-destructive shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Activity className="w-4 h-4 mr-1.5" />Live
-            </TabsTrigger>
-          </TabsList>
+          <div className="sticky top-0 z-30 -mx-3 sm:-mx-4 lg:-mx-6 px-3 sm:px-4 lg:px-6 py-2 bg-background/90 backdrop-blur-lg">
+            <TabsList className="w-full flex gap-1.5 sm:gap-2 bg-transparent p-0 h-auto overflow-x-auto no-scrollbar">
+              <TabsTrigger value="buses" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(217_91%_60%/0.15)] text-primary shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Bus className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Buses
+              </TabsTrigger>
+              <TabsTrigger value="routes" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(142_71%_45%/0.15)] text-success shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-success data-[state=active]:text-success-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Route className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Routes
+              </TabsTrigger>
+              <TabsTrigger value="drivers" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(262_83%_58%/0.15)] text-accent shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Drivers
+              </TabsTrigger>
+              <TabsTrigger value="announce" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(38_92%_50%/0.15)] text-warning shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-warning data-[state=active]:text-warning-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Bell className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Announce
+              </TabsTrigger>
+              <TabsTrigger value="live" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(0_84%_60%/0.15)] text-destructive shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Live
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* BUSES TAB */}
           <TabsContent value="buses">
