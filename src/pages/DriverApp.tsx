@@ -352,8 +352,70 @@ export default function DriverApp() {
           }} />
         </div>
 
-        {/* Content */}
-        <div className="flex-1 flex items-center justify-center p-6">
+        {/* Left - Branding (desktop only) */}
+        <div className="hidden lg:flex lg:w-1/2 relative items-center justify-center p-12">
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            className="relative z-10 text-center max-w-lg"
+          >
+            {/* Logo */}
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}
+              className="relative mx-auto mb-10 w-24 h-24"
+            >
+              <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-xl animate-pulse" />
+              <div className="relative w-24 h-24 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-2xl">
+                <Bus className="w-12 h-12 text-white" />
+              </div>
+            </motion.div>
+
+            <h1 className="text-5xl font-extrabold text-white mb-4 tracking-tight">
+              Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
+            </h1>
+            <p className="text-white/50 text-lg leading-relaxed mb-12">
+              Driver panel — real-time GPS tracking, seat status management & route navigation for campus buses
+            </p>
+
+            {/* Feature pills */}
+            <div className="grid grid-cols-2 gap-3">
+              {[
+                { icon: Navigation, label: 'Live GPS Tracking', color: 'from-emerald-400 to-teal-500' },
+                { icon: Bus, label: 'Seat Management', color: 'from-amber-400 to-orange-500' },
+                { icon: Wifi, label: 'Real-time Sync', color: 'from-sky-400 to-blue-600' },
+                { icon: Power, label: 'One-tap Start', color: 'from-violet-400 to-purple-600' },
+              ].map((f, i) => (
+                <motion.div
+                  key={f.label}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.5 + i * 0.1, duration: 0.5 }}
+                  className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/[0.06] border border-white/[0.08] backdrop-blur-sm"
+                >
+                  <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${f.color} flex items-center justify-center flex-shrink-0`}>
+                    <f.icon className="w-4 h-4 text-white" />
+                  </div>
+                  <span className="text-white/70 text-sm font-medium">{f.label}</span>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Floating animation */}
+            <motion.div
+              animate={{ y: [0, -12, 0] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute -bottom-16 -right-8 w-20 h-20 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
+            >
+              <Navigation className="w-8 h-8 text-[hsl(var(--primary))]" />
+            </motion.div>
+          </motion.div>
+        </div>
+
+        {/* Right - Form */}
+        <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
