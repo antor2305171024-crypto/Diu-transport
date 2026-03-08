@@ -39,6 +39,7 @@ export default function DriverApp() {
   const [selectedBusId, setSelectedBusId] = useState<string>('');
   const [selectedRouteId, setSelectedRouteId] = useState<string>('');
   const [busNumberInput, setBusNumberInput] = useState<string>('');
+  const [busPasswordInput, setBusPasswordInput] = useState<string>('');
   const [busDropdownOpen, setBusDropdownOpen] = useState(false);
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
@@ -73,10 +74,10 @@ export default function DriverApp() {
 
   const fetchOptions = async () => {
     const [{ data: busData }, { data: routeData }] = await Promise.all([
-      supabase.from('buses').select('id, bus_number, capacity').eq('is_active', true).order('bus_number'),
+      supabase.from('buses').select('id, bus_number, capacity, password').eq('is_active', true).order('bus_number'),
       supabase.from('routes').select('id, name, color').eq('is_active', true).order('name'),
     ]);
-    if (busData) setBuses(busData);
+    if (busData) setBuses(busData as any);
     if (routeData) setRoutes(routeData);
   };
 
@@ -360,10 +361,11 @@ export default function DriverApp() {
   const handleStartDriving = async () => {
     const trimmed = busNumberInput.trim();
     if (!trimmed) { toast.error('বাস নম্বর দিন'); return; }
+    if (!busPasswordInput.trim()) { toast.error('বাসের পাসওয়ার্ড দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
 
     // Find existing bus or auto-create via edge function
-    let matchedBus = buses.find(b => b.bus_number.toLowerCase() === trimmed.toLowerCase());
+    let matchedBus = buses.find((b: any) => b.bus_number.toLowerCase() === trimmed.toLowerCase());
 
     if (!matchedBus) {
       // Create bus via edge function (uses service role, bypasses RLS)
@@ -376,6 +378,13 @@ export default function DriverApp() {
       }
       matchedBus = data;
       setBuses(prev => [...prev, data]);
+    }
+
+    // Verify bus password
+    const busWithPassword = matchedBus as any;
+    if (busWithPassword.password && busWithPassword.password !== busPasswordInput.trim()) {
+      toast.error('❌ ভুল পাসওয়ার্ড! সঠিক পাসওয়ার্ড দিন।');
+      return;
     }
 
     // Check if bus is already being tracked by someone else
