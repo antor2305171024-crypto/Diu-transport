@@ -987,7 +987,7 @@ export default function StudentMap() {
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-4">
-        <div className="glass-card p-3 flex items-center justify-between">
+        <div className="bg-background/60 backdrop-blur-2xl border border-border/30 rounded-2xl shadow-lg p-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
               <Bus className="w-5 h-5 text-primary-foreground" />
@@ -1042,7 +1042,7 @@ export default function StudentMap() {
             <button
               onClick={() => setSelectedRoute(null)}
               className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                !selectedRoute ? 'bg-primary text-primary-foreground' : 'glass-card text-foreground'
+                !selectedRoute ? 'bg-primary text-primary-foreground' : 'bg-background/50 backdrop-blur-xl border border-border/30 text-foreground'
               }`}
             >
               All Routes
@@ -1052,7 +1052,7 @@ export default function StudentMap() {
                 key={route.id}
                 onClick={() => setSelectedRoute(selectedRoute === route.id ? null : route.id)}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                  selectedRoute === route.id ? 'text-primary-foreground' : 'glass-card text-foreground'
+                  selectedRoute === route.id ? 'text-primary-foreground' : 'bg-background/50 backdrop-blur-xl border border-border/30 text-foreground'
                 }`}
                 style={selectedRoute === route.id ? { background: route.color || '#6366f1' } : {}}
               >
