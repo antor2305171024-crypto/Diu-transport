@@ -192,13 +192,15 @@ export default function AdminDashboard() {
 
   const createDriver = async () => {
     if (!driverEmail || !driverPassword) return;
+    const savedEmail = driverEmail;
+    const savedPassword = driverPassword;
     try {
       const { data, error } = await supabase.functions.invoke('create-driver', {
         body: { email: driverEmail, password: driverPassword, fullName: driverName },
       });
       if (error) { toast.error(error.message || 'Failed to create driver'); return; }
       if (data?.error) { toast.error(data.error); return; }
-      toast.success('Driver account created');
+      setCreatedCredentials({ email: savedEmail, password: savedPassword });
       setDriverEmail(''); setDriverPassword(''); setDriverName('');
       fetchDrivers();
     } catch (err: any) {
