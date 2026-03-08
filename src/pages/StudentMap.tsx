@@ -213,6 +213,74 @@ export default function StudentMap() {
     };
   }, []);
 
+  // Welcome flow: trigger when user location + buses + routes are ready
+  useEffect(() => {
+    if (welcomeTriggeredRef.current) return;
+    if (!userLocation || !mapLoaded || !mapRef.current) return;
+    if (routesWithStops.length === 0) return;
+    
+    welcomeTriggeredRef.current = true;
+    setWelcomeStep('locating');
+
+    // Step 1: Fly to user location
+    mapRef.current.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 14, duration: 1500 });
+
+    // Step 2: After fly completes, show nearest buses
+    setTimeout(() => {
+      if (buses.length > 0 && userLocation) {
+        const busesWithDist = buses.map(bus => {
+          const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+          // Find which route this bus is on
+          let routeName = 'Unknown Route';
+          for (const route of routesWithStops) {
+            // Check driver assignments or just find closest route
+            const routeStops = route.stops;
+            if (routeStops.length > 0) {
+              const minDist = Math.min(...routeStops.map(s => getDistanceKm(bus.latitude, bus.longitude, s.latitude, s.longitude)));
+              if (minDist < 2) {
+                routeName = route.name;
+                break;
+              }
+            }
+          }
+          return { ...bus, distance, routeName };
+        });
+        busesWithDist.sort((a, b) => a.distance - b.distance);
+        setNearbyBuses(busesWithDist.slice(0, 5));
+      }
+      setWelcomeStep('show-buses');
+
+      // Step 3: After showing buses, prompt route selection
+      setTimeout(() => {
+        setWelcomeStep('prompt-route');
+      }, 5000);
+    }, 2000);
+  }, [userLocation, mapLoaded, buses, routesWithStops]);
+
+  // Update nearby buses distances in real-time
+  useEffect(() => {
+    if (welcomeStep !== 'show-buses' && welcomeStep !== 'prompt-route') return;
+    if (!userLocation || buses.length === 0) return;
+
+    const busesWithDist = buses.map(bus => {
+      const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+      let routeName = 'Unknown Route';
+      for (const route of routesWithStops) {
+        const routeStops = route.stops;
+        if (routeStops.length > 0) {
+          const minDist = Math.min(...routeStops.map(s => getDistanceKm(bus.latitude, bus.longitude, s.latitude, s.longitude)));
+          if (minDist < 2) {
+            routeName = route.name;
+            break;
+          }
+        }
+      }
+      return { ...bus, distance, routeName };
+    });
+    busesWithDist.sort((a, b) => a.distance - b.distance);
+    setNearbyBuses(busesWithDist.slice(0, 5));
+  }, [buses, userLocation, welcomeStep, routesWithStops]);
+
   // Update bus markers
   useEffect(() => {
     const map = mapRef.current;
