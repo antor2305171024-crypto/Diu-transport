@@ -1,1 +1,4 @@
 project_id = "eimpzdveefiunrzjibli"
+
+[functions.create-driver]
+verify_jwt = false
