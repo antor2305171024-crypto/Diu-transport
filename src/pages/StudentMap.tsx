@@ -85,11 +85,11 @@ function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDiv
 
 export default function StudentMap() {
   const { signOut } = useAuth();
+  const { userLocation } = useLocation();
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
   const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
   const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
   const [showRouteSearch, setShowRouteSearch] = useState(false);
