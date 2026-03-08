@@ -555,7 +555,7 @@ export default function AdminDashboard() {
           <TabsContent value="buses">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
               <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Bus Overview</h3>
-              <p className="text-xs text-muted-foreground mb-4">প্রতিটি বাসের বর্তমান ট্র্যাকিং ও route তথ্য দেখুন। Driver যেকোনো নম্বর দিলে এখানে দেখাবে।</p>
+              <p className="text-xs text-muted-foreground mb-4">প্রতিটি বাসের বর্তমান ট্র্যাকিং, পাসওয়ার্ড ও route তথ্য দেখুন। Driver যেকোনো নম্বর দিলে এখানে দেখাবে।</p>
               <div className="space-y-2">
                 {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">কোনো বাস নেই</p>}
                 {buses.map(bus => {
@@ -582,11 +582,18 @@ export default function AdminDashboard() {
                             <p className="text-xs text-muted-foreground">{bus.capacity} seats • {bus.is_active ? '✅ Active' : '⛔ Inactive'}</p>
                           </div>
                         </div>
-                        {isLive && (
-                          <span className="text-[10px] font-semibold bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full animate-pulse">
-                            🟢 LIVE
+                        <div className="flex items-center gap-2">
+                          {/* Password badge */}
+                          <span className="text-[10px] font-mono bg-primary/10 text-primary px-2 py-0.5 rounded flex items-center gap-1">
+                            <KeyRound className="w-3 h-3" />
+                            {(bus as any).password || '—'}
                           </span>
-                        )}
+                          {isLive && (
+                            <span className="text-[10px] font-semibold bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full animate-pulse">
+                              🟢 LIVE
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 ml-[52px]">
                         <div className="text-xs">
