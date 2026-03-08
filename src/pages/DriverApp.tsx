@@ -312,32 +312,20 @@ export default function DriverApp() {
     if (!trimmed) { toast.error('বাস নম্বর দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
 
-    // Find bus from the dropdown list (Bus-01 to Bus-100)
-    // First check if it exists in DB, if not create via edge function or just use the matching DB entry
+    // Find existing bus or auto-create via edge function
     let matchedBus = buses.find(b => b.bus_number.toLowerCase() === trimmed.toLowerCase());
 
     if (!matchedBus) {
-      // Bus doesn't exist in DB yet — create it via the update-bus-location edge function
-      // which uses service role. For now, just proceed with a temporary approach:
-      // Check if bus number matches the Bus-XX pattern
-      const busPattern = /^Bus-\d{1,3}$/i;
-      if (!busPattern.test(trimmed)) {
-        toast.error('সঠিক বাস নম্বর দিন (যেমন: Bus-01)');
+      // Create bus via edge function (uses service role, bypasses RLS)
+      const { data, error } = await supabase.functions.invoke('create-bus', {
+        body: { bus_number: trimmed },
+      });
+      if (error || data?.error) {
+        toast.error(data?.error || error?.message || 'বাস তৈরি করতে সমস্যা হয়েছে');
         return;
       }
-      // Try to fetch again in case it was just created
-      const { data: freshBuses } = await supabase
-        .from('buses')
-        .select('id, bus_number, capacity')
-        .ilike('bus_number', trimmed)
-        .maybeSingle();
-      
-      if (freshBuses) {
-        matchedBus = freshBuses;
-      } else {
-        toast.error(`"${trimmed}" এখনো সিস্টেমে যোগ করা হয়নি। অ্যাডমিনকে জানান।`);
-        return;
-      }
+      matchedBus = data;
+      setBuses(prev => [...prev, data]);
     }
 
     // Check if bus is already being tracked by someone else
