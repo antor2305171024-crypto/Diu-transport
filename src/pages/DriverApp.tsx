@@ -80,21 +80,52 @@ export default function DriverApp() {
     if (routeData) setRoutes(routeData);
   };
 
-  // Initialize map when entering tracking step
+  // Initialize map when entering tracking step — get location first, then init map centered on it
   useEffect(() => {
     if (step !== 'tracking' || !mapContainerRef.current || mapRef.current) return;
-    mapboxgl.accessToken = MAPBOX_TOKEN;
-    const map = new mapboxgl.Map({
-      container: mapContainerRef.current,
-      style: MAPBOX_STYLE,
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
-    });
-    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    map.on('load', () => setMapLoaded(true));
-    mapRef.current = map;
-    return () => { map.remove(); mapRef.current = null; setMapLoaded(false); };
+
+    // Try to get current position immediately to center map on it
+    const initMap = (center: [number, number]) => {
+      if (!mapContainerRef.current || mapRef.current) return;
+      mapboxgl.accessToken = MAPBOX_TOKEN;
+      const map = new mapboxgl.Map({
+        container: mapContainerRef.current,
+        style: MAPBOX_STYLE,
+        center,
+        zoom: 15,
+      });
+      map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+      map.on('load', () => setMapLoaded(true));
+      mapRef.current = map;
+    };
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setCurrentLocation(loc);
+        initMap([loc.lng, loc.lat]);
+      },
+      () => {
+        // Fallback to default center if GPS fails
+        initMap(DEFAULT_CENTER);
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+
+    return () => {
+      if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
+      setMapLoaded(false);
+    };
   }, [step]);
+
+  // Auto-start tracking as soon as map is loaded in tracking step
+  const autoTrackStarted = useRef(false);
+  useEffect(() => {
+    if (step === 'tracking' && mapLoaded && !isTracking && !autoTrackStarted.current) {
+      autoTrackStarted.current = true;
+      startTracking();
+    }
+  }, [step, mapLoaded, isTracking]);
 
   // Draw route + stops on map
   useEffect(() => {
@@ -352,6 +383,7 @@ export default function DriverApp() {
     userMarkerRef.current = null;
     stopMarkersRef.current = [];
     routeSourceIdRef.current = null;
+    autoTrackStarted.current = false;
     setStep('select');
     setIsTracking(false);
     setCurrentLocation(null);
