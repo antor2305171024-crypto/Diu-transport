@@ -325,9 +325,11 @@ export default function StudentMap() {
         while (newEl.firstChild) oldEl.appendChild(newEl.firstChild);
       } else {
         const el = createBusMarkerEl(bus.seat_status, bus.speed, bus.bus_number);
+        const busId = bus.id;
         el.addEventListener('click', () => {
-          setSelectedBus(bus);
-          map.flyTo({ center: [bus.longitude, bus.latitude], zoom: 15, duration: 800 });
+          const latest = busesDataRef.current.find(b => b.id === busId) || bus;
+          setSelectedBus(latest);
+          map.flyTo({ center: [latest.longitude, latest.latitude], zoom: 15, duration: 800 });
         });
         const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
           .setLngLat([bus.longitude, bus.latitude])
