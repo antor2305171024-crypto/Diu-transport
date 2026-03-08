@@ -531,14 +531,16 @@ export default function AdminDashboard() {
 
           {/* BUSES TAB */}
           <TabsContent value="buses">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
-              <h3 className="font-bold text-foreground mb-4">Manage Buses</h3>
-              <div className="flex gap-2 mb-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Manage Buses</h3>
+              <div className="flex flex-col sm:flex-row gap-2 mb-4">
                 <Input placeholder="Bus Number (e.g. BUS-01)" value={newBusNumber} onChange={e => setNewBusNumber(e.target.value)} className="rounded-xl" />
-                <Input placeholder="Capacity" type="number" value={newBusCapacity} onChange={e => setNewBusCapacity(e.target.value)} className="rounded-xl w-24" />
-                <Button onClick={addBus} className="gradient-primary text-primary-foreground rounded-xl">
-                  <Plus className="w-4 h-4" />
-                </Button>
+                <div className="flex gap-2">
+                  <Input placeholder="Capacity" type="number" value={newBusCapacity} onChange={e => setNewBusCapacity(e.target.value)} className="rounded-xl w-full sm:w-24" />
+                  <Button onClick={addBus} className="gradient-primary text-primary-foreground rounded-xl shrink-0">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
               <div className="space-y-2">
                 {buses.map(bus => (
@@ -567,13 +569,13 @@ export default function AdminDashboard() {
           {/* ROUTES TAB */}
           <TabsContent value="routes">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Manage Routes</h3>
-                <div className="flex gap-2 mb-4">
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Manage Routes</h3>
+                <div className="flex flex-col sm:flex-row gap-2 mb-4">
                   <Input placeholder="Route Name" value={newRouteName} onChange={e => setNewRouteName(e.target.value)} className="rounded-xl" />
                   <Input placeholder="Description" value={newRouteDesc} onChange={e => setNewRouteDesc(e.target.value)} className="rounded-xl" />
-                  <Button onClick={addRoute} className="gradient-primary text-primary-foreground rounded-xl">
-                    <Plus className="w-4 h-4" />
+                  <Button onClick={addRoute} className="gradient-primary text-primary-foreground rounded-xl shrink-0 w-full sm:w-auto">
+                    <Plus className="w-4 h-4 mr-1 sm:mr-0" /><span className="sm:hidden">Add Route</span>
                   </Button>
                 </div>
                 <div className="space-y-2">
@@ -594,9 +596,9 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Add Route Stop</h3>
-                <div className="grid grid-cols-2 gap-2 mb-3">
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Add Route Stop</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                   <Select value={newStopRouteId} onValueChange={setNewStopRouteId}>
                     <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Route" /></SelectTrigger>
                     <SelectContent>
@@ -682,8 +684,8 @@ export default function AdminDashboard() {
               </div>
 
               {/* Route Geometry Editor */}
-              <div className="glass-card p-5">
-                <div className="flex items-center gap-2 mb-4">
+              <div className="glass-card p-3 sm:p-5">
+                <div className="flex items-center gap-2 mb-3 sm:mb-4">
                   <Map className="w-5 h-5 text-primary" />
                   <h3 className="font-bold text-foreground">Route Geometry (Google Maps Path)</h3>
                 </div>
@@ -837,8 +839,8 @@ export default function AdminDashboard() {
           {/* DRIVERS TAB */}
           <TabsContent value="drivers">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Create Driver Account</h3>
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Create Driver Account</h3>
                 <div className="space-y-2 mb-4">
                   <Input placeholder="Driver Name" value={driverName} onChange={e => setDriverName(e.target.value)} className="rounded-xl" />
                   <Input placeholder="Email" type="email" value={driverEmail} onChange={e => setDriverEmail(e.target.value)} className="rounded-xl" />
@@ -866,8 +868,8 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Assign Driver to Bus</h3>
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Assign Driver to Bus</h3>
                 <div className="space-y-2 mb-4">
                   <Select value={assignDriverId} onValueChange={setAssignDriverId}>
                     <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Driver" /></SelectTrigger>
@@ -915,8 +917,8 @@ export default function AdminDashboard() {
 
           {/* ANNOUNCEMENTS TAB */}
           <TabsContent value="announce">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
-              <h3 className="font-bold text-foreground mb-4">Send Announcement</h3>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Send Announcement</h3>
               <div className="space-y-2 mb-4">
                 <Input placeholder="Title" value={announcementTitle} onChange={e => setAnnouncementTitle(e.target.value)} className="rounded-xl" />
                 <textarea
@@ -948,8 +950,8 @@ export default function AdminDashboard() {
 
           {/* LIVE TAB */}
           <TabsContent value="live">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
-              <h3 className="font-bold text-foreground mb-4">Live Bus Tracking</h3>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Live Bus Tracking</h3>
               {busLocations.length === 0 ? (
                 <div className="text-center py-8">
                   <Activity className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
