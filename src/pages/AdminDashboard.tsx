@@ -192,17 +192,11 @@ export default function AdminDashboard() {
   const createDriver = async () => {
     if (!driverEmail || !driverPassword) return;
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-driver`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${session?.access_token}`,
-        },
-        body: JSON.stringify({ email: driverEmail, password: driverPassword, fullName: driverName }),
+      const { data, error } = await supabase.functions.invoke('create-driver', {
+        body: { email: driverEmail, password: driverPassword, fullName: driverName },
       });
-      const result = await res.json();
-      if (result.error) { toast.error(result.error); return; }
+      if (error) { toast.error(error.message || 'Failed to create driver'); return; }
+      if (data?.error) { toast.error(data.error); return; }
       toast.success('Driver account created');
       setDriverEmail(''); setDriverPassword(''); setDriverName('');
       fetchDrivers();
