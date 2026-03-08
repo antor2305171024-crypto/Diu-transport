@@ -216,6 +216,25 @@ export default function AdminDashboard() {
     else { toast.success('Driver assigned'); fetchAssignments(); }
   };
 
+  const deleteAssignment = async (id: string) => {
+    const { error } = await supabase.from('driver_assignments').delete().eq('id', id);
+    if (error) toast.error(error.message);
+    else { toast.success('Assignment deleted'); fetchAssignments(); }
+  };
+
+  const deleteAnnouncement = async (id: string) => {
+    const { error } = await supabase.from('announcements').delete().eq('id', id);
+    if (error) toast.error(error.message);
+    else { toast.success('Announcement deleted'); fetchAnnouncements(); }
+  };
+
+  const deleteDriver = async (userId: string) => {
+    // Delete user role, profile will cascade or remain
+    const { error } = await supabase.from('user_roles').delete().eq('user_id', userId).eq('role', 'driver');
+    if (error) toast.error(error.message);
+    else { toast.success('Driver removed'); fetchDrivers(); }
+  };
+
   const sendAnnouncement = async () => {
     if (!announcementTitle || !announcementMsg) return;
     const { error } = await supabase.from('announcements').insert({
