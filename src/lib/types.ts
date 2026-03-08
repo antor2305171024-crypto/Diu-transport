@@ -64,14 +64,14 @@ export interface Announcement {
 }
 
 export const SEAT_STATUSES = [
-  { value: 'empty', label: 'Bus Empty', color: 'green', icon: '🟢' },
-  { value: 'half_empty', label: 'Half Empty', color: 'green', icon: '🟢' },
-  { value: '15_seats', label: '15 Seats Available', color: 'yellow', icon: '🟡' },
-  { value: '10_seats', label: '10 Seats Available', color: 'yellow', icon: '🟡' },
-  { value: '5_seats', label: '5 Seats Available', color: 'red', icon: '🔴' },
-  { value: 'standing', label: 'Standing Space', color: 'red', icon: '🔴' },
-  { value: 'standing_full', label: 'Standing Almost Full', color: 'red', icon: '🔴' },
-  { value: 'full', label: 'Completely Full', color: 'red', icon: '🔴' },
+  { value: 'empty', label: 'বাস খালি', color: 'green', icon: '🟢' },
+  { value: 'half_empty', label: 'অর্ধেক খালি', color: 'green', icon: '🟢' },
+  { value: '15_seats', label: '১৫ সিট খালি', color: 'yellow', icon: '🟡' },
+  { value: '10_seats', label: '১০ সিট খালি', color: 'yellow', icon: '🟡' },
+  { value: '5_seats', label: '৫ সিট খালি', color: 'red', icon: '🔴' },
+  { value: 'standing', label: 'দাঁড়ানোর জায়গা আছে', color: 'red', icon: '🔴' },
+  { value: 'standing_full', label: 'দাঁড়ানোর জায়গা প্রায় শেষ', color: 'red', icon: '🔴' },
+  { value: 'full', label: 'বাস সম্পূর্ণ ভর্তি', color: 'red', icon: '🔴' },
 ] as const;
 
 export function getSeatColor(status: string): 'green' | 'yellow' | 'red' {

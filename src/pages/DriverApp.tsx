@@ -370,6 +370,30 @@ export default function DriverApp() {
           )}
         </motion.div>
 
+        {/* Safety Reminder */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.03 }}
+          className="glass-card p-4 border-l-4 border-warning"
+        >
+          <div className="flex items-start gap-3">
+            <motion.div
+              animate={{ scale: [1, 1.15, 1] }}
+              transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+              className="text-2xl mt-0.5"
+            >
+              ⚠️
+            </motion.div>
+            <div>
+              <h4 className="font-bold text-foreground text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                ছাত্র-ছাত্রীদের <span className="font-semibold text-foreground">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন। রাস্তার মাঝখানে কখনো থামবেন না। যাত্রীদের নিরাপত্তা সর্বপ্রথম!
+              </p>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Track button card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -380,8 +404,8 @@ export default function DriverApp() {
           {!assignment ? (
             <div className="text-center py-8">
               <Bus className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="font-semibold text-foreground">No Bus Assigned</p>
-              <p className="text-sm text-muted-foreground">Contact admin to assign you a bus</p>
+              <p className="font-semibold text-foreground">কোনো বাস অ্যাসাইন করা হয়নি</p>
+              <p className="text-sm text-muted-foreground">অ্যাডমিনের সাথে যোগাযোগ করুন</p>
             </div>
           ) : (
             <>
@@ -392,7 +416,7 @@ export default function DriverApp() {
                 <div>
                   <h2 className="text-lg font-bold text-foreground">{assignment.buses?.bus_number}</h2>
                   <p className="text-sm text-muted-foreground">
-                    {assignment.routes?.name || 'No route'} • {assignment.buses?.capacity} seats
+                    {assignment.routes?.name || 'রুট নেই'} • {assignment.buses?.capacity} সিট
                   </p>
                 </div>
               </div>
@@ -415,11 +439,42 @@ export default function DriverApp() {
                 } hover:opacity-90 transition-opacity`}
               >
                 {isTracking ? (
-                  <><PowerOff className="w-5 h-5 mr-2" /> Stop Tracking</>
+                  <><PowerOff className="w-5 h-5 mr-2" /> ট্র্যাকিং বন্ধ করুন</>
                 ) : (
-                  <><Power className="w-5 h-5 mr-2" /> Start Tracking</>
+                  <><Power className="w-5 h-5 mr-2" /> ট্র্যাকিং চালু করুন</>
                 )}
               </Button>
+
+              {/* Tracking status message */}
+              <motion.div
+                key={isTracking ? 'on' : 'off'}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className={`mt-3 p-3 rounded-xl flex items-center gap-3 ${
+                  isTracking ? 'bg-green-500/10 border border-green-500/20' : 'bg-muted'
+                }`}
+              >
+                {isTracking ? (
+                  <>
+                    <motion.div
+                      animate={{ scale: [1, 1.3, 1], opacity: [1, 0.5, 1] }}
+                      transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
+                      className="w-3 h-3 rounded-full bg-green-500 shrink-0"
+                    />
+                    <span className="text-sm font-semibold text-green-700 dark:text-green-400">
+                      ✅ আপনার ট্র্যাকিং চালু আছে — ছাত্র-ছাত্রীরা আপনার লোকেশন দেখতে পাচ্ছে
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="w-3 h-3 rounded-full bg-muted-foreground/30 shrink-0" />
+                    <span className="text-sm text-muted-foreground">
+                      ট্র্যাকিং বন্ধ আছে — চালু করতে উপরের বাটনে ক্লিক করুন
+                    </span>
+                  </>
+                )}
+              </motion.div>
             </>
           )}
         </motion.div>
