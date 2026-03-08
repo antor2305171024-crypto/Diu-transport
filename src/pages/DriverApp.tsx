@@ -497,16 +497,23 @@ export default function DriverApp() {
                 />
                 {/* Suggestions dropdown - Bus-01 to Bus-100 */}
                 {busDropdownOpen && busNumberInput.trim().length > 0 && (() => {
-                  const query = busNumberInput.trim().toLowerCase().replace(/[-\s]/g, '');
+                  const raw = busNumberInput.trim().toLowerCase().replace(/[-\s]/g, '');
+                  // Extract number part from input, e.g. "bus1" -> "1", "8" -> "8"
+                  const numPart = raw.replace(/^bus/i, '');
                   const allBusNumbers = Array.from({ length: 100 }, (_, i) => {
                     const num = String(i + 1).padStart(2, '0');
                     return `Bus-${num}`;
                   });
                   const filtered = allBusNumbers.filter(b => {
+                    const bNum = b.replace('Bus-', ''); // "01"
+                    const bNumNoZero = String(parseInt(bNum)); // "1"
+                    // Match: "bus1" matches "Bus-01", "8" matches "Bus-08", "bus10" matches "Bus-10"
+                    if (numPart && (bNum.startsWith(numPart) || bNumNoZero.startsWith(numPart) || numPart === bNum || numPart === bNumNoZero)) return true;
+                    // Fallback: full text match
                     const normalized = b.toLowerCase().replace(/[-\s]/g, '');
-                    return normalized.includes(query) || query.includes(normalized.replace('bus', ''));
+                    return normalized.includes(raw);
                   });
-                  if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase() === query)) return null;
+                  if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase().replace(/[-\s]/g, '') === raw)) return null;
                   return (
                     <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-36 overflow-y-auto">
                       {filtered.map(busNum => (
