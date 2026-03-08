@@ -11,11 +11,10 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy
+  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
-
 
 export default function AdminDashboard() {
   const { signOut, user } = useAuth();
@@ -53,6 +52,8 @@ export default function AdminDashboard() {
   const [gmapsLink, setGmapsLink] = useState('');
   const [gmapsLoading, setGmapsLoading] = useState(false);
   const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [resetDriverId, setResetDriverId] = useState<string | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
 
   useEffect(() => {
     fetchAll();
@@ -236,6 +237,24 @@ export default function AdminDashboard() {
     const { error } = await supabase.from('user_roles').delete().eq('user_id', userId).eq('role', 'driver');
     if (error) toast.error(error.message);
     else { toast.success('Driver removed'); fetchDrivers(); }
+  };
+
+  const resetDriverPasswordFn = async () => {
+    if (!resetDriverId || !resetPassword) return;
+    if (resetPassword.length < 6) { toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'); return; }
+    try {
+      const { data, error } = await supabase.functions.invoke('reset-driver-password', {
+        body: { userId: resetDriverId, newPassword: resetPassword },
+      });
+      if (error) { toast.error(error.message); return; }
+      if (data?.error) { toast.error(data.error); return; }
+      const driverEmail = drivers.find((d: any) => d.user_id === resetDriverId)?.profiles?.email || '';
+      setCreatedCredentials({ email: driverEmail, password: resetPassword });
+      setResetDriverId(null);
+      setResetPassword('');
+    } catch (err: any) {
+      toast.error(err.message || 'Password reset failed');
+    }
   };
 
   const sendAnnouncement = async () => {
@@ -858,13 +877,36 @@ export default function AdminDashboard() {
                     {drivers.map((d: any) => (
                       <div key={d.user_id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
                         <Users className="w-4 h-4 text-primary" />
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-foreground">{d.profiles?.full_name || d.profiles?.email || d.user_id}</p>
-                          <p className="text-xs text-muted-foreground">{d.profiles?.email}</p>
+                          <p className="text-xs text-muted-foreground truncate">{d.profiles?.email}</p>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        {resetDriverId === d.user_id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              type="text"
+                              placeholder="নতুন পাসওয়ার্ড"
+                              value={resetPassword}
+                              onChange={e => setResetPassword(e.target.value)}
+                              className="h-8 w-32 text-xs rounded-lg"
+                            />
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={resetDriverPasswordFn}>
+                              <Check className="w-4 h-4 text-green-500" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setResetDriverId(null); setResetPassword(''); }}>
+                              <X className="w-4 h-4 text-muted-foreground" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-primary" title="পাসওয়ার্ড রিসেট" onClick={() => setResetDriverId(d.user_id)}>
+                              <KeyRound className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
