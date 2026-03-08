@@ -80,37 +80,52 @@ export default function DriverApp() {
     if (routeData) setRoutes(routeData);
   };
 
-  // Initialize map when entering tracking step — get location first, then init map centered on it
+  // === LOCATING STEP: Get GPS, show animation, then move to tracking ===
   useEffect(() => {
-    if (step !== 'tracking' || !mapContainerRef.current || mapRef.current) return;
+    if (step !== 'locating') return;
 
-    // Try to get current position immediately to center map on it
-    const initMap = (center: [number, number]) => {
-      if (!mapContainerRef.current || mapRef.current) return;
-      mapboxgl.accessToken = MAPBOX_TOKEN;
-      const map = new mapboxgl.Map({
-        container: mapContainerRef.current,
-        style: MAPBOX_STYLE,
-        center,
-        zoom: 15,
-      });
-      map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-      map.on('load', () => setMapLoaded(true));
-      mapRef.current = map;
-    };
+    const timeout = setTimeout(() => {
+      // If GPS takes too long, go to tracking anyway with default center
+      setStep('tracking');
+    }, 10000);
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        clearTimeout(timeout);
         const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCurrentLocation(loc);
-        initMap([loc.lng, loc.lat]);
+        // Brief delay so the user sees the "found" animation
+        setTimeout(() => setStep('tracking'), 1200);
       },
       () => {
-        // Fallback to default center if GPS fails
-        initMap(DEFAULT_CENTER);
+        clearTimeout(timeout);
+        // GPS failed — go to tracking with default center
+        setTimeout(() => setStep('tracking'), 800);
       },
       { enableHighAccuracy: true, timeout: 8000 }
     );
+
+    return () => clearTimeout(timeout);
+  }, [step]);
+
+  // Initialize map when entering tracking step
+  useEffect(() => {
+    if (step !== 'tracking' || !mapContainerRef.current || mapRef.current) return;
+
+    const center: [number, number] = currentLocation
+      ? [currentLocation.lng, currentLocation.lat]
+      : DEFAULT_CENTER;
+
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({
+      container: mapContainerRef.current,
+      style: MAPBOX_STYLE,
+      center,
+      zoom: currentLocation ? 15 : DEFAULT_ZOOM,
+    });
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    map.on('load', () => setMapLoaded(true));
+    mapRef.current = map;
 
     return () => {
       if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
