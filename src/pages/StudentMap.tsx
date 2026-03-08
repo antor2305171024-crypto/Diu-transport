@@ -161,10 +161,11 @@ export default function StudentMap() {
     const el = document.createElement('div');
     el.style.zIndex = '999';
     el.innerHTML = `
-      <div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
-        <div style="position:absolute;inset:0;border-radius:50%;background:rgba(66,133,244,0.15);animation:user-loc-pulse 2s ease-out infinite;"></div>
-        <div style="position:absolute;inset:6px;border-radius:50%;background:rgba(66,133,244,0.08);"></div>
-        <div style="width:16px;height:16px;border-radius:50%;background:#4285F4;border:3px solid white;box-shadow:0 2px 8px rgba(66,133,244,0.5),0 0 0 1px rgba(66,133,244,0.3);position:relative;z-index:2;"></div>
+      <div style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:0;border-radius:50%;background:rgba(66,133,244,0.12);animation:user-loc-wave 3s ease-out infinite;"></div>
+        <div style="position:absolute;inset:10px;border-radius:50%;background:rgba(66,133,244,0.10);animation:user-loc-wave 3s ease-out 0.8s infinite;"></div>
+        <div style="position:absolute;inset:20px;border-radius:50%;background:rgba(66,133,244,0.08);animation:user-loc-glow 2s ease-in-out infinite;"></div>
+        <div style="width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#4285F4,#1a73e8);border:3.5px solid white;box-shadow:0 0 12px rgba(66,133,244,0.6),0 0 24px rgba(66,133,244,0.3),0 2px 6px rgba(0,0,0,0.15);position:relative;z-index:2;"></div>
       </div>
     `;
 
