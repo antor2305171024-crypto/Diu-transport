@@ -29,7 +29,7 @@ interface RouteOption {
   color: string | null;
 }
 
-type DriverStep = 'select' | 'tracking';
+type DriverStep = 'select' | 'locating' | 'tracking';
 
 export default function DriverApp() {
   // Selection state
