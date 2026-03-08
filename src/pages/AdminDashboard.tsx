@@ -53,6 +53,8 @@ export default function AdminDashboard() {
   const [gmapsLink, setGmapsLink] = useState('');
   const [gmapsLoading, setGmapsLoading] = useState(false);
   const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [resetDriverId, setResetDriverId] = useState<string | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
 
   useEffect(() => {
     fetchAll();
