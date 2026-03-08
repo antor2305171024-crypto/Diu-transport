@@ -480,8 +480,8 @@ export default function DriverApp() {
             {/* Form card */}
             <div className="rounded-3xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-8 shadow-2xl space-y-5">
               <div>
-                <h2 className="text-2xl font-bold text-white mb-1">ট্র্যাকিং শুরু করুন</h2>
-                <p className="text-white/40 text-sm">বাস এবং রুট সিলেক্ট করে যাত্রা শুরু করুন</p>
+                <h2 className="text-2xl font-bold text-white mb-1">যাত্রা শুরু করুন</h2>
+                <p className="text-white/40 text-sm">বাস নম্বর ও রুট দিয়ে যাত্রা শুরু করুন</p>
               </div>
 
               {/* Bus number input */}
@@ -525,7 +525,7 @@ export default function DriverApp() {
                 disabled={!busNumberInput.trim() || !selectedRouteId}
                 className="w-full h-14 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold text-lg hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-2"
               >
-                ট্র্যাকিং শুরু করুন
+                যাত্রা শুরু করুন
                 <ChevronRight className="w-5 h-5 ml-2" />
               </Button>
             </div>
