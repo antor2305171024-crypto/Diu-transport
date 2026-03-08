@@ -3,6 +3,7 @@ import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useLocation } from '@/hooks/useLocation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -84,11 +85,11 @@ function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDiv
 
 export default function StudentMap() {
   const { signOut } = useAuth();
+  const { userLocation } = useLocation();
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
   const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
   const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [showAnnouncements, setShowAnnouncements] = useState(false);
   const [showRouteSearch, setShowRouteSearch] = useState(false);
@@ -139,19 +140,7 @@ export default function StudentMap() {
     };
   }, []);
 
-  // Get user location & watch for updates
-  useEffect(() => {
-    if (!navigator.geolocation) {
-      setUserLocation({ lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] });
-      return;
-    }
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setUserLocation({ lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] }),
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
-    );
-    return () => { navigator.geolocation.clearWatch(watchId); };
-  }, []);
+  // User location now comes from global LocationProvider
 
   // User location marker (Google Maps-style blue dot)
   useEffect(() => {
