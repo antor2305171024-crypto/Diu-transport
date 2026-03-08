@@ -500,20 +500,39 @@ export default function DriverApp() {
               </Button>
             </div>
 
-            {/* Safety note */}
+            {/* Animated shimmer notice */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="mt-6 rounded-2xl bg-white/[0.05] border border-amber-500/20 backdrop-blur-sm p-4"
+              className="mt-6 relative rounded-2xl p-[2px] overflow-hidden"
             >
-              <div className="flex items-start gap-3">
-                <span className="text-2xl">⚠️</span>
-                <div>
-                  <h4 className="font-bold text-white text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
-                  <p className="text-xs text-white/40 leading-relaxed">
-                    ছাত্র-ছাত্রীদের <span className="font-semibold text-white/70">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন।
-                  </p>
+              {/* Rotating gradient border */}
+              <div
+                className="absolute inset-0 rounded-2xl"
+                style={{
+                  background: 'conic-gradient(from 0deg, hsl(var(--primary)), hsl(var(--accent)), hsl(262,83%,58%), hsl(330,80%,55%), hsl(var(--primary)))',
+                  animation: 'spin 3s linear infinite',
+                }}
+              />
+              {/* Inner glow pulse */}
+              <div
+                className="absolute inset-0 rounded-2xl opacity-50"
+                style={{
+                  background: 'conic-gradient(from 180deg, transparent, hsl(var(--primary)/0.6), transparent)',
+                  animation: 'spin 3s linear infinite',
+                }}
+              />
+              {/* Content */}
+              <div className="relative rounded-[14px] bg-[hsl(222,47%,8%)] backdrop-blur-xl p-4">
+                <div className="flex items-start gap-3">
+                  <span className="text-2xl">⚠️</span>
+                  <div>
+                    <h4 className="font-bold text-white text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
+                    <p className="text-xs text-white/50 leading-relaxed">
+                      ছাত্র-ছাত্রীদের <span className="font-semibold text-white/80">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন।
+                    </p>
+                  </div>
                 </div>
               </div>
             </motion.div>
