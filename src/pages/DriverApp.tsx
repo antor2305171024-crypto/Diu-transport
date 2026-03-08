@@ -3,6 +3,7 @@ import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight } from 'lucide-react';
@@ -37,7 +38,7 @@ export default function DriverApp() {
   const [routes, setRoutes] = useState<RouteOption[]>([]);
   const [selectedBusId, setSelectedBusId] = useState<string>('');
   const [selectedRouteId, setSelectedRouteId] = useState<string>('');
-
+  const [busNumberInput, setBusNumberInput] = useState<string>('');
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -305,9 +306,31 @@ export default function DriverApp() {
     }
   };
 
-  const handleStartDriving = () => {
-    if (!selectedBusId) { toast.error('বাস সিলেক্ট করুন'); return; }
+  const handleStartDriving = async () => {
+    if (!busNumberInput.trim()) { toast.error('বাস নম্বর দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
+
+    // Find matching bus
+    const matchedBus = buses.find(b => b.bus_number.toLowerCase() === busNumberInput.trim().toLowerCase());
+    if (!matchedBus) {
+      toast.error('এই নম্বরের কোনো বাস পাওয়া যায়নি। সঠিক বাস নম্বর দিন।');
+      return;
+    }
+
+    // Check if bus is already being tracked by someone else
+    const { data: activeLoc } = await supabase
+      .from('bus_locations')
+      .select('id, driver_name')
+      .eq('bus_id', matchedBus.id)
+      .eq('is_tracking', true)
+      .maybeSingle();
+
+    if (activeLoc) {
+      toast.error(`এই বাস (${matchedBus.bus_number}) ইতিমধ্যে ট্র্যাকিং চালু আছে${activeLoc.driver_name ? ` — ${activeLoc.driver_name}` : ''}। আপনার গাড়ির সঠিক নম্বর দিন।`);
+      return;
+    }
+
+    setSelectedBusId(matchedBus.id);
     setStep('tracking');
   };
 
@@ -448,23 +471,17 @@ export default function DriverApp() {
                 <p className="text-white/40 text-sm">বাস এবং রুট সিলেক্ট করে যাত্রা শুরু করুন</p>
               </div>
 
-              {/* Bus selection */}
+              {/* Bus number input */}
               <div className="space-y-1.5">
                 <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
-                  <Bus className="w-3.5 h-3.5" /> বাস সিলেক্ট
+                  <Bus className="w-3.5 h-3.5" /> বাস নম্বর দিন
                 </label>
-                <Select value={selectedBusId} onValueChange={setSelectedBusId}>
-                  <SelectTrigger className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all [&>span]:text-white/50">
-                    <SelectValue placeholder="বাস নম্বর বেছে নিন..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {buses.map(bus => (
-                      <SelectItem key={bus.id} value={bus.id}>
-                        🚌 {bus.bus_number} ({bus.capacity} সিট)
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Input
+                  placeholder="যেমন: Bus-01"
+                  value={busNumberInput}
+                  onChange={e => setBusNumberInput(e.target.value)}
+                  className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                />
               </div>
 
               {/* Route selection */}
@@ -492,7 +509,7 @@ export default function DriverApp() {
               {/* Start button */}
               <Button
                 onClick={handleStartDriving}
-                disabled={!selectedBusId || !selectedRouteId}
+                disabled={!busNumberInput.trim() || !selectedRouteId}
                 className="w-full h-14 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold text-lg hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-2"
               >
                 ট্র্যাকিং শুরু করুন
