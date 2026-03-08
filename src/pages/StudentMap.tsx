@@ -808,6 +808,12 @@ export default function StudentMap() {
     searchMarkersRef.current.forEach(m => m.remove());
     searchMarkersRef.current = [];
 
+    // Remove previous route info marker
+    if (routeInfoMarkerRef.current) {
+      routeInfoMarkerRef.current.remove();
+      routeInfoMarkerRef.current = null;
+    }
+
     if (!matchingRouteSegment || matchingRouteSegment.stops.length < 2) return;
 
     let cancelled = false;
