@@ -10,15 +10,13 @@ export default function Index() {
   useEffect(() => {
     if (loading) return;
     if (!user) {
-      navigate('/login');
+      // Default: go to student map (public)
+      navigate('/map');
       return;
     }
     switch (role) {
       case 'admin':
         navigate('/admin');
-        break;
-      case 'driver':
-        navigate('/driver');
         break;
       default:
         navigate('/map');

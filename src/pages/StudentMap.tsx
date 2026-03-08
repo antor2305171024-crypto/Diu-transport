@@ -22,6 +22,7 @@ import {
 interface BusWithDetails extends BusLocation {
   bus_number?: string;
   route_name?: string;
+  route_id?: string;
   capacity?: number;
   driver_name?: string;
 }
@@ -278,12 +279,17 @@ export default function StudentMap() {
     setNearbyBuses(busesWithDist.slice(0, 5));
   }, [buses, userLocation, welcomeStep, routesWithStops]);
 
-  // Update bus markers
+  // Update bus markers — filter by selected route
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
-    const currentIds = new Set(buses.map(b => b.id));
+    // Filter buses: if a route is selected, only show buses on that route
+    const visibleBuses = selectedRoute
+      ? buses.filter(b => (b as any).route_id === selectedRoute)
+      : buses;
+
+    const currentIds = new Set(visibleBuses.map(b => b.id));
 
     busMarkersRef.current.forEach((marker, id) => {
       if (!currentIds.has(id)) {
@@ -292,7 +298,7 @@ export default function StudentMap() {
       }
     });
 
-    buses.forEach((bus) => {
+    visibleBuses.forEach((bus) => {
       const existing = busMarkersRef.current.get(bus.id);
       if (existing) {
         existing.setLngLat([bus.longitude, bus.latitude]);
@@ -309,13 +315,13 @@ export default function StudentMap() {
       }
     });
 
-    if (buses.length > 0 && !hasFitBoundsRef.current) {
+    if (visibleBuses.length > 0 && !hasFitBoundsRef.current) {
       const bounds = new mapboxgl.LngLatBounds();
-      buses.forEach(b => bounds.extend([b.longitude, b.latitude]));
+      visibleBuses.forEach(b => bounds.extend([b.longitude, b.latitude]));
       map.fitBounds(bounds, { padding: 50, maxZoom: 15 });
       hasFitBoundsRef.current = true;
     }
-  }, [buses]);
+  }, [buses, selectedRoute]);
 
   // Update click handlers when buses change
   useEffect(() => {
@@ -337,23 +343,12 @@ export default function StudentMap() {
       .eq('is_tracking', true);
 
     if (data) {
-      const driverIds = [...new Set(data.map((d: any) => d.driver_id).filter(Boolean))];
-      let driverMap: Record<string, string> = {};
-      if (driverIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('user_id, full_name')
-          .in('user_id', driverIds);
-        if (profiles) {
-          driverMap = Object.fromEntries(profiles.map(p => [p.user_id, p.full_name || '']));
-        }
-      }
-
       const mapped: BusWithDetails[] = data.map((d: any) => ({
         ...d,
         bus_number: d.buses?.bus_number,
         capacity: d.buses?.capacity,
-        driver_name: d.driver_id ? driverMap[d.driver_id] : undefined,
+        route_id: d.route_id,
+        driver_name: d.driver_name || undefined,
       }));
       setBuses(mapped);
       if (selectedBus) {

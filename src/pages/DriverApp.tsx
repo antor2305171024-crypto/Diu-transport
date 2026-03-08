@@ -1,11 +1,11 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
-import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { motion } from 'framer-motion';
-import { Bus, Power, PowerOff, LogOut, Wifi, WifiOff, Navigation } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
 import { toast } from 'sonner';
 import {
@@ -16,9 +16,29 @@ import {
   getRoutePath,
 } from '@/lib/routeService';
 
+interface BusOption {
+  id: string;
+  bus_number: string;
+  capacity: number;
+}
+
+interface RouteOption {
+  id: string;
+  name: string;
+  color: string | null;
+}
+
+type DriverStep = 'select' | 'tracking';
+
 export default function DriverApp() {
-  const { user, signOut } = useAuth();
-  const [assignment, setAssignment] = useState<any>(null);
+  // Selection state
+  const [step, setStep] = useState<DriverStep>('select');
+  const [buses, setBuses] = useState<BusOption[]>([]);
+  const [routes, setRoutes] = useState<RouteOption[]>([]);
+  const [selectedBusId, setSelectedBusId] = useState<string>('');
+  const [selectedRouteId, setSelectedRouteId] = useState<string>('');
+
+  // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [seatStatus, setSeatStatus] = useState('empty');
@@ -32,23 +52,35 @@ export default function DriverApp() {
   const stopMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const routeSourceIdRef = useRef<string | null>(null);
 
+  // Fetch buses and routes on mount
   useEffect(() => {
-    if (user) fetchAssignment();
-    return () => {
-      if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
-        watchIdRef.current = null;
-      }
-      if (intervalRef.current) {
-        clearInterval(intervalRef.current);
-        intervalRef.current = null;
-      }
-    };
-  }, [user]);
+    fetchOptions();
+    return () => cleanup();
+  }, []);
 
-  // Initialize map
+  const cleanup = () => {
+    if (watchIdRef.current !== null) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  };
+
+  const fetchOptions = async () => {
+    const [{ data: busData }, { data: routeData }] = await Promise.all([
+      supabase.from('buses').select('id, bus_number, capacity').eq('is_active', true).order('bus_number'),
+      supabase.from('routes').select('id, name, color').eq('is_active', true).order('name'),
+    ]);
+    if (busData) setBuses(busData);
+    if (routeData) setRoutes(routeData);
+  };
+
+  // Initialize map when entering tracking step
   useEffect(() => {
-    if (!mapContainerRef.current || mapRef.current) return;
+    if (step !== 'tracking' || !mapContainerRef.current || mapRef.current) return;
     mapboxgl.accessToken = MAPBOX_TOKEN;
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
@@ -59,21 +91,20 @@ export default function DriverApp() {
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     map.on('load', () => setMapLoaded(true));
     mapRef.current = map;
-    return () => { map.remove(); mapRef.current = null; };
-  }, []);
+    return () => { map.remove(); mapRef.current = null; setMapLoaded(false); };
+  }, [step]);
 
-  // Draw assigned route + stops on map
+  // Draw route + stops on map
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded || !assignment?.route_id) return;
+    if (!map || !mapLoaded || !selectedRouteId) return;
 
     let cancelled = false;
 
     const drawRoute = async () => {
-      // Fetch route + stops
       const [{ data: routeData }, { data: stopsData }] = await Promise.all([
-        supabase.from('routes').select('*').eq('id', assignment.route_id).single(),
-        supabase.from('route_stops').select('*').eq('route_id', assignment.route_id).order('stop_order'),
+        supabase.from('routes').select('*').eq('id', selectedRouteId).single(),
+        supabase.from('route_stops').select('*').eq('route_id', selectedRouteId).order('stop_order'),
       ]);
       if (cancelled || !routeData) return;
 
@@ -119,7 +150,6 @@ export default function DriverApp() {
 
       // Draw stops
       stops.forEach((stop: any, idx: number) => {
-        // Stop dot
         const dotEl = document.createElement('div');
         dotEl.innerHTML = `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid white;box-shadow:0 2px 8px rgba(0,0,0,0.3);"></div>`;
         const dotMarker = new mapboxgl.Marker({ element: dotEl, anchor: 'center' })
@@ -134,7 +164,6 @@ export default function DriverApp() {
         dotMarker.setPopup(popup);
         stopMarkersRef.current.push(dotMarker);
 
-        // Label
         const labelEl = document.createElement('div');
         labelEl.innerHTML = `<div style="background:${color};color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.25);font-family:'Plus Jakarta Sans',system-ui;">${idx + 1}. ${stop.name}</div>`;
         const label = new mapboxgl.Marker({ element: labelEl, anchor: 'bottom', offset: [0, -10] })
@@ -154,9 +183,9 @@ export default function DriverApp() {
 
     drawRoute();
     return () => { cancelled = true; };
-  }, [assignment, mapLoaded]);
+  }, [selectedRouteId, mapLoaded]);
 
-  // Update user location marker on map
+  // Update user location marker
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded || !currentLocation) return;
@@ -178,68 +207,33 @@ export default function DriverApp() {
     const marker = new mapboxgl.Marker({ element: el, anchor: 'center' })
       .setLngLat([currentLocation.lng, currentLocation.lat])
       .addTo(map);
-
-    const popup = new mapboxgl.Popup({ offset: 15 }).setHTML(`
-      <div style="font-family:'Plus Jakarta Sans',system-ui;padding:4px 0;">
-        <strong style="font-size:13px;">📍 আমার অবস্থান</strong><br/>
-        <span style="font-size:10px;color:#666;">${currentLocation.lat.toFixed(5)}, ${currentLocation.lng.toFixed(5)}</span>
-      </div>
-    `);
-    marker.setPopup(popup);
     userMarkerRef.current = marker;
-
     map.flyTo({ center: [currentLocation.lng, currentLocation.lat], zoom: 15 });
   }, [currentLocation, mapLoaded]);
 
-  const fetchAssignment = async () => {
-    const { data } = await supabase
-      .from('driver_assignments')
-      .select('*, buses:bus_id(bus_number, capacity), routes:route_id(name)')
-      .eq('driver_id', user!.id)
-      .eq('is_active', true)
-      .maybeSingle();
-    setAssignment(data);
-  };
+  const selectedBus = buses.find(b => b.id === selectedBusId);
+  const selectedRoute = routes.find(r => r.id === selectedRouteId);
 
   const sendLocation = useCallback(async (lat: number, lng: number) => {
-    if (!assignment) return;
-
-    const { data: existing } = await supabase
-      .from('bus_locations')
-      .select('id')
-      .eq('bus_id', assignment.bus_id)
-      .maybeSingle();
-
-    if (existing) {
-      await supabase
-        .from('bus_locations')
-        .update({
-          latitude: lat, longitude: lng,
-          seat_status: seatStatus, is_tracking: true,
-          driver_id: user!.id, speed: 0,
-        })
-        .eq('id', existing.id);
-    } else {
-      await supabase
-        .from('bus_locations')
-        .insert({
-          bus_id: assignment.bus_id, driver_id: user!.id,
-          latitude: lat, longitude: lng,
-          seat_status: seatStatus, is_tracking: true,
-        });
-    }
-
-    await supabase.from('tracking_logs').insert({
-      bus_id: assignment.bus_id, driver_id: user!.id,
-      latitude: lat, longitude: lng, seat_status: seatStatus,
+    if (!selectedBusId) return;
+    await supabase.functions.invoke('update-bus-location', {
+      body: {
+        bus_id: selectedBusId,
+        route_id: selectedRouteId || null,
+        latitude: lat,
+        longitude: lng,
+        seat_status: seatStatus,
+        driver_name: selectedBus?.bus_number || 'Driver',
+        is_tracking: true,
+        speed: 0,
+      },
     });
-
     setLastUpdate(new Date());
-  }, [assignment, seatStatus, user]);
+  }, [selectedBusId, selectedRouteId, seatStatus, selectedBus]);
 
   const startTracking = async () => {
     if (!navigator.geolocation) {
-      toast.error('GPS not supported on this device');
+      toast.error('GPS এই ডিভাইসে সাপোর্ট করে না');
       return;
     }
 
@@ -253,7 +247,7 @@ export default function DriverApp() {
       setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
       await sendLocation(pos.coords.latitude, pos.coords.longitude);
       setIsTracking(true);
-      toast.success('Tracking started!');
+      toast.success('ট্র্যাকিং চালু হয়েছে!');
 
       watchIdRef.current = navigator.geolocation.watchPosition(
         (pos) => setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
@@ -269,21 +263,23 @@ export default function DriverApp() {
         );
       }, 5000);
     } catch {
-      toast.error('GPS permission denied. Please enable location access.');
+      toast.error('GPS পারমিশন দিন। লোকেশন অ্যাক্সেস চালু করুন।');
     }
   };
 
   const stopTracking = async () => {
-    if (watchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
-    }
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    if (assignment) {
-      await supabase.from('bus_locations').update({ is_tracking: false }).eq('bus_id', assignment.bus_id);
+    cleanup();
+    if (selectedBusId) {
+      await supabase.functions.invoke('update-bus-location', {
+        body: {
+          bus_id: selectedBusId,
+          route_id: selectedRouteId || null,
+          latitude: currentLocation?.lat || 0,
+          longitude: currentLocation?.lng || 0,
+          seat_status: seatStatus,
+          is_tracking: false,
+        },
+      });
     }
     setIsTracking(false);
   };
@@ -293,7 +289,7 @@ export default function DriverApp() {
     if (isTracking && currentLocation) {
       await sendLocation(currentLocation.lat, currentLocation.lng);
     }
-    toast.success('Seat status updated');
+    toast.success('সিট স্ট্যাটাস আপডেট হয়েছে');
   };
 
   const seatColorClass = (status: string) => {
@@ -309,6 +305,120 @@ export default function DriverApp() {
     }
   };
 
+  const handleStartDriving = () => {
+    if (!selectedBusId) { toast.error('বাস সিলেক্ট করুন'); return; }
+    if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
+    setStep('tracking');
+  };
+
+  const handleBack = async () => {
+    if (isTracking) await stopTracking();
+    // Clean up map
+    if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
+    userMarkerRef.current = null;
+    stopMarkersRef.current = [];
+    routeSourceIdRef.current = null;
+    setStep('select');
+    setIsTracking(false);
+    setCurrentLocation(null);
+    setMapLoaded(false);
+  };
+
+  // === SELECTION SCREEN ===
+  if (step === 'select') {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-md space-y-6"
+        >
+          {/* Logo */}
+          <div className="text-center mb-8">
+            <div className="w-20 h-20 rounded-3xl gradient-primary flex items-center justify-center mx-auto mb-4 shadow-xl">
+              <Bus className="w-10 h-10 text-primary-foreground" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground">UniTrack Driver</h1>
+            <p className="text-muted-foreground text-sm mt-1">বাস এবং রুট সিলেক্ট করে ট্র্যাকিং শুরু করুন</p>
+          </div>
+
+          {/* Selection card */}
+          <div className="glass-card p-6 space-y-5">
+            {/* Bus selection */}
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Bus className="w-4 h-4 text-primary" />
+                আপনার বাস সিলেক্ট করুন
+              </label>
+              <Select value={selectedBusId} onValueChange={setSelectedBusId}>
+                <SelectTrigger className="h-12 rounded-xl text-base">
+                  <SelectValue placeholder="বাস নম্বর বেছে নিন..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {buses.map(bus => (
+                    <SelectItem key={bus.id} value={bus.id}>
+                      🚌 {bus.bus_number} ({bus.capacity} সিট)
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Route selection */}
+            <div className="space-y-2">
+              <label className="text-sm font-semibold text-foreground flex items-center gap-2">
+                <Navigation className="w-4 h-4 text-primary" />
+                আপনি কোন পথে যাত্রা করবেন?
+              </label>
+              <Select value={selectedRouteId} onValueChange={setSelectedRouteId}>
+                <SelectTrigger className="h-12 rounded-xl text-base">
+                  <SelectValue placeholder="রুট বেছে নিন..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {routes.map(route => (
+                    <SelectItem key={route.id} value={route.id}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="w-3 h-3 rounded-full inline-block"
+                          style={{ background: route.color || '#3B82F6' }}
+                        />
+                        {route.name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Start button */}
+            <Button
+              onClick={handleStartDriving}
+              disabled={!selectedBusId || !selectedRouteId}
+              className="w-full h-14 rounded-2xl text-lg font-bold gradient-primary text-primary-foreground hover:opacity-90 transition-opacity mt-2"
+            >
+              ট্র্যাকিং শুরু করুন
+              <ChevronRight className="w-5 h-5 ml-2" />
+            </Button>
+          </div>
+
+          {/* Safety note */}
+          <div className="glass-card p-4 border-l-4 border-warning">
+            <div className="flex items-start gap-3">
+              <span className="text-2xl">⚠️</span>
+              <div>
+                <h4 className="font-bold text-foreground text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  ছাত্র-ছাত্রীদের <span className="font-semibold text-foreground">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন।
+                </p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
+  // === TRACKING SCREEN ===
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -319,15 +429,21 @@ export default function DriverApp() {
               <Bus className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="font-bold text-primary-foreground">UniTrack Driver</h1>
+              <h1 className="font-bold text-primary-foreground">
+                {selectedBus?.bus_number || 'Bus'}
+              </h1>
               <p className="text-xs text-primary-foreground/70">
-                {assignment?.buses?.bus_number || 'No bus assigned'}
-                {assignment?.routes?.name && ` • ${assignment.routes.name}`}
+                {selectedRoute?.name || 'Route'}
               </p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl" onClick={signOut}>
-            <LogOut className="w-5 h-5" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl text-xs"
+            onClick={handleBack}
+          >
+            বাস পরিবর্তন
           </Button>
         </div>
 
@@ -339,11 +455,11 @@ export default function DriverApp() {
             <WifiOff className="w-5 h-5 text-primary-foreground/50" />
           )}
           <span className="text-primary-foreground/90 text-sm">
-            {isTracking ? 'Tracking Active' : 'Not Tracking'}
+            {isTracking ? 'ট্র্যাকিং চালু আছে' : 'ট্র্যাকিং বন্ধ'}
           </span>
           {lastUpdate && (
             <span className="text-primary-foreground/50 text-xs ml-auto">
-              Last: {lastUpdate.toLocaleTimeString()}
+              সর্বশেষ: {lastUpdate.toLocaleTimeString()}
             </span>
           )}
         </div>
@@ -358,7 +474,6 @@ export default function DriverApp() {
             className="w-full rounded-xl overflow-hidden"
             style={{ height: 280 }}
           />
-          {/* Center on me button */}
           {currentLocation && (
             <button
               onClick={centerOnMe}
@@ -370,30 +485,6 @@ export default function DriverApp() {
           )}
         </motion.div>
 
-        {/* Safety Reminder */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.03 }}
-          className="glass-card p-4 border-l-4 border-warning"
-        >
-          <div className="flex items-start gap-3">
-            <motion.div
-              animate={{ scale: [1, 1.15, 1] }}
-              transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-              className="text-2xl mt-0.5"
-            >
-              ⚠️
-            </motion.div>
-            <div>
-              <h4 className="font-bold text-foreground text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                ছাত্র-ছাত্রীদের <span className="font-semibold text-foreground">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন। রাস্তার মাঝখানে কখনো থামবেন না। যাত্রীদের নিরাপত্তা সর্বপ্রথম!
-              </p>
-            </div>
-          </div>
-        </motion.div>
-
         {/* Track button card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -401,113 +492,89 @@ export default function DriverApp() {
           transition={{ delay: 0.05 }}
           className="glass-card p-5"
         >
-          {!assignment ? (
-            <div className="text-center py-8">
-              <Bus className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="font-semibold text-foreground">কোনো বাস অ্যাসাইন করা হয়নি</p>
-              <p className="text-sm text-muted-foreground">অ্যাডমিনের সাথে যোগাযোগ করুন</p>
+          {currentLocation && (
+            <div className="flex items-center gap-2 mb-3 px-3 py-2 bg-muted rounded-xl">
+              <Navigation className="w-4 h-4 text-primary" />
+              <span className="text-xs text-muted-foreground font-mono">
+                {currentLocation.lat.toFixed(5)}, {currentLocation.lng.toFixed(5)}
+              </span>
             </div>
-          ) : (
-            <>
-              <div className="flex items-center gap-4 mb-4">
-                <div className="w-12 h-12 rounded-2xl gradient-primary flex items-center justify-center">
-                  <Bus className="w-6 h-6 text-primary-foreground" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-bold text-foreground">{assignment.buses?.bus_number}</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {assignment.routes?.name || 'রুট নেই'} • {assignment.buses?.capacity} সিট
-                  </p>
-                </div>
-              </div>
-
-              {currentLocation && (
-                <div className="flex items-center gap-2 mb-3 px-3 py-2 bg-muted rounded-xl">
-                  <Navigation className="w-4 h-4 text-primary" />
-                  <span className="text-xs text-muted-foreground font-mono">
-                    {currentLocation.lat.toFixed(5)}, {currentLocation.lng.toFixed(5)}
-                  </span>
-                </div>
-              )}
-
-              <Button
-                onClick={isTracking ? stopTracking : startTracking}
-                className={`w-full h-12 rounded-2xl text-base font-bold ${
-                  isTracking
-                    ? 'gradient-danger text-primary-foreground'
-                    : 'gradient-success text-primary-foreground'
-                } hover:opacity-90 transition-opacity`}
-              >
-                {isTracking ? (
-                  <><PowerOff className="w-5 h-5 mr-2" /> ট্র্যাকিং বন্ধ করুন</>
-                ) : (
-                  <><Power className="w-5 h-5 mr-2" /> ট্র্যাকিং চালু করুন</>
-                )}
-              </Button>
-
-              {/* Tracking status message */}
-              <motion.div
-                key={isTracking ? 'on' : 'off'}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
-                className={`mt-3 p-3 rounded-xl flex items-center gap-3 ${
-                  isTracking ? 'bg-green-500/10 border border-green-500/20' : 'bg-muted'
-                }`}
-              >
-                {isTracking ? (
-                  <>
-                    <motion.div
-                      animate={{ scale: [1, 1.3, 1], opacity: [1, 0.5, 1] }}
-                      transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
-                      className="w-3 h-3 rounded-full bg-green-500 shrink-0"
-                    />
-                    <span className="text-sm font-semibold text-green-700 dark:text-green-400">
-                      ✅ আপনার ট্র্যাকিং চালু আছে — ছাত্র-ছাত্রীরা আপনার লোকেশন দেখতে পাচ্ছে
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <div className="w-3 h-3 rounded-full bg-muted-foreground/30 shrink-0" />
-                    <span className="text-sm text-muted-foreground">
-                      ট্র্যাকিং বন্ধ আছে — চালু করতে উপরের বাটনে ক্লিক করুন
-                    </span>
-                  </>
-                )}
-              </motion.div>
-            </>
           )}
+
+          <Button
+            onClick={isTracking ? stopTracking : startTracking}
+            className={`w-full h-12 rounded-2xl text-base font-bold ${
+              isTracking
+                ? 'gradient-danger text-primary-foreground'
+                : 'gradient-success text-primary-foreground'
+            } hover:opacity-90 transition-opacity`}
+          >
+            {isTracking ? (
+              <><PowerOff className="w-5 h-5 mr-2" /> ট্র্যাকিং বন্ধ করুন</>
+            ) : (
+              <><Power className="w-5 h-5 mr-2" /> ট্র্যাকিং চালু করুন</>
+            )}
+          </Button>
+
+          {/* Tracking status message */}
+          <motion.div
+            key={isTracking ? 'on' : 'off'}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className={`mt-3 p-3 rounded-xl flex items-center gap-3 ${
+              isTracking ? 'bg-green-500/10 border border-green-500/20' : 'bg-muted'
+            }`}
+          >
+            {isTracking ? (
+              <>
+                <motion.div
+                  animate={{ scale: [1, 1.3, 1], opacity: [1, 0.5, 1] }}
+                  transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
+                  className="w-3 h-3 rounded-full bg-green-500 shrink-0"
+                />
+                <span className="text-sm font-semibold text-green-700 dark:text-green-400">
+                  ✅ ট্র্যাকিং চালু — ছাত্র-ছাত্রীরা আপনার লোকেশন দেখতে পাচ্ছে
+                </span>
+              </>
+            ) : (
+              <>
+                <div className="w-3 h-3 rounded-full bg-muted-foreground/30 shrink-0" />
+                <span className="text-sm text-muted-foreground">
+                  ট্র্যাকিং বন্ধ আছে — চালু করতে উপরের বাটনে ক্লিক করুন
+                </span>
+              </>
+            )}
+          </motion.div>
         </motion.div>
 
         {/* Seat status */}
-        {assignment && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="glass-card p-5"
-          >
-            <h3 className="font-bold text-foreground mb-3">সিট প্রাপ্যতা</h3>
-            <div className="grid grid-cols-2 gap-3">
-              {SEAT_STATUSES.map((status) => (
-                <button
-                  key={status.value}
-                  onClick={() => updateSeatStatus(status.value)}
-                  className={`p-3 rounded-2xl text-left transition-all ${
-                    seatStatus === status.value
-                      ? `${seatColorClass(status.value)} ring-2 ring-offset-2 ring-primary scale-[1.02]`
-                      : 'bg-muted hover:bg-muted/80'
-                  }`}
-                >
-                  <span className="text-lg mb-1 block">{status.icon}</span>
-                  <span className={`text-sm font-semibold ${seatStatus === status.value ? '' : 'text-foreground'}`}>
-                    {status.label}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </motion.div>
-        )}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className="glass-card p-5"
+        >
+          <h3 className="font-bold text-foreground mb-3">সিট প্রাপ্যতা</h3>
+          <div className="grid grid-cols-2 gap-3">
+            {SEAT_STATUSES.map((status) => (
+              <button
+                key={status.value}
+                onClick={() => updateSeatStatus(status.value)}
+                className={`p-3 rounded-2xl text-left transition-all ${
+                  seatStatus === status.value
+                    ? `${seatColorClass(status.value)} ring-2 ring-offset-2 ring-primary scale-[1.02]`
+                    : 'bg-muted hover:bg-muted/80'
+                }`}
+              >
+                <span className="text-lg mb-1 block">{status.icon}</span>
+                <span className={`text-sm font-semibold ${seatStatus === status.value ? '' : 'text-foreground'}`}>
+                  {status.label}
+                </span>
+              </button>
+            ))}
+          </div>
+        </motion.div>
       </div>
     </div>
   );
