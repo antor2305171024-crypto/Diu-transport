@@ -16,25 +16,6 @@ import {
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
 
-  const resetDriverPasswordFn = async () => {
-    if (!resetDriverId || !resetPassword) return;
-    if (resetPassword.length < 6) { toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'); return; }
-    try {
-      const { data, error } = await supabase.functions.invoke('reset-driver-password', {
-        body: { userId: resetDriverId, newPassword: resetPassword },
-      });
-      if (error) { toast.error(error.message); return; }
-      if (data?.error) { toast.error(data.error); return; }
-      const driverEmail = drivers.find(d => d.user_id === resetDriverId)?.profiles?.email || '';
-      setCreatedCredentials({ email: driverEmail, password: resetPassword });
-      setResetDriverId(null);
-      setResetPassword('');
-    } catch (err: any) {
-      toast.error(err.message || 'Password reset failed');
-    }
-  };
-
-
 export default function AdminDashboard() {
   const { signOut, user } = useAuth();
   const [buses, setBuses] = useState<BusType[]>([]);
