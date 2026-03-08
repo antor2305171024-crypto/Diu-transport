@@ -52,6 +52,7 @@ export default function AdminDashboard() {
   const [geoSaving, setGeoSaving] = useState(false);
   const [gmapsLink, setGmapsLink] = useState('');
   const [gmapsLoading, setGmapsLoading] = useState(false);
+  const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null);
 
   useEffect(() => {
     fetchAll();
