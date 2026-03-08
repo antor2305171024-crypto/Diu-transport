@@ -349,17 +349,10 @@ export default function StudentMap() {
     }
   }, [buses, selectedRoute, mapLoaded]);
 
-  // Update click handlers when buses change
+  // Keep a ref of latest buses data for click handlers
+  const busesDataRef = useRef<BusWithDetails[]>([]);
   useEffect(() => {
-    buses.forEach((bus) => {
-      const marker = busMarkersRef.current.get(bus.id);
-      if (marker) {
-        const el = marker.getElement();
-        const newEl = el.cloneNode(true) as HTMLElement;
-        newEl.addEventListener('click', () => setSelectedBus(bus));
-        el.parentNode?.replaceChild(newEl, el);
-      }
-    });
+    busesDataRef.current = buses;
   }, [buses]);
 
   const fetchBuses = async () => {
