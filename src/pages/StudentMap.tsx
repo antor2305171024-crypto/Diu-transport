@@ -91,6 +91,7 @@ export default function StudentMap() {
   const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
   const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
+  const [readAnnouncementIds, setReadAnnouncementIds] = useState<Set<string>>(new Set());
   const [showAnnouncements, setShowAnnouncements] = useState(false);
   const [showRouteSearch, setShowRouteSearch] = useState(false);
   const [originStop, setOriginStop] = useState<string | null>(null);
@@ -977,14 +978,23 @@ export default function StudentMap() {
               variant="ghost"
               size="icon"
               className="relative rounded-xl"
-              onClick={() => { setShowAnnouncements(!showAnnouncements); setShowRouteSearch(false); }}
+              onClick={() => {
+                if (!showAnnouncements) {
+                  setReadAnnouncementIds(new Set(announcements.map(a => a.id)));
+                }
+                setShowAnnouncements(!showAnnouncements);
+                setShowRouteSearch(false);
+              }}
             >
               <Bell className="w-5 h-5" />
-              {announcements.length > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full gradient-danger text-[10px] text-primary-foreground flex items-center justify-center">
-                  {announcements.length}
-                </span>
-              )}
+              {(() => {
+                const unread = announcements.filter(a => !readAnnouncementIds.has(a.id)).length;
+                return unread > 0 ? (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full gradient-danger text-[10px] text-primary-foreground flex items-center justify-center">
+                    {unread}
+                  </span>
+                ) : null;
+              })()}
             </Button>
             <Button variant="ghost" size="icon" className="rounded-xl" onClick={signOut}>
               <LogOut className="w-5 h-5" />
