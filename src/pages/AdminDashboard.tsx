@@ -191,19 +191,23 @@ export default function AdminDashboard() {
 
   const createDriver = async () => {
     if (!driverEmail || !driverPassword) return;
-    // Sign up the driver (they'll get student role by default via trigger)
-    const { data, error } = await supabase.auth.signUp({
-      email: driverEmail,
-      password: driverPassword,
-      options: { data: { full_name: driverName } },
-    });
-    if (error) { toast.error(error.message); return; }
-    if (data.user) {
-      // Change role to driver
-      await supabase.from('user_roles').update({ role: 'driver' as any }).eq('user_id', data.user.id);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-driver`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session?.access_token}`,
+        },
+        body: JSON.stringify({ email: driverEmail, password: driverPassword, fullName: driverName }),
+      });
+      const result = await res.json();
+      if (result.error) { toast.error(result.error); return; }
       toast.success('Driver account created');
       setDriverEmail(''); setDriverPassword(''); setDriverName('');
       fetchDrivers();
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to create driver');
     }
   };
 
