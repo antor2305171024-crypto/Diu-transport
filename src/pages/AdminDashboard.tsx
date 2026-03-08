@@ -835,6 +835,23 @@ export default function AdminDashboard() {
                     <UserPlus className="w-4 h-4 mr-2" /> Create Driver
                   </Button>
                 </div>
+                {drivers.length > 0 && (
+                  <div className="space-y-2 mt-4 pt-4 border-t border-border">
+                    <p className="text-xs text-muted-foreground font-medium">Existing Drivers</p>
+                    {drivers.map((d: any) => (
+                      <div key={d.user_id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
+                        <Users className="w-4 h-4 text-primary" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium text-foreground">{d.profiles?.full_name || d.profiles?.email || d.user_id}</p>
+                          <p className="text-xs text-muted-foreground">{d.profiles?.email}</p>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="glass-card p-5">
