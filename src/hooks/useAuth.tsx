@@ -77,7 +77,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUser(null);
     setRole(null);
-    await supabase.auth.signOut();
+    // Fire and forget - redirect immediately regardless of signOut result
+    supabase.auth.signOut().catch(() => {});
     window.location.href = '/login';
   };
 

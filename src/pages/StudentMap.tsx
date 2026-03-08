@@ -1514,6 +1514,10 @@ export default function StudentMap() {
                 <div className="flex items-center gap-2">
                   <span className="text-lg">🚌</span>
                   <p className="font-bold text-foreground text-sm">কাছের Active বাসগুলো</p>
+                  <span className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-destructive/10 text-destructive text-[9px] font-bold uppercase tracking-wider">
+                    <span className="w-1.5 h-1.5 rounded-full bg-destructive animate-pulse" />
+                    Live
+                  </span>
                 </div>
                 <button onClick={() => setWelcomeStep('done')} className="text-muted-foreground hover:text-foreground">
                   <X className="w-4 h-4" />
@@ -1544,10 +1548,23 @@ export default function StudentMap() {
                       <p className="text-[10px] text-muted-foreground truncate">🛣️ {bus.routeName}</p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="font-bold text-primary text-sm">{bus.distance.toFixed(1)} km</p>
-                      <p className="text-[10px] text-muted-foreground">
+                      <motion.p
+                        key={`dist-${bus.id}-${bus.distance.toFixed(2)}`}
+                        initial={{ scale: 1.15, color: 'hsl(var(--accent))' }}
+                        animate={{ scale: 1, color: 'hsl(var(--primary))' }}
+                        transition={{ duration: 0.4 }}
+                        className="font-bold text-sm"
+                      >
+                        {bus.distance.toFixed(1)} km
+                      </motion.p>
+                      <motion.p
+                        key={`eta-${bus.id}-${bus.speed}`}
+                        initial={{ opacity: 0.5 }}
+                        animate={{ opacity: 1 }}
+                        className="text-[10px] text-muted-foreground"
+                      >
                         ~{userLocation ? calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed) : '?'} min
-                      </p>
+                      </motion.p>
                     </div>
                   </motion.button>
                 ))}
