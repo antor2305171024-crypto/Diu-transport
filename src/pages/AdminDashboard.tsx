@@ -854,7 +854,7 @@ export default function AdminDashboard() {
                     <div key={a.id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
                       <Users className="w-5 h-5 text-primary" />
                       <div>
-                        <p className="text-sm font-medium text-foreground">{a.profiles?.full_name || 'Driver'}</p>
+                        <p className="text-sm font-medium text-foreground">{a.driver_name || 'Driver'}</p>
                         <p className="text-xs text-muted-foreground">{a.buses?.bus_number} • {a.routes?.name || 'No route'}</p>
                       </div>
                     </div>
