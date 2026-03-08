@@ -239,6 +239,24 @@ export default function AdminDashboard() {
     else { toast.success('Driver removed'); fetchDrivers(); }
   };
 
+  const resetDriverPasswordFn = async () => {
+    if (!resetDriverId || !resetPassword) return;
+    if (resetPassword.length < 6) { toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'); return; }
+    try {
+      const { data, error } = await supabase.functions.invoke('reset-driver-password', {
+        body: { userId: resetDriverId, newPassword: resetPassword },
+      });
+      if (error) { toast.error(error.message); return; }
+      if (data?.error) { toast.error(data.error); return; }
+      const driverEmail = drivers.find((d: any) => d.user_id === resetDriverId)?.profiles?.email || '';
+      setCreatedCredentials({ email: driverEmail, password: resetPassword });
+      setResetDriverId(null);
+      setResetPassword('');
+    } catch (err: any) {
+      toast.error(err.message || 'Password reset failed');
+    }
+  };
+
   const sendAnnouncement = async () => {
     if (!announcementTitle || !announcementMsg) return;
     const { error } = await supabase.from('announcements').insert({
