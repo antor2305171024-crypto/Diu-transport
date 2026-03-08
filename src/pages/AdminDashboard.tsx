@@ -482,26 +482,26 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <div className="gradient-dark p-6 pb-16 rounded-b-3xl">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
-              <LayoutDashboard className="w-5 h-5 text-primary" />
+      <div className="gradient-dark p-4 sm:p-6 pb-14 sm:pb-16 rounded-b-3xl">
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+              <LayoutDashboard className="w-4 h-4 sm:w-5 sm:h-5 text-primary" />
             </div>
             <div>
-              <h1 className="font-bold text-primary-foreground">Admin Dashboard</h1>
-              <p className="text-xs text-primary-foreground/60">UniTrack Management</p>
+              <h1 className="font-bold text-sm sm:text-base text-primary-foreground">Admin Dashboard</h1>
+              <p className="text-[10px] sm:text-xs text-primary-foreground/60">UniTrack Management</p>
             </div>
           </div>
-          <Button variant="ghost" size="icon" className="text-primary-foreground/70 hover:text-primary-foreground rounded-xl" onClick={signOut}>
-            <LogOut className="w-5 h-5" />
+          <Button variant="ghost" size="icon" className="text-primary-foreground/70 hover:text-primary-foreground rounded-xl h-9 w-9" onClick={signOut}>
+            <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
           </Button>
         </div>
       </div>
 
-      <div className="px-4 -mt-10 pb-8">
+      <div className="px-3 sm:px-4 lg:px-6 -mt-10 pb-8 max-w-4xl mx-auto">
         {/* Stats */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-4 sm:mb-6">
           <StatCard icon={Bus} label="Total Buses" value={buses.length} color="gradient-primary" />
           <StatCard icon={Route} label="Routes" value={routes.length} color="gradient-success" />
           <StatCard icon={Users} label="Drivers" value={drivers.length} color="gradient-warning" />
@@ -509,34 +509,38 @@ export default function AdminDashboard() {
         </div>
 
         <Tabs defaultValue="buses" className="w-full">
-          <TabsList className="sticky top-0 z-30 w-full flex gap-2 bg-transparent p-1.5 mb-4 h-auto">
-            <TabsTrigger value="buses" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(217_91%_60%/0.15)] text-primary shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Bus className="w-4 h-4 mr-1.5" />Buses
-            </TabsTrigger>
-            <TabsTrigger value="routes" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(142_71%_45%/0.15)] text-success shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-success data-[state=active]:text-success-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Route className="w-4 h-4 mr-1.5" />Routes
-            </TabsTrigger>
-            <TabsTrigger value="drivers" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(262_83%_58%/0.15)] text-accent shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Users className="w-4 h-4 mr-1.5" />Drivers
-            </TabsTrigger>
-            <TabsTrigger value="announce" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(38_92%_50%/0.15)] text-warning shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-warning data-[state=active]:text-warning-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Bell className="w-4 h-4 mr-1.5" />Announce
-            </TabsTrigger>
-            <TabsTrigger value="live" className="flex-1 rounded-2xl text-xs font-bold py-3 border-0 transition-all duration-300 bg-[hsl(0_84%_60%/0.15)] text-destructive shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
-              <Activity className="w-4 h-4 mr-1.5" />Live
-            </TabsTrigger>
-          </TabsList>
+          <div className="sticky top-0 z-30 -mx-3 sm:-mx-4 lg:-mx-6 px-3 sm:px-4 lg:px-6 py-2 bg-background/90 backdrop-blur-lg">
+            <TabsList className="w-full flex gap-1.5 sm:gap-2 bg-transparent p-0 h-auto overflow-x-auto no-scrollbar">
+              <TabsTrigger value="buses" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(217_91%_60%/0.15)] text-primary shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Bus className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Buses
+              </TabsTrigger>
+              <TabsTrigger value="routes" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(142_71%_45%/0.15)] text-success shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-success data-[state=active]:text-success-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Route className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Routes
+              </TabsTrigger>
+              <TabsTrigger value="drivers" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(262_83%_58%/0.15)] text-accent shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Drivers
+              </TabsTrigger>
+              <TabsTrigger value="announce" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(38_92%_50%/0.15)] text-warning shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-warning data-[state=active]:text-warning-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Bell className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Announce
+              </TabsTrigger>
+              <TabsTrigger value="live" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(0_84%_60%/0.15)] text-destructive shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Live
+              </TabsTrigger>
+            </TabsList>
+          </div>
 
           {/* BUSES TAB */}
           <TabsContent value="buses">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
-              <h3 className="font-bold text-foreground mb-4">Manage Buses</h3>
-              <div className="flex gap-2 mb-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Manage Buses</h3>
+              <div className="flex flex-col sm:flex-row gap-2 mb-4">
                 <Input placeholder="Bus Number (e.g. BUS-01)" value={newBusNumber} onChange={e => setNewBusNumber(e.target.value)} className="rounded-xl" />
-                <Input placeholder="Capacity" type="number" value={newBusCapacity} onChange={e => setNewBusCapacity(e.target.value)} className="rounded-xl w-24" />
-                <Button onClick={addBus} className="gradient-primary text-primary-foreground rounded-xl">
-                  <Plus className="w-4 h-4" />
-                </Button>
+                <div className="flex gap-2">
+                  <Input placeholder="Capacity" type="number" value={newBusCapacity} onChange={e => setNewBusCapacity(e.target.value)} className="rounded-xl w-full sm:w-24" />
+                  <Button onClick={addBus} className="gradient-primary text-primary-foreground rounded-xl shrink-0">
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
               </div>
               <div className="space-y-2">
                 {buses.map(bus => (
@@ -565,13 +569,13 @@ export default function AdminDashboard() {
           {/* ROUTES TAB */}
           <TabsContent value="routes">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Manage Routes</h3>
-                <div className="flex gap-2 mb-4">
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Manage Routes</h3>
+                <div className="flex flex-col sm:flex-row gap-2 mb-4">
                   <Input placeholder="Route Name" value={newRouteName} onChange={e => setNewRouteName(e.target.value)} className="rounded-xl" />
                   <Input placeholder="Description" value={newRouteDesc} onChange={e => setNewRouteDesc(e.target.value)} className="rounded-xl" />
-                  <Button onClick={addRoute} className="gradient-primary text-primary-foreground rounded-xl">
-                    <Plus className="w-4 h-4" />
+                  <Button onClick={addRoute} className="gradient-primary text-primary-foreground rounded-xl shrink-0 w-full sm:w-auto">
+                    <Plus className="w-4 h-4 mr-1 sm:mr-0" /><span className="sm:hidden">Add Route</span>
                   </Button>
                 </div>
                 <div className="space-y-2">
@@ -592,9 +596,9 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Add Route Stop</h3>
-                <div className="grid grid-cols-2 gap-2 mb-3">
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Add Route Stop</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
                   <Select value={newStopRouteId} onValueChange={setNewStopRouteId}>
                     <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Route" /></SelectTrigger>
                     <SelectContent>
@@ -680,8 +684,8 @@ export default function AdminDashboard() {
               </div>
 
               {/* Route Geometry Editor */}
-              <div className="glass-card p-5">
-                <div className="flex items-center gap-2 mb-4">
+              <div className="glass-card p-3 sm:p-5">
+                <div className="flex items-center gap-2 mb-3 sm:mb-4">
                   <Map className="w-5 h-5 text-primary" />
                   <h3 className="font-bold text-foreground">Route Geometry (Google Maps Path)</h3>
                 </div>
@@ -835,8 +839,8 @@ export default function AdminDashboard() {
           {/* DRIVERS TAB */}
           <TabsContent value="drivers">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Create Driver Account</h3>
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Create Driver Account</h3>
                 <div className="space-y-2 mb-4">
                   <Input placeholder="Driver Name" value={driverName} onChange={e => setDriverName(e.target.value)} className="rounded-xl" />
                   <Input placeholder="Email" type="email" value={driverEmail} onChange={e => setDriverEmail(e.target.value)} className="rounded-xl" />
@@ -864,8 +868,8 @@ export default function AdminDashboard() {
                 )}
               </div>
 
-              <div className="glass-card p-5">
-                <h3 className="font-bold text-foreground mb-4">Assign Driver to Bus</h3>
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Assign Driver to Bus</h3>
                 <div className="space-y-2 mb-4">
                   <Select value={assignDriverId} onValueChange={setAssignDriverId}>
                     <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Driver" /></SelectTrigger>
@@ -913,8 +917,8 @@ export default function AdminDashboard() {
 
           {/* ANNOUNCEMENTS TAB */}
           <TabsContent value="announce">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
-              <h3 className="font-bold text-foreground mb-4">Send Announcement</h3>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Send Announcement</h3>
               <div className="space-y-2 mb-4">
                 <Input placeholder="Title" value={announcementTitle} onChange={e => setAnnouncementTitle(e.target.value)} className="rounded-xl" />
                 <textarea
@@ -946,8 +950,8 @@ export default function AdminDashboard() {
 
           {/* LIVE TAB */}
           <TabsContent value="live">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-5">
-              <h3 className="font-bold text-foreground mb-4">Live Bus Tracking</h3>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Live Bus Tracking</h3>
               {busLocations.length === 0 ? (
                 <div className="text-center py-8">
                   <Activity className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
