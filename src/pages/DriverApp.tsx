@@ -492,29 +492,36 @@ export default function DriverApp() {
                 <Input
                   placeholder="যেমন: Bus-01"
                   value={busNumberInput}
-                  onChange={e => setBusNumberInput(e.target.value)}
+                  onChange={e => { setBusNumberInput(e.target.value); setBusDropdownOpen(true); }}
+                  onFocus={() => setBusDropdownOpen(true)}
                   className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
                   autoComplete="off"
                 />
-                {/* Suggestions dropdown */}
-                {busNumberInput.trim().length > 0 && buses.filter(b => b.bus_number.toLowerCase().includes(busNumberInput.trim().toLowerCase())).length > 0 && (
-                  <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-48 overflow-y-auto">
-                    {buses
-                      .filter(b => b.bus_number.toLowerCase().includes(busNumberInput.trim().toLowerCase()))
-                      .map(bus => (
+                {/* Suggestions dropdown - Bus-01 to Bus-100 */}
+                {busDropdownOpen && busNumberInput.trim().length > 0 && (() => {
+                  const query = busNumberInput.trim().toLowerCase();
+                  const allBusNumbers = Array.from({ length: 100 }, (_, i) => {
+                    const num = String(i + 1).padStart(2, '0');
+                    return `Bus-${num}`;
+                  });
+                  const filtered = allBusNumbers.filter(b => b.toLowerCase().includes(query));
+                  if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase() === query)) return null;
+                  return (
+                    <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-52 overflow-y-auto">
+                      {filtered.map(busNum => (
                         <button
-                          key={bus.id}
+                          key={busNum}
                           type="button"
-                          onClick={() => setBusNumberInput(bus.bus_number)}
+                          onClick={() => { setBusNumberInput(busNum); setBusDropdownOpen(false); }}
                           className="w-full text-left px-4 py-2.5 text-sm text-white/80 hover:bg-white/[0.08] transition-colors flex items-center gap-2"
                         >
                           <span className="text-base">🚌</span>
-                          <span className="font-medium">{bus.bus_number}</span>
-                          <span className="text-white/30 text-xs ml-auto">{bus.capacity} সিট</span>
+                          <span className="font-medium">{busNum}</span>
                         </button>
                       ))}
-                  </div>
-                )}
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Route selection */}
