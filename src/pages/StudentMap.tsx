@@ -56,30 +56,38 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   const { color: speedC, label: speedLabel } = getSpeedColor(speed);
   const displayId = busNumber || 'Bus';
 
-  const el = document.createElement('div');
-  el.style.cursor = 'pointer';
-  el.style.zIndex = '9999';
-  el.style.position = 'relative';
-  el.innerHTML = `
-    <div style="position:relative;width:56px;height:76px;pointer-events:auto;">
-      <div style="position:absolute;top:18px;left:6px;width:44px;height:44px;">
-        <div style="position:absolute;inset:-6px;border-radius:50%;background:${seatC}25;animation:bus-pulse 2s ease-in-out infinite;"></div>
-        <div style="width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 16px ${seatC}50, 0 2px 6px rgba(0,0,0,0.15);display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${seatC}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/>
-            <circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
-          </svg>
-        </div>
-      </div>
-      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:9px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);line-height:14px;letter-spacing:0.3px;">
-        ${displayId}
-      </div>
-      <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:1px 6px;border-radius:8px;font-size:8px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.2);line-height:12px;">
-        ${speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel}
-      </div>
-    </div>
-  `;
-  return el;
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'cursor:pointer;z-index:9999;width:60px;height:80px;';
+  
+  const inner = document.createElement('div');
+  inner.style.cssText = 'position:relative;width:60px;height:80px;';
+  
+  // Bus number badge on top
+  const badge = document.createElement('div');
+  badge.style.cssText = `position:absolute;top:0;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);line-height:15px;letter-spacing:0.3px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
+  badge.textContent = displayId;
+  
+  // Circle with bus icon
+  const circle = document.createElement('div');
+  circle.style.cssText = `position:absolute;top:20px;left:8px;width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 16px ${seatC}80, 0 2px 8px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};z-index:1;`;
+  circle.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${seatC}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>`;
+  
+  // Pulse ring
+  const pulse = document.createElement('div');
+  pulse.style.cssText = `position:absolute;top:16px;left:4px;width:52px;height:52px;border-radius:50%;background:${seatC}20;animation:bus-pulse 2s ease-in-out infinite;z-index:0;`;
+  
+  // Speed badge at bottom
+  const speedBadge = document.createElement('div');
+  speedBadge.style.cssText = `position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:1px 6px;border-radius:8px;font-size:8px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.2);line-height:13px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
+  speedBadge.textContent = speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel;
+  
+  inner.appendChild(pulse);
+  inner.appendChild(badge);
+  inner.appendChild(circle);
+  inner.appendChild(speedBadge);
+  wrapper.appendChild(inner);
+  
+  return wrapper;
 }
 
 function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDivElement {
