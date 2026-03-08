@@ -1058,7 +1058,7 @@ export default function StudentMap() {
       </div>
 
       {/* Google Maps style floating search bar */}
-      {!showRouteSearch && (
+      {!showRouteSearch && !navigationActive && (
         <button
           onClick={() => { setShowRouteSearch(true); setShowAnnouncements(false); }}
           className="absolute z-[999] left-4 right-4 flex items-center gap-3 active:scale-[0.99] transition-all duration-200"
