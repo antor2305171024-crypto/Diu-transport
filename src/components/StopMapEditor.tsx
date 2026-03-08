@@ -798,7 +798,60 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         </SelectContent>
       </Select>
 
-      {/* Drawing mode controls */}
+      {/* Place search */}
+      <div className="relative mb-3">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              value={searchQuery}
+              onChange={e => handleSearch(e.target.value)}
+              placeholder="🔍 জায়গা খুঁজুন ও stop যোগ করুন..."
+              className="pl-9 pr-8 rounded-xl h-9 text-sm"
+              onFocus={() => searchResults.length > 0 && setShowSearchResults(true)}
+            />
+            {searchQuery && (
+              <button onClick={clearSearch} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+          {isSearching && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+        </div>
+
+        {showSearchResults && searchResults.length > 0 && (
+          <div className="absolute z-50 top-full mt-1 left-0 right-0 bg-background border border-border rounded-xl shadow-lg overflow-hidden">
+            {searchResults.map(result => (
+              <div
+                key={result.id}
+                className="flex items-center justify-between px-3 py-2 hover:bg-muted/60 cursor-pointer border-b border-border/50 last:border-0"
+              >
+                <div
+                  className="flex items-center gap-2 flex-1 min-w-0"
+                  onClick={() => handleSearchResultClick(result)}
+                >
+                  <MapPin className="w-4 h-4 text-primary flex-shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium truncate">{result.text}</p>
+                    <p className="text-xs text-muted-foreground truncate">{result.place_name}</p>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="rounded-lg h-7 text-xs ml-2 flex-shrink-0"
+                  onClick={(e) => { e.stopPropagation(); handleAddSearchedStop(result); }}
+                  disabled={filterRouteId === 'all'}
+                  title={filterRouteId === 'all' ? 'Route সিলেক্ট করুন' : 'Stop হিসেবে যোগ করুন'}
+                >
+                  <Plus className="w-3 h-3 mr-1" /> Add
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {filterRouteId !== 'all' && (
         <div className="flex flex-wrap items-center gap-2 mb-3 p-2 rounded-lg bg-muted/50">
           <Button
