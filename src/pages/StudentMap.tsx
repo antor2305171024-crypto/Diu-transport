@@ -103,6 +103,11 @@ export default function StudentMap() {
   const [isSearching, setIsSearching] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Welcome flow states
+  const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
+  const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
+  const welcomeTriggeredRef = useRef(false);
+
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const busMarkersRef = useRef<Map<string, mapboxgl.Marker>>(new Map());
@@ -207,6 +212,74 @@ export default function StudentMap() {
       supabase.removeChannel(routesChannel);
     };
   }, []);
+
+  // Welcome flow: trigger when user location + buses + routes are ready
+  useEffect(() => {
+    if (welcomeTriggeredRef.current) return;
+    if (!userLocation || !mapLoaded || !mapRef.current) return;
+    if (routesWithStops.length === 0) return;
+    
+    welcomeTriggeredRef.current = true;
+    setWelcomeStep('locating');
+
+    // Step 1: Fly to user location
+    mapRef.current.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 14, duration: 1500 });
+
+    // Step 2: After fly completes, show nearest buses
+    setTimeout(() => {
+      if (buses.length > 0 && userLocation) {
+        const busesWithDist = buses.map(bus => {
+          const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+          // Find which route this bus is on
+          let routeName = 'Unknown Route';
+          for (const route of routesWithStops) {
+            // Check driver assignments or just find closest route
+            const routeStops = route.stops;
+            if (routeStops.length > 0) {
+              const minDist = Math.min(...routeStops.map(s => getDistanceKm(bus.latitude, bus.longitude, s.latitude, s.longitude)));
+              if (minDist < 2) {
+                routeName = route.name;
+                break;
+              }
+            }
+          }
+          return { ...bus, distance, routeName };
+        });
+        busesWithDist.sort((a, b) => a.distance - b.distance);
+        setNearbyBuses(busesWithDist.slice(0, 5));
+      }
+      setWelcomeStep('show-buses');
+
+      // Step 3: After showing buses, prompt route selection
+      setTimeout(() => {
+        setWelcomeStep('prompt-route');
+      }, 5000);
+    }, 2000);
+  }, [userLocation, mapLoaded, buses, routesWithStops]);
+
+  // Update nearby buses distances in real-time
+  useEffect(() => {
+    if (welcomeStep !== 'show-buses' && welcomeStep !== 'prompt-route') return;
+    if (!userLocation || buses.length === 0) return;
+
+    const busesWithDist = buses.map(bus => {
+      const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+      let routeName = 'Unknown Route';
+      for (const route of routesWithStops) {
+        const routeStops = route.stops;
+        if (routeStops.length > 0) {
+          const minDist = Math.min(...routeStops.map(s => getDistanceKm(bus.latitude, bus.longitude, s.latitude, s.longitude)));
+          if (minDist < 2) {
+            routeName = route.name;
+            break;
+          }
+        }
+      }
+      return { ...bus, distance, routeName };
+    });
+    busesWithDist.sort((a, b) => a.distance - b.distance);
+    setNearbyBuses(busesWithDist.slice(0, 5));
+  }, [buses, userLocation, welcomeStep, routesWithStops]);
 
   // Update bus markers
   useEffect(() => {
@@ -1400,6 +1473,133 @@ export default function StudentMap() {
           </div>
         </div>
       </div>
+
+      {/* Welcome Flow: Locating popup */}
+      <AnimatePresence>
+        {welcomeStep === 'locating' && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, y: 30 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: -20 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+            className="absolute top-28 left-4 right-4 z-[1100]"
+          >
+            <div className="glass-card p-4 border-l-4 border-primary shadow-xl">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center animate-bounce">
+                  <Locate className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <div>
+                  <p className="font-bold text-foreground text-sm">📍 আপনার অবস্থান খুঁজছি...</p>
+                  <p className="text-xs text-muted-foreground">আপনার কাছের বাসগুলো দেখানো হচ্ছে</p>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Welcome Flow: Nearest buses popup */}
+      <AnimatePresence>
+        {(welcomeStep === 'show-buses' || welcomeStep === 'prompt-route') && nearbyBuses.length > 0 && !selectedBus && (
+          <motion.div
+            initial={{ opacity: 0, y: 40, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.9 }}
+            transition={{ type: 'spring', damping: 22, stiffness: 280 }}
+            className="absolute top-28 left-4 right-4 z-[1100]"
+          >
+            <div className="glass-card p-4 shadow-xl border border-border/50">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">🚌</span>
+                  <p className="font-bold text-foreground text-sm">কাছের Active বাসগুলো</p>
+                </div>
+                <button onClick={() => setWelcomeStep('done')} className="text-muted-foreground hover:text-foreground">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="space-y-2 max-h-40 overflow-auto">
+                {nearbyBuses.map((bus, idx) => (
+                  <motion.button
+                    key={bus.id}
+                    initial={{ opacity: 0, x: -20 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: idx * 0.1 }}
+                    className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/80 transition-colors bg-muted/40"
+                    onClick={() => {
+                      setSelectedBus(bus);
+                      setWelcomeStep('done');
+                      mapRef.current?.flyTo({ center: [bus.longitude, bus.latitude], zoom: 15, duration: 800 });
+                    }}
+                  >
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      getSeatColor(bus.seat_status) === 'green' ? 'seat-green' :
+                      getSeatColor(bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+                    }`}>
+                      <Bus className="w-4 h-4" />
+                    </div>
+                    <div className="flex-1 text-left min-w-0">
+                      <p className="font-semibold text-foreground text-xs">{bus.bus_number || 'Bus'}</p>
+                      <p className="text-[10px] text-muted-foreground truncate">🛣️ {bus.routeName}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-bold text-primary text-sm">{bus.distance.toFixed(1)} km</p>
+                      <p className="text-[10px] text-muted-foreground">
+                        ~{userLocation ? calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed) : '?'} min
+                      </p>
+                    </div>
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Welcome Flow: Prompt to select route */}
+      <AnimatePresence>
+        {welcomeStep === 'prompt-route' && !selectedBus && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 250, delay: 0.3 }}
+            className="absolute bottom-6 left-4 right-4 z-[1100]"
+          >
+            <div className="glass-card p-4 shadow-xl border-l-4" style={{ borderLeftColor: 'hsl(var(--primary))' }}>
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  <MapPin className="w-5 h-5 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-bold text-foreground text-sm mb-1">🎯 আপনার রুট সিলেক্ট করুন</p>
+                  <p className="text-xs text-muted-foreground mb-3">উপরের route chip এ ক্লিক করে আপনার রুটের বাসগুলো দেখুন</p>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    {routesWithStops.map(route => (
+                      <button
+                        key={route.id}
+                        onClick={() => {
+                          setSelectedRoute(route.id);
+                          setWelcomeStep('done');
+                        }}
+                        className="shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all flex items-center gap-1.5 text-primary-foreground active:scale-95"
+                        style={{ background: route.color || '#6366f1' }}
+                      >
+                        <span className="w-2 h-2 rounded-full bg-white/40" />
+                        {route.name.replace(/^R\d+ - /, '')}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <button onClick={() => setWelcomeStep('done')} className="text-muted-foreground hover:text-foreground shrink-0">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
