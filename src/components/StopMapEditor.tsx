@@ -513,7 +513,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     setPendingChanges(new Map());
   };
 
-  // === Place Search Logic ===
+  // === Place Search Logic (Hybrid: Mapbox + Nominatim like landing page) ===
   const handleSearch = useCallback(async (query: string) => {
     setSearchQuery(query);
     if (searchTimeoutRef.current) clearTimeout(searchTimeoutRef.current);
@@ -525,23 +525,56 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     searchTimeoutRef.current = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const res = await fetch(
-          `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&language=bn,en&country=bd&limit=5&types=poi,address,neighborhood,locality,place`
-        );
-        const data = await res.json();
-        const results: SearchResult[] = (data.features || []).map((f: any) => ({
-          id: f.id,
-          place_name: f.place_name,
-          text: f.text,
-          center: f.center as [number, number],
-        }));
-        setSearchResults(results);
+        const bbox = '88.0,20.0,93.0,27.0';
+        const mapboxUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=3&language=bn,en`;
+        const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=5&viewbox=88.0,27.0,93.0,20.0&bounded=1&accept-language=bn,en`;
+
+        const [mapboxRes, nominatimRes] = await Promise.allSettled([
+          fetch(mapboxUrl),
+          fetch(nominatimUrl),
+        ]);
+
+        const results: SearchResult[] = [];
+        const seen = new Set<string>();
+
+        // Parse Mapbox results
+        if (mapboxRes.status === 'fulfilled' && mapboxRes.value.ok) {
+          const data = await mapboxRes.value.json();
+          for (const f of data.features || []) {
+            const key = `${f.center[0].toFixed(4)},${f.center[1].toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({ id: f.id, place_name: f.place_name, text: f.text, center: f.center });
+            }
+          }
+        }
+
+        // Parse Nominatim results
+        if (nominatimRes.status === 'fulfilled' && nominatimRes.value.ok) {
+          const data = await nominatimRes.value.json();
+          for (const item of data) {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                id: `nom-${item.place_id}`,
+                place_name: item.display_name,
+                text: item.display_name?.split(',')[0] || item.name || '',
+                center: [lng, lat],
+              });
+            }
+          }
+        }
+
+        setSearchResults(results.slice(0, 8));
         setShowSearchResults(results.length > 0);
       } catch {
         setSearchResults([]);
       }
       setIsSearching(false);
-    }, 350);
+    }, 300);
   }, []);
 
   const handleSearchResultClick = (result: SearchResult) => {
