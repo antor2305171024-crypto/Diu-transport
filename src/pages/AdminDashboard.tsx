@@ -85,11 +85,21 @@ export default function AdminDashboard() {
   };
 
   const fetchDrivers = async () => {
-    const { data } = await supabase
+    const { data: roleData } = await supabase
       .from('user_roles')
-      .select('user_id, profiles:user_id(full_name, email)')
+      .select('user_id')
       .eq('role', 'driver');
-    if (data) setDrivers(data);
+    if (!roleData || roleData.length === 0) { setDrivers([]); return; }
+    const userIds = roleData.map(r => r.user_id);
+    const { data: profileData } = await supabase
+      .from('profiles')
+      .select('user_id, full_name, email')
+      .in('user_id', userIds);
+    const merged = roleData.map(r => ({
+      user_id: r.user_id,
+      profiles: profileData?.find(p => p.user_id === r.user_id) || null,
+    }));
+    setDrivers(merged);
   };
 
   const fetchAssignments = async () => {
