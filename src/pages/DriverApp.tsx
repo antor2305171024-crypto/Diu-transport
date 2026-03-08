@@ -508,7 +508,7 @@ export default function DriverApp() {
                   const filtered = allBusNumbers.filter(b => b.toLowerCase().includes(query));
                   if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase() === query)) return null;
                   return (
-                    <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-52 overflow-y-auto">
+                    <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-36 overflow-y-auto">
                       {filtered.map(busNum => (
                         <button
                           key={busNum}
