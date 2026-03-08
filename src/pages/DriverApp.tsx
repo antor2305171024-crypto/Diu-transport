@@ -327,93 +327,156 @@ export default function DriverApp() {
   // === SELECTION SCREEN ===
   if (step === 'select') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="w-full max-w-md space-y-6"
-        >
-          {/* Logo */}
-          <div className="text-center mb-8">
-            <div className="w-20 h-20 rounded-3xl gradient-primary flex items-center justify-center mx-auto mb-4 shadow-xl">
-              <Bus className="w-10 h-10 text-primary-foreground" />
-            </div>
-            <h1 className="text-2xl font-bold text-foreground">UniTrack Driver</h1>
-            <p className="text-muted-foreground text-sm mt-1">বাস এবং রুট সিলেক্ট করে ট্র্যাকিং শুরু করুন</p>
-          </div>
+      <div className="min-h-screen flex relative overflow-hidden">
+        {/* Animated background — same as Login */}
+        <div className="fixed inset-0 -z-10 overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-[hsl(222,47%,6%)] via-[hsl(230,35%,12%)] to-[hsl(250,30%,10%)]" />
+          <motion.div
+            animate={{ x: [0, 80, -40, 0], y: [0, -60, 40, 0], scale: [1, 1.2, 0.9, 1] }}
+            transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[hsl(217,91%,60%/0.3)] to-[hsl(262,83%,58%/0.15)] blur-3xl"
+          />
+          <motion.div
+            animate={{ x: [0, -60, 50, 0], y: [0, 70, -30, 0], scale: [1, 0.85, 1.15, 1] }}
+            transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute bottom-[-15%] right-[-10%] w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-[hsl(262,83%,58%/0.25)] to-[hsl(330,80%,55%/0.15)] blur-3xl"
+          />
+          <motion.div
+            animate={{ x: [0, 40, -60, 0], y: [0, -80, 20, 0] }}
+            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute top-[40%] left-[30%] w-[400px] h-[400px] rounded-full bg-gradient-to-br from-[hsl(142,71%,45%/0.12)] to-[hsl(190,90%,50%/0.08)] blur-3xl"
+          />
+          <div className="absolute inset-0 opacity-[0.03]" style={{
+            backgroundImage: 'linear-gradient(hsl(0 0% 100%) 1px, transparent 1px), linear-gradient(90deg, hsl(0 0% 100%) 1px, transparent 1px)',
+            backgroundSize: '60px 60px',
+          }} />
+        </div>
 
-          {/* Selection card */}
-          <div className="glass-card p-6 space-y-5">
-            {/* Bus selection */}
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Bus className="w-4 h-4 text-primary" />
-                আপনার বাস সিলেক্ট করুন
-              </label>
-              <Select value={selectedBusId} onValueChange={setSelectedBusId}>
-                <SelectTrigger className="h-12 rounded-xl text-base">
-                  <SelectValue placeholder="বাস নম্বর বেছে নিন..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {buses.map(bus => (
-                    <SelectItem key={bus.id} value={bus.id}>
-                      🚌 {bus.bus_number} ({bus.capacity} সিট)
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Route selection */}
-            <div className="space-y-2">
-              <label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                <Navigation className="w-4 h-4 text-primary" />
-                আপনি কোন পথে যাত্রা করবেন?
-              </label>
-              <Select value={selectedRouteId} onValueChange={setSelectedRouteId}>
-                <SelectTrigger className="h-12 rounded-xl text-base">
-                  <SelectValue placeholder="রুট বেছে নিন..." />
-                </SelectTrigger>
-                <SelectContent>
-                  {routes.map(route => (
-                    <SelectItem key={route.id} value={route.id}>
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="w-3 h-3 rounded-full inline-block"
-                          style={{ background: route.color || '#3B82F6' }}
-                        />
-                        {route.name}
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        {/* Content */}
+        <div className="flex-1 flex items-center justify-center p-6">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="w-full max-w-md"
+          >
+            {/* Logo */}
+            <div className="flex flex-col items-center mb-10">
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+                className="relative w-20 h-20 mb-4"
+              >
+                <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-xl animate-pulse" />
+                <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-2xl">
+                  <Bus className="w-10 h-10 text-white" />
+                </div>
+              </motion.div>
+              <h1 className="text-3xl font-extrabold text-white tracking-tight">
+                Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
+              </h1>
+              <p className="text-white/40 text-sm mt-1">Driver Panel</p>
             </div>
 
-            {/* Start button */}
-            <Button
-              onClick={handleStartDriving}
-              disabled={!selectedBusId || !selectedRouteId}
-              className="w-full h-14 rounded-2xl text-lg font-bold gradient-primary text-primary-foreground hover:opacity-90 transition-opacity mt-2"
-            >
-              ট্র্যাকিং শুরু করুন
-              <ChevronRight className="w-5 h-5 ml-2" />
-            </Button>
-          </div>
-
-          {/* Safety note */}
-          <div className="glass-card p-4 border-l-4 border-warning">
-            <div className="flex items-start gap-3">
-              <span className="text-2xl">⚠️</span>
+            {/* Form card */}
+            <div className="rounded-3xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-8 shadow-2xl space-y-5">
               <div>
-                <h4 className="font-bold text-foreground text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  ছাত্র-ছাত্রীদের <span className="font-semibold text-foreground">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন।
-                </p>
+                <h2 className="text-2xl font-bold text-white mb-1">ট্র্যাকিং শুরু করুন</h2>
+                <p className="text-white/40 text-sm">বাস এবং রুট সিলেক্ট করে যাত্রা শুরু করুন</p>
               </div>
+
+              {/* Bus selection */}
+              <div className="space-y-1.5">
+                <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
+                  <Bus className="w-3.5 h-3.5" /> বাস সিলেক্ট
+                </label>
+                <Select value={selectedBusId} onValueChange={setSelectedBusId}>
+                  <SelectTrigger className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all [&>span]:text-white/50">
+                    <SelectValue placeholder="বাস নম্বর বেছে নিন..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {buses.map(bus => (
+                      <SelectItem key={bus.id} value={bus.id}>
+                        🚌 {bus.bus_number} ({bus.capacity} সিট)
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Route selection */}
+              <div className="space-y-1.5">
+                <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
+                  <Navigation className="w-3.5 h-3.5" /> রুট সিলেক্ট
+                </label>
+                <Select value={selectedRouteId} onValueChange={setSelectedRouteId}>
+                  <SelectTrigger className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all [&>span]:text-white/50">
+                    <SelectValue placeholder="রুট বেছে নিন..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {routes.map(route => (
+                      <SelectItem key={route.id} value={route.id}>
+                        <span className="flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full inline-block" style={{ background: route.color || '#3B82F6' }} />
+                          {route.name}
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Start button */}
+              <Button
+                onClick={handleStartDriving}
+                disabled={!selectedBusId || !selectedRouteId}
+                className="w-full h-14 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold text-lg hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-2"
+              >
+                ট্র্যাকিং শুরু করুন
+                <ChevronRight className="w-5 h-5 ml-2" />
+              </Button>
             </div>
-          </div>
-        </motion.div>
+
+            {/* Safety note */}
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="mt-6 rounded-2xl bg-white/[0.05] border border-amber-500/20 backdrop-blur-sm p-4"
+            >
+              <div className="flex items-start gap-3">
+                <span className="text-2xl">⚠️</span>
+                <div>
+                  <h4 className="font-bold text-white text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
+                  <p className="text-xs text-white/40 leading-relaxed">
+                    ছাত্র-ছাত্রীদের <span className="font-semibold text-white/70">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন।
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Feature pills */}
+            <div className="flex flex-wrap justify-center gap-2 mt-5">
+              {[
+                { icon: Navigation, label: 'Live GPS' },
+                { icon: Wifi, label: 'Real-time' },
+                { icon: Bus, label: 'Seat Status' },
+              ].map((f, i) => (
+                <motion.div
+                  key={f.label}
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ delay: 0.4 + i * 0.08 }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08]"
+                >
+                  <f.icon className="w-3 h-3 text-[hsl(var(--primary))]" />
+                  <span className="text-white/50 text-xs">{f.label}</span>
+                </motion.div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
       </div>
     );
   }
