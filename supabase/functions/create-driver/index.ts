@@ -46,14 +46,21 @@ Deno.serve(async (req) => {
     });
     if (createError) throw new Error(`Create user failed: ${createError.message}`);
 
-    // Wait briefly for trigger to create the student role
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    // Change role to driver
+    // Upsert driver role (trigger may or may not have created student role)
     const { error: roleError } = await adminClient
       .from("user_roles")
-      .update({ role: "driver" })
-      .eq("user_id", newUser.user.id);
+      .upsert(
+        { user_id: newUser.user.id, role: "driver" },
+        { onConflict: "user_id,role" }
+      );
+    
+    // Also delete any 'student' role if it was created by trigger
+    await adminClient
+      .from("user_roles")
+      .delete()
+      .eq("user_id", newUser.user.id)
+      .eq("role", "student");
+
     if (roleError) throw new Error(`Role update failed: ${roleError.message}`);
 
     return new Response(JSON.stringify({ success: true, userId: newUser.user.id }), {
