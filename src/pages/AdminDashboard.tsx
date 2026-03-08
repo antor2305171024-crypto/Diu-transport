@@ -555,7 +555,7 @@ export default function AdminDashboard() {
           <TabsContent value="buses">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
               <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Bus Overview</h3>
-              <p className="text-xs text-muted-foreground mb-4">প্রতিটি বাসের বর্তমান assignment ও route তথ্য দেখুন।</p>
+              <p className="text-xs text-muted-foreground mb-4">প্রতিটি বাসের বর্তমান ট্র্যাকিং ও route তথ্য দেখুন। Driver যেকোনো নম্বর দিলে এখানে দেখাবে।</p>
               <div className="space-y-2">
                 {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">কোনো বাস নেই</p>}
                 {buses.map(bus => {
@@ -564,9 +564,14 @@ export default function AdminDashboard() {
                   const assignedDriver = busAssignment?.driver_name || null;
                   const location = busLocations.find((l: any) => l.bus_id === bus.id);
                   const isLive = !!location;
+                  const liveRouteName = location?.routes?.name || null;
+                  const liveDriverName = location?.driver_name || null;
+
+                  // Mismatch detection: assigned route vs live route
+                  const routeMismatch = isLive && assignedRoute && liveRouteName && assignedRoute !== liveRouteName;
 
                   return (
-                    <div key={bus.id} className="p-3 sm:p-4 bg-muted rounded-xl">
+                    <div key={bus.id} className={`p-3 sm:p-4 rounded-xl ${routeMismatch ? 'bg-destructive/10 border border-destructive/30' : 'bg-muted'}`}>
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-3">
                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isLive ? 'bg-green-500/20' : 'bg-primary/10'}`}>
@@ -585,14 +590,34 @@ export default function AdminDashboard() {
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 ml-[52px]">
                         <div className="text-xs">
-                          <span className="text-muted-foreground">Route: </span>
-                          <span className="text-foreground font-medium">{assignedRoute || '—  নির্ধারিত নয়'}</span>
+                          <span className="text-muted-foreground">Assigned Route: </span>
+                          <span className="text-foreground font-medium">{assignedRoute || '— নির্ধারিত নয়'}</span>
                         </div>
                         <div className="text-xs">
-                          <span className="text-muted-foreground">Driver: </span>
+                          <span className="text-muted-foreground">Assigned Driver: </span>
                           <span className="text-foreground font-medium">{assignedDriver || '— নির্ধারিত নয়'}</span>
                         </div>
+                        {isLive && (
+                          <>
+                            <div className="text-xs">
+                              <span className="text-muted-foreground">Live Route: </span>
+                              <span className={`font-medium ${routeMismatch ? 'text-destructive font-bold' : 'text-foreground'}`}>
+                                {liveRouteName || '—'}
+                                {routeMismatch && ' ⚠️'}
+                              </span>
+                            </div>
+                            <div className="text-xs">
+                              <span className="text-muted-foreground">Live Driver: </span>
+                              <span className="text-foreground font-medium">{liveDriverName || '—'}</span>
+                            </div>
+                          </>
+                        )}
                       </div>
+                      {routeMismatch && (
+                        <div className="ml-[52px] mt-2 text-[11px] font-semibold text-destructive bg-destructive/10 px-2 py-1 rounded-lg inline-block">
+                          ⚠️ এই বাস নির্ধারিত route ({assignedRoute}) ছাড়া অন্য route ({liveRouteName}) এ চলছে!
+                        </div>
+                      )}
                     </div>
                   );
                 })}
