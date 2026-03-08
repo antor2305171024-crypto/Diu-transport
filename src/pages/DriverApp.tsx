@@ -306,9 +306,31 @@ export default function DriverApp() {
     }
   };
 
-  const handleStartDriving = () => {
-    if (!selectedBusId) { toast.error('বাস সিলেক্ট করুন'); return; }
+  const handleStartDriving = async () => {
+    if (!busNumberInput.trim()) { toast.error('বাস নম্বর দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
+
+    // Find matching bus
+    const matchedBus = buses.find(b => b.bus_number.toLowerCase() === busNumberInput.trim().toLowerCase());
+    if (!matchedBus) {
+      toast.error('এই নম্বরের কোনো বাস পাওয়া যায়নি। সঠিক বাস নম্বর দিন।');
+      return;
+    }
+
+    // Check if bus is already being tracked by someone else
+    const { data: activeLoc } = await supabase
+      .from('bus_locations')
+      .select('id, driver_name')
+      .eq('bus_id', matchedBus.id)
+      .eq('is_tracking', true)
+      .maybeSingle();
+
+    if (activeLoc) {
+      toast.error(`এই বাস (${matchedBus.bus_number}) ইতিমধ্যে ট্র্যাকিং চালু আছে${activeLoc.driver_name ? ` — ${activeLoc.driver_name}` : ''}। আপনার গাড়ির সঠিক নম্বর দিন।`);
+      return;
+    }
+
+    setSelectedBusId(matchedBus.id);
     setStep('tracking');
   };
 
