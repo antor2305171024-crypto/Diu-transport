@@ -877,13 +877,36 @@ export default function AdminDashboard() {
                     {drivers.map((d: any) => (
                       <div key={d.user_id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
                         <Users className="w-4 h-4 text-primary" />
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-foreground">{d.profiles?.full_name || d.profiles?.email || d.user_id}</p>
-                          <p className="text-xs text-muted-foreground">{d.profiles?.email}</p>
+                          <p className="text-xs text-muted-foreground truncate">{d.profiles?.email}</p>
                         </div>
-                        <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        {resetDriverId === d.user_id ? (
+                          <div className="flex items-center gap-1">
+                            <Input
+                              type="text"
+                              placeholder="নতুন পাসওয়ার্ড"
+                              value={resetPassword}
+                              onChange={e => setResetPassword(e.target.value)}
+                              className="h-8 w-32 text-xs rounded-lg"
+                            />
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={resetDriverPasswordFn}>
+                              <Check className="w-4 h-4 text-green-500" />
+                            </Button>
+                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setResetDriverId(null); setResetPassword(''); }}>
+                              <X className="w-4 h-4 text-muted-foreground" />
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-primary" title="পাসওয়ার্ড রিসেট" onClick={() => setResetDriverId(d.user_id)}>
+                              <KeyRound className="w-4 h-4" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </>
+                        )}
                       </div>
                     ))}
                   </div>
