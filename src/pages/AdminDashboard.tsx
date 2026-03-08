@@ -11,7 +11,7 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X
+  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -52,6 +52,7 @@ export default function AdminDashboard() {
   const [geoSaving, setGeoSaving] = useState(false);
   const [gmapsLink, setGmapsLink] = useState('');
   const [gmapsLoading, setGmapsLoading] = useState(false);
+  const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null);
 
   useEffect(() => {
     fetchAll();
@@ -191,13 +192,15 @@ export default function AdminDashboard() {
 
   const createDriver = async () => {
     if (!driverEmail || !driverPassword) return;
+    const savedEmail = driverEmail;
+    const savedPassword = driverPassword;
     try {
       const { data, error } = await supabase.functions.invoke('create-driver', {
         body: { email: driverEmail, password: driverPassword, fullName: driverName },
       });
       if (error) { toast.error(error.message || 'Failed to create driver'); return; }
       if (data?.error) { toast.error(data.error); return; }
-      toast.success('Driver account created');
+      setCreatedCredentials({ email: savedEmail, password: savedPassword });
       setDriverEmail(''); setDriverPassword(''); setDriverName('');
       fetchDrivers();
     } catch (err: any) {
@@ -984,6 +987,45 @@ export default function AdminDashboard() {
           </TabsContent>
         </Tabs>
       </div>
+
+      {/* Credentials Dialog */}
+      <Dialog open={!!createdCredentials} onOpenChange={(open) => !open && setCreatedCredentials(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-green-600">
+              <Check className="w-5 h-5" /> ড্রাইভার অ্যাকাউন্ট তৈরি হয়েছে!
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">এই তথ্যগুলো সংরক্ষণ করুন — পরে আর দেখা যাবে না:</p>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 rounded-md border p-3 bg-muted/50">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground">ইমেইল</p>
+                <p className="font-mono text-sm truncate">{createdCredentials?.email}</p>
+              </div>
+              <Button size="icon" variant="ghost" onClick={() => { navigator.clipboard.writeText(createdCredentials?.email || ''); toast.success('ইমেইল কপি হয়েছে'); }}>
+                <Copy className="w-4 h-4" />
+              </Button>
+            </div>
+            <div className="flex items-center gap-2 rounded-md border p-3 bg-muted/50">
+              <div className="flex-1 min-w-0">
+                <p className="text-xs text-muted-foreground">পাসওয়ার্ড</p>
+                <p className="font-mono text-sm truncate">{createdCredentials?.password}</p>
+              </div>
+              <Button size="icon" variant="ghost" onClick={() => { navigator.clipboard.writeText(createdCredentials?.password || ''); toast.success('পাসওয়ার্ড কপি হয়েছে'); }}>
+                <Copy className="w-4 h-4" />
+              </Button>
+            </div>
+            <Button className="w-full" variant="outline" onClick={() => {
+              const text = `ইমেইল: ${createdCredentials?.email}\nপাসওয়ার্ড: ${createdCredentials?.password}`;
+              navigator.clipboard.writeText(text);
+              toast.success('সব তথ্য কপি হয়েছে');
+            }}>
+              <Copy className="w-4 h-4 mr-2" /> সব কপি করুন
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
