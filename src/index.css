@@ -232,3 +232,19 @@
 .slide-up {
   animation: slide-up 0.3s ease-out;
 }
+
+/* User location pulse animation (Google Maps style) */
+@keyframes user-loc-pulse {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  70% {
+    transform: scale(2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}

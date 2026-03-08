@@ -111,6 +111,7 @@ export default function StudentMap() {
   const highlightSourceIdRef = useRef<string | null>(null);
   const searchMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const hasFitBoundsRef = useRef(false);
+  const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
   // Initialize map
   useEffect(() => {
@@ -133,13 +134,48 @@ export default function StudentMap() {
     };
   }, []);
 
-  // Get user location
+  // Get user location & watch for updates
   useEffect(() => {
-    navigator.geolocation?.getCurrentPosition(
+    const watchId = navigator.geolocation?.watchPosition(
       (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => setUserLocation({ lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] })
+      () => setUserLocation({ lat: DEFAULT_CENTER[1], lng: DEFAULT_CENTER[0] }),
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
     );
+    return () => { if (watchId != null) navigator.geolocation?.clearWatch(watchId); };
   }, []);
+
+  // User location marker (Google Maps-style blue dot)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded || !userLocation) return;
+
+    if (userMarkerRef.current) {
+      userMarkerRef.current.setLngLat([userLocation.lng, userLocation.lat]);
+      return;
+    }
+
+    const el = document.createElement('div');
+    el.innerHTML = `
+      <div style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:0;border-radius:50%;background:rgba(66,133,244,0.15);animation:user-loc-pulse 2s ease-out infinite;"></div>
+        <div style="position:absolute;inset:6px;border-radius:50%;background:rgba(66,133,244,0.08);"></div>
+        <div style="width:16px;height:16px;border-radius:50%;background:#4285F4;border:3px solid white;box-shadow:0 2px 8px rgba(66,133,244,0.5),0 0 0 1px rgba(66,133,244,0.3);position:relative;z-index:2;"></div>
+      </div>
+    `;
+
+    const marker = new mapboxgl.Marker({ element: el, anchor: 'center' })
+      .setLngLat([userLocation.lng, userLocation.lat])
+      .addTo(map);
+
+    const popup = new mapboxgl.Popup({ offset: 15 }).setHTML(`
+      <div style="font-family:'Plus Jakarta Sans',system-ui;padding:4px 0;">
+        <strong style="font-size:13px;">📍 আপনার অবস্থান</strong><br/>
+        <span style="font-size:10px;color:#666;">${userLocation.lat.toFixed(5)}, ${userLocation.lng.toFixed(5)}</span>
+      </div>
+    `);
+    marker.setPopup(popup);
+    userMarkerRef.current = marker;
+  }, [userLocation, mapLoaded]);
 
   // Fetch data
   useEffect(() => {
