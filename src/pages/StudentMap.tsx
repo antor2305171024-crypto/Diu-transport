@@ -1012,7 +1012,9 @@ export default function StudentMap() {
               className="relative rounded-xl"
               onClick={() => {
                 if (!showAnnouncements) {
-                  setReadAnnouncementIds(new Set(announcements.map(a => a.id)));
+                  const ids = announcements.map(a => a.id);
+                  setReadAnnouncementIds(new Set(ids));
+                  localStorage.setItem('readAnnouncementIds', JSON.stringify(ids));
                 }
                 setShowAnnouncements(!showAnnouncements);
                 setShowRouteSearch(false);
