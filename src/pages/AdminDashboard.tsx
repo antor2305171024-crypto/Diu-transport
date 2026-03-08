@@ -105,9 +105,20 @@ export default function AdminDashboard() {
   const fetchAssignments = async () => {
     const { data } = await supabase
       .from('driver_assignments')
-      .select('*, buses:bus_id(bus_number), profiles:driver_id(full_name), routes:route_id(name)')
+      .select('*, buses:bus_id(bus_number), routes:route_id(name)')
       .eq('is_active', true);
-    if (data) setAssignments(data);
+    if (!data) { setAssignments([]); return; }
+    // Fetch driver names separately (no FK to profiles)
+    const driverIds = [...new Set(data.map(d => d.driver_id))];
+    const { data: profileData } = await supabase
+      .from('profiles')
+      .select('user_id, full_name')
+      .in('user_id', driverIds);
+    const merged = data.map(a => ({
+      ...a,
+      driver_name: profileData?.find(p => p.user_id === a.driver_id)?.full_name || a.driver_id,
+    }));
+    setAssignments(merged);
   };
 
   const fetchAnnouncements = async () => {
@@ -843,7 +854,7 @@ export default function AdminDashboard() {
                     <div key={a.id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
                       <Users className="w-5 h-5 text-primary" />
                       <div>
-                        <p className="text-sm font-medium text-foreground">{a.profiles?.full_name || 'Driver'}</p>
+                        <p className="text-sm font-medium text-foreground">{a.driver_name || 'Driver'}</p>
                         <p className="text-xs text-muted-foreground">{a.buses?.bus_number} • {a.routes?.name || 'No route'}</p>
                       </div>
                     </div>
