@@ -471,23 +471,17 @@ export default function DriverApp() {
                 <p className="text-white/40 text-sm">বাস এবং রুট সিলেক্ট করে যাত্রা শুরু করুন</p>
               </div>
 
-              {/* Bus selection */}
+              {/* Bus number input */}
               <div className="space-y-1.5">
                 <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
-                  <Bus className="w-3.5 h-3.5" /> বাস সিলেক্ট
+                  <Bus className="w-3.5 h-3.5" /> বাস নম্বর দিন
                 </label>
-                <Select value={selectedBusId} onValueChange={setSelectedBusId}>
-                  <SelectTrigger className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all [&>span]:text-white/50">
-                    <SelectValue placeholder="বাস নম্বর বেছে নিন..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {buses.map(bus => (
-                      <SelectItem key={bus.id} value={bus.id}>
-                        🚌 {bus.bus_number} ({bus.capacity} সিট)
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Input
+                  placeholder="যেমন: Bus-01"
+                  value={busNumberInput}
+                  onChange={e => setBusNumberInput(e.target.value)}
+                  className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                />
               </div>
 
               {/* Route selection */}
