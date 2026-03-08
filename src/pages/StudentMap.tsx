@@ -316,11 +316,31 @@ export default function StudentMap() {
     visibleBuses.forEach((bus) => {
       const existing = busMarkersRef.current.get(bus.id);
       if (existing) {
-        existing.setLngLat([bus.longitude, bus.latitude]);
-        // Update content using DOM manipulation (not innerHTML to preserve event listeners)
+        // Smooth animate marker to new position
+        const oldLngLat = existing.getLngLat();
+        const startLng = oldLngLat.lng;
+        const startLat = oldLngLat.lat;
+        const endLng = bus.longitude;
+        const endLat = bus.latitude;
+        const dist = Math.abs(endLng - startLng) + Math.abs(endLat - startLat);
+        if (dist > 0.000001) {
+          const duration = 2000; // 2s smooth transition
+          const startTime = performance.now();
+          const animate = (now: number) => {
+            const elapsed = now - startTime;
+            const t = Math.min(elapsed / duration, 1);
+            // ease-in-out cubic
+            const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            const lng = startLng + (endLng - startLng) * ease;
+            const lat = startLat + (endLat - startLat) * ease;
+            existing.setLngLat([lng, lat]);
+            if (t < 1) requestAnimationFrame(animate);
+          };
+          requestAnimationFrame(animate);
+        }
+        // Update visual content
         const oldEl = existing.getElement();
         const newEl = createBusMarkerEl(bus.seat_status, bus.speed, bus.bus_number);
-        // Replace inner content
         while (oldEl.firstChild) oldEl.removeChild(oldEl.firstChild);
         while (newEl.firstChild) oldEl.appendChild(newEl.firstChild);
       } else {
