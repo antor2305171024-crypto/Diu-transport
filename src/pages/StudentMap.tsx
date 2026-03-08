@@ -294,9 +294,10 @@ export default function StudentMap() {
   }, [buses, userLocation, welcomeStep, routesWithStops]);
 
   // Update bus markers — filter by selected route
+  const busFitDoneRef = useRef(false);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapLoaded) return;
 
     // Filter buses: if a route is selected, only show buses on that route
     const visibleBuses = selectedRoute
@@ -316,12 +317,18 @@ export default function StudentMap() {
       const existing = busMarkersRef.current.get(bus.id);
       if (existing) {
         existing.setLngLat([bus.longitude, bus.latitude]);
-        const el = existing.getElement();
+        // Update content using DOM manipulation (not innerHTML to preserve event listeners)
+        const oldEl = existing.getElement();
         const newEl = createBusMarkerEl(bus.seat_status, bus.speed, bus.bus_number);
-        el.innerHTML = newEl.innerHTML;
+        // Replace inner content
+        while (oldEl.firstChild) oldEl.removeChild(oldEl.firstChild);
+        while (newEl.firstChild) oldEl.appendChild(newEl.firstChild);
       } else {
         const el = createBusMarkerEl(bus.seat_status, bus.speed, bus.bus_number);
-        el.addEventListener('click', () => setSelectedBus(bus));
+        el.addEventListener('click', () => {
+          setSelectedBus(bus);
+          map.flyTo({ center: [bus.longitude, bus.latitude], zoom: 15, duration: 800 });
+        });
         const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
           .setLngLat([bus.longitude, bus.latitude])
           .addTo(map);
@@ -329,13 +336,18 @@ export default function StudentMap() {
       }
     });
 
-    if (visibleBuses.length > 0 && !hasFitBoundsRef.current) {
+    // Fit bounds to include buses on first load
+    if (visibleBuses.length > 0 && !busFitDoneRef.current) {
+      busFitDoneRef.current = true;
       const bounds = new mapboxgl.LngLatBounds();
       visibleBuses.forEach(b => bounds.extend([b.longitude, b.latitude]));
-      map.fitBounds(bounds, { padding: 50, maxZoom: 15 });
-      hasFitBoundsRef.current = true;
+      // Also include route stops if available
+      routesWithStops.forEach(r => r.stops.forEach(s => bounds.extend([s.longitude, s.latitude])));
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14 });
+      }
     }
-  }, [buses, selectedRoute]);
+  }, [buses, selectedRoute, mapLoaded]);
 
   // Update click handlers when buses change
   useEffect(() => {
