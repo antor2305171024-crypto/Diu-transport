@@ -1030,7 +1030,18 @@ export default function StudentMap() {
         )}
       </div>
 
-      {/* Announcements panel + click-outside dismiss */}
+      {/* Floating search bar */}
+      {!showRouteSearch && (
+        <button
+          onClick={() => { setShowRouteSearch(true); setShowAnnouncements(false); }}
+          className="absolute z-[999] left-4 right-4 glass-card px-4 py-3 flex items-center gap-3 active:scale-[0.98] transition-transform"
+          style={{ top: routesWithStops.length > 0 ? '108px' : '72px' }}
+        >
+          <Search className="w-4 h-4 text-muted-foreground" />
+          <span className="text-sm text-muted-foreground">Search here...</span>
+        </button>
+      )}
+
       <AnimatePresence>
         {showAnnouncements && (
           <>
