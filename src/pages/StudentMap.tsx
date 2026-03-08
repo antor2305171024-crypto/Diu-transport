@@ -22,6 +22,7 @@ import {
 interface BusWithDetails extends BusLocation {
   bus_number?: string;
   route_name?: string;
+  route_id?: string;
   capacity?: number;
   driver_name?: string;
 }
@@ -337,23 +338,12 @@ export default function StudentMap() {
       .eq('is_tracking', true);
 
     if (data) {
-      const driverIds = [...new Set(data.map((d: any) => d.driver_id).filter(Boolean))];
-      let driverMap: Record<string, string> = {};
-      if (driverIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('user_id, full_name')
-          .in('user_id', driverIds);
-        if (profiles) {
-          driverMap = Object.fromEntries(profiles.map(p => [p.user_id, p.full_name || '']));
-        }
-      }
-
       const mapped: BusWithDetails[] = data.map((d: any) => ({
         ...d,
         bus_number: d.buses?.bus_number,
         capacity: d.buses?.capacity,
-        driver_name: d.driver_id ? driverMap[d.driver_id] : undefined,
+        route_id: d.route_id,
+        driver_name: d.driver_name || undefined,
       }));
       setBuses(mapped);
       if (selectedBus) {
