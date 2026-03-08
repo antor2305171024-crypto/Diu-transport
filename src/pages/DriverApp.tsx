@@ -377,7 +377,7 @@ export default function DriverApp() {
     }
 
     setSelectedBusId(matchedBus.id);
-    setStep('tracking');
+    setStep('locating');
   };
 
   const handleBack = async () => {
