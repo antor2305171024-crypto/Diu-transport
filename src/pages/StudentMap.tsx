@@ -1052,7 +1052,7 @@ export default function StudentMap() {
                 key={route.id}
                 onClick={() => setSelectedRoute(selectedRoute === route.id ? null : route.id)}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                  selectedRoute === route.id ? 'text-primary-foreground' : 'bg-background/50 backdrop-blur-xl border border-border/30 text-foreground'
+                  selectedRoute === route.id ? 'text-primary-foreground' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                 }`}
                 style={selectedRoute === route.id ? { background: route.color || '#6366f1' } : {}}
               >
