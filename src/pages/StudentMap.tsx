@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import {
@@ -972,7 +972,7 @@ export default function StudentMap() {
               className="relative rounded-xl"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
-              <Search className="w-5 h-5" />
+              <Route className="w-5 h-5" />
             </Button>
             <Button
               variant="ghost"
