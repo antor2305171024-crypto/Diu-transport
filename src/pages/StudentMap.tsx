@@ -1173,7 +1173,11 @@ export default function StudentMap() {
             </div>
             {/* Scroll indicator bar */}
             {routesWithStops.length > 3 && (
-              <div className="mt-1.5 mx-auto w-12 h-[3px] rounded-full bg-white/20" />
+              <div className="mt-2 flex justify-center gap-1">
+                <div className="w-8 h-1 rounded-full bg-primary/60" />
+                <div className="w-2 h-1 rounded-full bg-muted-foreground/40" />
+                <div className="w-2 h-1 rounded-full bg-muted-foreground/40" />
+              </div>
             )}
           </div>
         )}
