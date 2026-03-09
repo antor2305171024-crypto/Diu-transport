@@ -892,7 +892,8 @@ export default function AdminDashboard() {
                         )}
                       </motion.div>
                     );
-                  })}
+                  });
+                })()}
               </div>
             </motion.div>
           </TabsContent>
