@@ -283,7 +283,7 @@ export default function AdminDashboard() {
       if (data?.error) { toast.error(data.error); return; }
       setCreatedCredentials({ email: savedEmail, password: savedPassword });
       setDriverEmail(''); setDriverPassword(''); setDriverName('');
-      fetchDrivers();
+      fetchDriverAccounts();
     } catch (err: any) {
       toast.error(err.message || 'Failed to create driver');
     }
@@ -313,10 +313,9 @@ export default function AdminDashboard() {
   };
 
   const deleteDriver = async (userId: string) => {
-    // Delete user role, profile will cascade or remain
     const { error } = await supabase.from('user_roles').delete().eq('user_id', userId).eq('role', 'driver');
     if (error) toast.error(error.message);
-    else { toast.success('Driver removed'); fetchDrivers(); }
+    else { toast.success('Driver removed'); fetchDriverAccounts(); }
   };
 
   const resetDriverPasswordFn = async () => {
@@ -328,8 +327,8 @@ export default function AdminDashboard() {
       });
       if (error) { toast.error(error.message); return; }
       if (data?.error) { toast.error(data.error); return; }
-      const driverEmail = drivers.find((d: any) => d.user_id === resetDriverId)?.profiles?.email || '';
-      setCreatedCredentials({ email: driverEmail, password: resetPassword });
+      const dEmail = driverAccounts.find((d: any) => d.user_id === resetDriverId)?.profiles?.email || '';
+      setCreatedCredentials({ email: dEmail, password: resetPassword });
       setResetDriverId(null);
       setResetPassword('');
     } catch (err: any) {
