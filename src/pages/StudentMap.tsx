@@ -1408,9 +1408,9 @@ export default function StudentMap() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 10 }}
-            className="absolute bottom-[calc(theme(spacing.6)+140px)] left-4 right-4 z-[1000]"
+            className="absolute bottom-[calc(theme(spacing.6)+140px)] left-1/2 -translate-x-1/2 z-[1000] w-auto max-w-[85%]"
           >
-            <div className="glass-card px-4 py-3 overflow-hidden">
+            <div className="glass-card px-4 py-2.5 overflow-hidden">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={tickerIndex}
@@ -1418,7 +1418,7 @@ export default function StudentMap() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.3 }}
-                  className="flex items-center gap-2"
+                  className="flex items-center gap-2 whitespace-nowrap"
                 >
                   <span className="text-base">{predictions[tickerIndex]?.icon}</span>
                   <span className={`text-sm font-medium ${predictions[tickerIndex]?.color}`}>
@@ -1524,9 +1524,9 @@ export default function StudentMap() {
 
       {/* Bus list at bottom when no bus selected */}
       {!selectedBus && buses.length > 0 && !bestBus && (
-        <div className="absolute bottom-6 left-4 right-4 z-[1000]">
-          <div className="glass-card p-4">
-            <p className="text-sm font-semibold text-foreground mb-3">{buses.length} Active Buses</p>
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] w-auto max-w-[85%] min-w-[280px]">
+          <div className="glass-card p-3.5">
+            <p className="text-sm font-semibold text-foreground mb-2.5 text-center">{buses.length} Active Buses</p>
             <div className="space-y-2 max-h-40 overflow-auto">
               {buses.map(bus => (
                 <button
