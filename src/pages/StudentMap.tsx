@@ -420,7 +420,7 @@ export default function StudentMap() {
         const numB = parseInt(b.name.replace(/\D/g, '')) || 0;
         return numA - numB;
       });
-      const mapped: RouteWithStops[] = routesData.map((r: any) => ({
+      const mapped: RouteWithStops[] = sorted.map((r: any) => ({
         ...r,
         stops: stopsData.filter((s: any) => s.route_id === r.id),
       }));
