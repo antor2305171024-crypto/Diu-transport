@@ -449,6 +449,15 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     if (error) toast.error('Failed: ' + error.message);
     else {
       toast.success(`Renamed to "${editName.trim()}"`);
+      // Clear autoName from pending changes so it doesn't overwrite the manual rename on Save
+      setPendingChanges(prev => {
+        const next = new Map(prev);
+        const existing = next.get(selectedStop.id);
+        if (existing) {
+          next.set(selectedStop.id, { lat: existing.lat, lng: existing.lng });
+        }
+        return next;
+      });
       setSelectedStop(null);
       onStopsUpdated();
     }
