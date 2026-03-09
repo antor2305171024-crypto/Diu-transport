@@ -12,7 +12,7 @@ import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
   Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound,
-  Eye, EyeOff, Search, Save, Wifi, WifiOff
+  Eye, EyeOff, Search, Save, Wifi, WifiOff, Phone, Car, User, AlertTriangle
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -22,7 +22,8 @@ export default function AdminDashboard() {
   const [buses, setBuses] = useState<BusType[]>([]);
   const [routes, setRoutes] = useState<RouteType[]>([]);
   const [stops, setStops] = useState<RouteStop[]>([]);
-  const [drivers, setDrivers] = useState<any[]>([]);
+  const [driverAccounts, setDriverAccounts] = useState<any[]>([]);
+  const [driverInfoList, setDriverInfoList] = useState<any[]>([]);
   const [assignments, setAssignments] = useState<any[]>([]);
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [busLocations, setBusLocations] = useState<any[]>([]);
@@ -61,6 +62,17 @@ export default function AdminDashboard() {
   const [showPasswordIds, setShowPasswordIds] = useState<Set<string>>(new Set());
   const [busSearchQuery, setBusSearchQuery] = useState('');
   const [editingRouteForBusId, setEditingRouteForBusId] = useState<string | null>(null);
+  // Driver info form states
+  const [newDriverName, setNewDriverName] = useState('');
+  const [newDriverPhone, setNewDriverPhone] = useState('');
+  const [newDriverBusId, setNewDriverBusId] = useState('');
+  const [newDriverVehicleReg, setNewDriverVehicleReg] = useState('');
+  const [editingDriverId, setEditingDriverId] = useState<string | null>(null);
+  const [editDriverName, setEditDriverName] = useState('');
+  const [editDriverPhone, setEditDriverPhone] = useState('');
+  const [editDriverBusId, setEditDriverBusId] = useState('');
+  const [editDriverVehicleReg, setEditDriverVehicleReg] = useState('');
+  const [driverSearchQuery, setDriverSearchQuery] = useState('');
 
   useEffect(() => {
     fetchAll();
@@ -72,7 +84,8 @@ export default function AdminDashboard() {
     fetchBuses();
     fetchRoutes();
     fetchStops();
-    fetchDrivers();
+    fetchDriverAccounts();
+    fetchDriverInfoList();
     fetchAssignments();
     fetchAnnouncements();
     fetchBusLocations();
@@ -107,12 +120,12 @@ export default function AdminDashboard() {
     if (data) setStops(data as RouteStop[]);
   };
 
-  const fetchDrivers = async () => {
+  const fetchDriverAccounts = async () => {
     const { data: roleData } = await supabase
       .from('user_roles')
       .select('user_id')
       .eq('role', 'driver');
-    if (!roleData || roleData.length === 0) { setDrivers([]); return; }
+    if (!roleData || roleData.length === 0) { setDriverAccounts([]); return; }
     const userIds = roleData.map(r => r.user_id);
     const { data: profileData } = await supabase
       .from('profiles')
@@ -122,7 +135,15 @@ export default function AdminDashboard() {
       user_id: r.user_id,
       profiles: profileData?.find(p => p.user_id === r.user_id) || null,
     }));
-    setDrivers(merged);
+    setDriverAccounts(merged);
+  };
+
+  const fetchDriverInfoList = async () => {
+    const { data } = await supabase
+      .from('drivers')
+      .select('*, buses:bus_id(id, bus_number)')
+      .order('name');
+    if (data) setDriverInfoList(data);
   };
 
   const fetchAssignments = async () => {
