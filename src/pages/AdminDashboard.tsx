@@ -652,12 +652,22 @@ export default function AdminDashboard() {
           <TabsContent value="buses">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3">
-                <div>
-                  <h3 className="font-bold text-foreground text-sm sm:text-base">Bus Fleet</h3>
-                  <p className="text-[10px] text-muted-foreground">{buses.length} buses • {busLocations.length} live</p>
+                <div className="flex items-center gap-2">
+                  {busRouteFilter !== 'all' && (
+                    <button
+                      onClick={() => { setBusRouteFilter('all'); setAddBusToRouteQuery(''); }}
+                      className="w-8 h-8 rounded-xl flex items-center justify-center bg-muted hover:bg-muted/80 transition-colors shrink-0"
+                    >
+                      <ArrowLeft className="w-4 h-4 text-foreground" />
+                    </button>
+                  )}
+                  <div>
+                    <h3 className="font-bold text-foreground text-sm sm:text-base">Bus Fleet</h3>
+                    <p className="text-[10px] text-muted-foreground">{buses.length} buses • {busLocations.length} live</p>
+                  </div>
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <Select value={busRouteFilter} onValueChange={setBusRouteFilter}>
+                  <Select value={busRouteFilter} onValueChange={(val) => { setBusRouteFilter(val); setAddBusToRouteQuery(''); }}>
                     <SelectTrigger className="h-8 text-xs rounded-xl w-[140px] shrink-0">
                       <Route className="w-3 h-3 mr-1 text-primary" />
                       <SelectValue placeholder="Route" />
@@ -687,7 +697,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Route summary when filtered */}
+              {/* Route summary + add existing bus when route filtered */}
               {busRouteFilter !== 'all' && busRouteFilter !== 'unassigned' && (() => {
                 const selectedRoute = routes.find(r => r.id === busRouteFilter);
                 const busesInRoute = buses.filter(b => {
@@ -695,39 +705,110 @@ export default function AdminDashboard() {
                   return a?.route_id === busRouteFilter;
                 });
                 const liveBusesInRoute = busesInRoute.filter(b => busLocations.some((l: any) => l.bus_id === b.id));
+                // Buses NOT assigned to this route (candidates to add)
+                const unassignedOrOtherBuses = buses.filter(b => {
+                  const a = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
+                  return !a?.route_id || a.route_id !== busRouteFilter;
+                });
+                const q = addBusToRouteQuery.toLowerCase().trim();
+                const suggestions = q ? unassignedOrOtherBuses.filter(b =>
+                  b.bus_number.toLowerCase().includes(q) ||
+                  b.bus_number.replace(/\D/g, '').includes(q.replace(/\D/g, ''))
+                ).slice(0, 6) : [];
+
                 return selectedRoute ? (
-                  <div className="mb-3 p-2.5 rounded-xl border border-primary/20 bg-primary/5 flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: selectedRoute.color || 'hsl(var(--primary))' }}>
-                      <Route className="w-4 h-4 text-white" />
+                  <>
+                    <div className="mb-3 p-2.5 rounded-xl border border-primary/20 bg-primary/5 flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: selectedRoute.color || 'hsl(var(--primary))' }}>
+                        <Route className="w-4 h-4 text-white" />
+                      </div>
+                      <div className="flex-1">
+                        <p className="text-sm font-bold text-foreground">{selectedRoute.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{busesInRoute.length} buses assigned • {liveBusesInRoute.length} live</p>
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <p className="text-sm font-bold text-foreground">{selectedRoute.name}</p>
-                      <p className="text-[10px] text-muted-foreground">{busesInRoute.length} buses assigned • {liveBusesInRoute.length} live</p>
+                    {/* Add existing bus to this route */}
+                    <div className="mb-3 relative">
+                      <div className="flex items-center gap-2">
+                        <div className="relative flex-1">
+                          <Plus className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-primary" />
+                          <Input
+                            placeholder="বাস যোগ করুন... (e.g. B01, Bus-1, 01)"
+                            value={addBusToRouteQuery}
+                            onChange={e => setAddBusToRouteQuery(e.target.value)}
+                            className="pl-8 h-9 text-xs rounded-xl border-primary/30 focus:border-primary"
+                          />
+                        </div>
+                      </div>
+                      {suggestions.length > 0 && (
+                        <div className="absolute z-20 top-full mt-1 left-0 right-0 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
+                          {suggestions.map(bus => {
+                            const busAssignment = assignments.find((a: any) => a.bus_id === bus.id && a.is_active);
+                            const currentRoute = busAssignment?.routes?.name;
+                            return (
+                              <button
+                                key={bus.id}
+                                onClick={() => addExistingBusToRoute(bus.id, busRouteFilter)}
+                                className="w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-accent transition-colors border-b border-border/50 last:border-0"
+                              >
+                                <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                                  <Bus className="w-3.5 h-3.5 text-primary" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-bold text-foreground">{bus.bus_number}</p>
+                                  <p className="text-[9px] text-muted-foreground">
+                                    {currentRoute ? `বর্তমান: ${currentRoute}` : 'কোনো route এ নেই'}
+                                  </p>
+                                </div>
+                                <Plus className="w-3.5 h-3.5 text-primary shrink-0" />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
-                  </div>
+                  </>
                 ) : null;
               })()}
 
-              {/* Add new bus inline */}
-              <div className="mb-3 flex items-center gap-2">
-                <Input
-                  placeholder="নতুন বাস নাম (e.g. Bus-101)"
-                  value={newBusNumber}
-                  onChange={e => setNewBusNumber(e.target.value)}
-                  className="h-8 text-xs rounded-xl flex-1"
-                  onKeyDown={e => e.key === 'Enter' && addBus()}
-                />
-                <Input
-                  placeholder="Capacity"
-                  type="number"
-                  value={newBusCapacity}
-                  onChange={e => setNewBusCapacity(e.target.value)}
-                  className="h-8 text-xs rounded-xl w-20"
-                />
-                <Button onClick={addBus} size="sm" className="h-8 rounded-xl gradient-primary text-primary-foreground shrink-0">
-                  <Plus className="w-3.5 h-3.5 mr-1" /> Add
-                </Button>
-              </div>
+              {/* Add new bus - only show in main "all" view */}
+              {busRouteFilter === 'all' && (
+                <div className="mb-3 p-3 rounded-xl border border-dashed border-primary/30 bg-primary/5">
+                  <p className="text-xs font-bold text-foreground mb-2 flex items-center gap-1.5">
+                    <Plus className="w-3.5 h-3.5 text-primary" /> নতুন বাস যোগ করুন
+                  </p>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <Input
+                      placeholder="Bus ID (e.g. Bus-101)"
+                      value={newBusNumber}
+                      onChange={e => setNewBusNumber(e.target.value)}
+                      className="h-8 text-xs rounded-xl flex-1"
+                      onKeyDown={e => e.key === 'Enter' && addBus()}
+                    />
+                    <div className="flex items-center gap-2">
+                      <div className="relative flex-1 sm:w-28">
+                        <KeyRound className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
+                        <Input
+                          placeholder="Password"
+                          value={newBusPassword}
+                          onChange={e => setNewBusPassword(e.target.value)}
+                          className="pl-7 h-8 text-xs rounded-xl font-mono"
+                        />
+                      </div>
+                      <Input
+                        placeholder="Capacity"
+                        type="number"
+                        value={newBusCapacity}
+                        onChange={e => setNewBusCapacity(e.target.value)}
+                        className="h-8 text-xs rounded-xl w-20"
+                      />
+                      <Button onClick={addBus} size="sm" className="h-8 rounded-xl gradient-primary text-primary-foreground shrink-0">
+                        <Plus className="w-3.5 h-3.5 mr-1" /> Add
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Compact grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[70vh] overflow-y-auto pr-1">
