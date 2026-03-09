@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
@@ -41,6 +42,8 @@ export default function DriverApp() {
   const [busNumberInput, setBusNumberInput] = useState<string>('');
   const [busPasswordInput, setBusPasswordInput] = useState<string>('');
   const [busDropdownOpen, setBusDropdownOpen] = useState(false);
+  const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
+  const [pendingBusId, setPendingBusId] = useState<string>('');
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -407,7 +410,14 @@ export default function DriverApp() {
       return;
     }
 
-    setSelectedBusId(matchedBus.id);
+    // Show welcome dialog before starting
+    setPendingBusId(matchedBus.id);
+    setShowWelcomeDialog(true);
+  };
+
+  const handleWelcomeConfirm = () => {
+    setShowWelcomeDialog(false);
+    setSelectedBusId(pendingBusId);
     setStep('locating');
   };
 
@@ -964,6 +974,28 @@ export default function DriverApp() {
           </div>
         </motion.div>
       </div>
+
+      {/* Welcome Dialog */}
+      <AlertDialog open={showWelcomeDialog} onOpenChange={setShowWelcomeDialog}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-2xl text-center">🚌 স্বাগতম!</AlertDialogTitle>
+            <AlertDialogDescription className="text-center text-lg pt-4">
+              <span className="block text-foreground font-semibold mb-2">
+                আপনার যাত্রাটি নিরাপদ হোক
+              </span>
+              <span className="block text-muted-foreground">
+                ট্রাফিক আইন মেনে চলুন
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={handleWelcomeConfirm} className="w-full">
+              যাত্রা শুরু করুন
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
