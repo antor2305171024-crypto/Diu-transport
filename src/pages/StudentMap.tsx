@@ -124,6 +124,7 @@ export default function StudentMap() {
   const [geocodeResults, setGeocodeResults] = useState<Array<{ name: string; latitude: number; longitude: number; place_name: string }>>([]);
   const [isSearching, setIsSearching] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showBottomBar, setShowBottomBar] = useState(true);
 
   // Welcome flow states (disabled - buses show directly on map)
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('done');
@@ -1402,8 +1403,16 @@ export default function StudentMap() {
       )}
 
       {/* Bottom info bar - Arrival ticker and Active buses in one row */}
-      {!selectedBus && (predictions.length > 0 || buses.length > 0) && !bestBus && (
+      {showBottomBar && !selectedBus && (predictions.length > 0 || buses.length > 0) && !bestBus && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 max-w-[90%]">
+          {/* Close button */}
+          <button
+            onClick={() => setShowBottomBar(false)}
+            className="glass-card p-2 hover:bg-muted/50 transition-colors shrink-0"
+            aria-label="Close bottom bar"
+          >
+            <X className="w-4 h-4 text-muted-foreground" />
+          </button>
           {/* Arrival prediction ticker */}
           <AnimatePresence>
             {predictions.length > 0 && (
