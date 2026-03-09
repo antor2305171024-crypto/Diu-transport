@@ -976,7 +976,7 @@ export default function DriverApp() {
       </div>
 
       {/* Welcome Dialog */}
-      <AlertDialog open={showWelcomeDialog} onOpenChange={setShowWelcomeDialog}>
+      <AlertDialog open={showWelcomeDialog}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-2xl text-center">🚌 স্বাগতম!</AlertDialogTitle>
@@ -991,7 +991,7 @@ export default function DriverApp() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction onClick={handleWelcomeConfirm} className="w-full">
-              যাত্রা শুরু করুন
+              যাত্রা শুরু করুন <ChevronRight className="w-4 h-4 ml-1 inline" />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
