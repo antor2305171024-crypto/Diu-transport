@@ -195,7 +195,28 @@ export default function AdminDashboard() {
     });
   };
 
-  const addRoute = async () => {
+  // Assign/update a bus's route via driver_assignments table
+  const updateBusAssignedRoute = async (busId: string, routeId: string | null) => {
+    // Find existing assignment for this bus
+    const existingAssignment = assignments.find((a: any) => a.bus_id === busId && a.is_active);
+    
+    if (existingAssignment) {
+      // Update existing assignment
+      const { error } = await supabase
+        .from('driver_assignments')
+        .update({ route_id: routeId || null })
+        .eq('id', existingAssignment.id);
+      if (error) toast.error(error.message);
+      else toast.success('Route updated');
+    } else {
+      // Create new assignment (need a driver - use a placeholder or skip)
+      // For now, just update without driver
+      toast.info('এই বাসে কোনো ড্রাইভার assign করা নেই। আগে Drivers ট্যাবে ড্রাইভার assign করুন।');
+    }
+    setEditingRouteForBusId(null);
+    fetchAssignments();
+  };
+
     if (!newRouteName) return;
     const { error } = await supabase.from('routes').insert({
       name: newRouteName,
