@@ -1171,9 +1171,12 @@ export default function StudentMap() {
                 </button>
               ))}
             </div>
-            {/* Scroll indicator bar */}
+            {/* Scroll hint: swipe arrow */}
             {routesWithStops.length > 3 && (
-              <div className="mt-1.5 mx-auto w-12 h-[3px] rounded-full bg-white/20" />
+              <div className="flex justify-center items-center gap-1 mt-1 pb-0.5">
+                <span className="text-[10px] text-muted-foreground/70">স্ক্রল করুন</span>
+                <ChevronRight className="w-3 h-3 text-muted-foreground/70 animate-pulse" />
+              </div>
             )}
           </div>
         )}
