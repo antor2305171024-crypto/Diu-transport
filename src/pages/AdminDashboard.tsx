@@ -187,9 +187,24 @@ export default function AdminDashboard() {
     const { error } = await supabase.from('buses').insert({
       bus_number: newBusNumber,
       capacity: parseInt(newBusCapacity) || 50,
+      password: newBusPassword || null,
     });
     if (error) toast.error(error.message);
-    else { toast.success('Bus added'); setNewBusNumber(''); fetchBuses(); }
+    else { toast.success('Bus added'); setNewBusNumber(''); setNewBusCapacity('50'); setNewBusPassword(''); fetchBuses(); }
+  };
+
+  const addExistingBusToRoute = async (busId: string, routeId: string) => {
+    // Check if assignment exists for this bus
+    const existing = assignments.find((a: any) => a.bus_id === busId && a.is_active);
+    if (existing) {
+      const { error } = await supabase.from('driver_assignments').update({ route_id: routeId }).eq('id', existing.id);
+      if (error) toast.error(error.message);
+      else { toast.success('Bus route updated'); setAddBusToRouteQuery(''); fetchAssignments(); }
+    } else {
+      // Create assignment without driver - need a placeholder driver_id
+      // Since driver_id is required, we need to find a driver or show message
+      toast.info('এই বাসে কোনো ড্রাইভার assign করা নেই। আগে Drivers ট্যাবে ড্রাইভার assign করুন।');
+    }
   };
 
   const deleteBus = async (id: string) => {
