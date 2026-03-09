@@ -141,6 +141,7 @@ export default function StudentMap() {
   const searchMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const routeInfoMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const hasFitBoundsRef = useRef(false);
+  const selectedBusRef = useRef<BusWithDetails | null>(null);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const [navigationActive, setNavigationActive] = useState(false);
 
@@ -379,6 +380,38 @@ export default function StudentMap() {
     busesDataRef.current = buses;
   }, [buses]);
 
+  // Keep selectedBusRef in sync
+  useEffect(() => {
+    selectedBusRef.current = selectedBus;
+  }, [selectedBus]);
+
+  // When a bus is selected, highlight its driver-assigned route + fit bounds
+  useEffect(() => {
+    if (!selectedBus || !mapLoaded) return;
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (selectedBus.route_id) {
+      setSelectedRoute(selectedBus.route_id);
+
+      const route = routesWithStops.find(r => r.id === selectedBus.route_id);
+      if (route && route.stops.length > 0) {
+        const bounds = new mapboxgl.LngLatBounds();
+        route.stops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+        bounds.extend([selectedBus.longitude, selectedBus.latitude]);
+        // Extra bottom padding for the info panel
+        setTimeout(() => {
+          map.fitBounds(bounds, {
+            padding: { top: 80, bottom: 360, left: 60, right: 60 },
+            maxZoom: 14,
+            duration: 900,
+          });
+        }, 100);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBus?.id, mapLoaded]);
+
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
@@ -540,7 +573,7 @@ export default function StudentMap() {
       }
 
       // Fit bounds
-      const shouldFitBounds = routeSelectionChanged && (selectedRoute || !hasFitBoundsRef.current);
+      const shouldFitBounds = routeSelectionChanged && !selectedBusRef.current && (selectedRoute || !hasFitBoundsRef.current);
       if (!cancelled && shouldFitBounds) {
         const allRouteStops = routesToShow.flatMap(r => r.stops);
         if (allRouteStops.length > 0) {
@@ -1561,7 +1594,7 @@ export default function StudentMap() {
             <div className="w-12 h-1.5 rounded-full bg-border mx-auto mb-4" />
             <button
               className="absolute top-4 right-4 text-muted-foreground"
-              onClick={() => setSelectedBus(null)}
+              onClick={() => { setSelectedBus(null); setSelectedRoute(null); }}
             >
               <X className="w-5 h-5" />
             </button>
@@ -1580,6 +1613,14 @@ export default function StudentMap() {
                 {selectedBus.driver_name && (
                   <p className="text-sm text-muted-foreground">Driver: {selectedBus.driver_name}</p>
                 )}
+                {selectedBus.route_id && (() => {
+                  const r = routesWithStops.find(x => x.id === selectedBus.route_id);
+                  return r ? (
+                    <p className="text-xs font-semibold mt-0.5" style={{ color: r.color || '#6366f1' }}>
+                      🛤️ {r.name}
+                    </p>
+                  ) : null;
+                })()}
                 <p className="text-xs text-muted-foreground">
                   {getSeatLabel(selectedBus.seat_status)}
                 </p>
