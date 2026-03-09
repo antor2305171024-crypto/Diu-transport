@@ -63,6 +63,8 @@ export default function AdminDashboard() {
   const [busSearchQuery, setBusSearchQuery] = useState('');
   const [editingRouteForBusId, setEditingRouteForBusId] = useState<string | null>(null);
   const [busRouteFilter, setBusRouteFilter] = useState<string>('all');
+  const [addBusToRouteQuery, setAddBusToRouteQuery] = useState('');
+  const [newBusPassword, setNewBusPassword] = useState('');
   // Driver info form states
   const [newDriverName, setNewDriverName] = useState('');
   const [newDriverPhone, setNewDriverPhone] = useState('');
