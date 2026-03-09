@@ -11,6 +11,7 @@ import StudentMap from "./pages/StudentMap";
 import DriverApp from "./pages/DriverApp";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -25,6 +26,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/map" element={<StudentMap />} />
             <Route path="/driver" element={<DriverApp />} />
             <Route path="/admin" element={<AdminDashboard />} />
