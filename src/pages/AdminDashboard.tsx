@@ -11,7 +11,8 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound
+  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound,
+  Eye, EyeOff, Search, Save, Wifi, WifiOff
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -54,6 +55,11 @@ export default function AdminDashboard() {
   const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null);
   const [resetDriverId, setResetDriverId] = useState<string | null>(null);
   const [resetPassword, setResetPassword] = useState('');
+  // Bus management states
+  const [editingBusId, setEditingBusId] = useState<string | null>(null);
+  const [editingBusPassword, setEditingBusPassword] = useState('');
+  const [showPasswordIds, setShowPasswordIds] = useState<Set<string>>(new Set());
+  const [busSearchQuery, setBusSearchQuery] = useState('');
 
   useEffect(() => {
     fetchAll();
@@ -73,7 +79,14 @@ export default function AdminDashboard() {
 
   const fetchBuses = async () => {
     const { data } = await supabase.from('buses').select('*').order('bus_number');
-    if (data) setBuses(data as BusType[]);
+    if (data) {
+      const sorted = (data as BusType[]).sort((a, b) => {
+        const numA = parseInt(a.bus_number.replace(/\D/g, '')) || 0;
+        const numB = parseInt(b.bus_number.replace(/\D/g, '')) || 0;
+        return numA - numB;
+      });
+      setBuses(sorted);
+    }
   };
 
   const fetchRoutes = async () => {
@@ -163,6 +176,22 @@ export default function AdminDashboard() {
   const toggleBus = async (id: string, active: boolean) => {
     await supabase.from('buses').update({ is_active: !active }).eq('id', id);
     fetchBuses();
+  };
+
+  const updateBusPassword = async (busId: string, newPassword: string) => {
+    if (!newPassword.trim()) { toast.error('পাসওয়ার্ড খালি রাখা যাবে না'); return; }
+    const { error } = await supabase.from('buses').update({ password: newPassword.trim() } as any).eq('id', busId);
+    if (error) toast.error(error.message);
+    else { toast.success('পাসওয়ার্ড আপডেট হয়েছে'); setEditingBusId(null); setEditingBusPassword(''); fetchBuses(); }
+  };
+
+  const togglePasswordVisibility = (busId: string) => {
+    setShowPasswordIds(prev => {
+      const next = new Set(prev);
+      if (next.has(busId)) next.delete(busId);
+      else next.add(busId);
+      return next;
+    });
   };
 
   const addRoute = async () => {
@@ -561,80 +590,138 @@ export default function AdminDashboard() {
           {/* BUSES TAB */}
           <TabsContent value="buses">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
-              <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Bus Overview</h3>
-              <p className="text-xs text-muted-foreground mb-4">প্রতিটি বাসের বর্তমান ট্র্যাকিং, পাসওয়ার্ড ও route তথ্য দেখুন। Driver যেকোনো নম্বর দিলে এখানে দেখাবে।</p>
-              <div className="space-y-2">
-                {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">কোনো বাস নেই</p>}
-                {buses.map(bus => {
-                  const busAssignment = assignments.find((a: any) => a.bus_id === bus.id);
-                  const assignedRoute = busAssignment?.routes?.name || null;
-                  const assignedDriver = busAssignment?.driver_name || null;
-                  const location = busLocations.find((l: any) => l.bus_id === bus.id);
-                  const isLive = !!location;
-                  const liveRouteName = location?.routes?.name || null;
-                  const liveDriverName = location?.driver_name || null;
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="font-bold text-foreground text-sm sm:text-base">Bus Fleet</h3>
+                  <p className="text-[10px] text-muted-foreground">{buses.length} buses • {busLocations.length} live</p>
+                </div>
+                <div className="relative w-40">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                  <Input
+                    placeholder="Search bus..."
+                    value={busSearchQuery}
+                    onChange={e => setBusSearchQuery(e.target.value)}
+                    className="pl-8 h-8 text-xs rounded-xl"
+                  />
+                </div>
+              </div>
 
-                  // Mismatch detection: assigned route vs live route
-                  const routeMismatch = isLive && assignedRoute && liveRouteName && assignedRoute !== liveRouteName;
+              {/* Compact grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[70vh] overflow-y-auto pr-1">
+                {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4 col-span-2">কোনো বাস নেই</p>}
+                {buses
+                  .filter(b => !busSearchQuery.trim() || b.bus_number.toLowerCase().includes(busSearchQuery.toLowerCase()))
+                  .map(bus => {
+                    const location = busLocations.find((l: any) => l.bus_id === bus.id);
+                    const isLive = !!location;
+                    const liveRouteName = location?.routes?.name || null;
+                    const liveDriverName = location?.driver_name || null;
+                    const busPassword = (bus as any).password || '';
+                    const isPasswordVisible = showPasswordIds.has(bus.id);
+                    const isEditing = editingBusId === bus.id;
 
-                  return (
-                    <div key={bus.id} className={`p-3 sm:p-4 rounded-xl ${routeMismatch ? 'bg-destructive/10 border border-destructive/30' : 'bg-muted'}`}>
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-3">
-                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${isLive ? 'bg-green-500/20' : 'bg-primary/10'}`}>
-                            <Bus className={`w-5 h-5 ${isLive ? 'text-green-500' : 'text-primary'}`} />
+                    return (
+                      <motion.div
+                        key={bus.id}
+                        layout
+                        className={`relative rounded-xl p-3 border transition-all ${
+                          isLive
+                            ? 'bg-green-500/5 border-green-500/30 shadow-[0_0_12px_hsl(142_71%_45%/0.15)]'
+                            : bus.is_active
+                              ? 'bg-muted border-border'
+                              : 'bg-muted/50 border-border/50 opacity-60'
+                        }`}
+                      >
+                        {/* Live pulse indicator */}
+                        {isLive && (
+                          <div className="absolute top-2 right-2">
+                            <span className="relative flex h-3 w-3">
+                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
+                              <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500" />
+                            </span>
                           </div>
-                          <div>
-                            <p className="font-bold text-sm text-foreground">{bus.bus_number}</p>
-                            <p className="text-xs text-muted-foreground">{bus.capacity} seats • {bus.is_active ? '✅ Active' : '⛔ Inactive'}</p>
+                        )}
+
+                        {/* Header row: bus number + status */}
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                            isLive ? 'bg-green-500/20' : bus.is_active ? 'bg-primary/10' : 'bg-muted-foreground/10'
+                          }`}>
+                            <Bus className={`w-4 h-4 ${
+                              isLive ? 'text-green-500' : bus.is_active ? 'text-primary' : 'text-muted-foreground'
+                            }`} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-bold text-sm text-foreground leading-tight">{bus.bus_number}</p>
+                            <div className="flex items-center gap-1.5">
+                              {isLive ? (
+                                <span className="text-[9px] font-bold text-green-500 flex items-center gap-0.5">
+                                  <Wifi className="w-2.5 h-2.5" /> LIVE
+                                </span>
+                              ) : bus.is_active ? (
+                                <span className="text-[9px] font-medium text-muted-foreground flex items-center gap-0.5">
+                                  <WifiOff className="w-2.5 h-2.5" /> Offline
+                                </span>
+                              ) : (
+                                <span className="text-[9px] font-medium text-destructive/70 flex items-center gap-0.5">
+                                  <PowerOff className="w-2.5 h-2.5" /> Inactive
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
-                          {/* Password badge */}
-                          <span className="text-[10px] font-mono bg-primary/10 text-primary px-2 py-0.5 rounded flex items-center gap-1">
-                            <KeyRound className="w-3 h-3" />
-                            {(bus as any).password || '—'}
-                          </span>
-                          {isLive && (
-                            <span className="text-[10px] font-semibold bg-green-500/20 text-green-400 px-2 py-0.5 rounded-full animate-pulse">
-                              🟢 LIVE
-                            </span>
+
+                        {/* Password row */}
+                        <div className="flex items-center gap-1.5 mb-2 ml-10">
+                          <KeyRound className="w-3 h-3 text-muted-foreground shrink-0" />
+                          {isEditing ? (
+                            <div className="flex items-center gap-1 flex-1">
+                              <Input
+                                value={editingBusPassword}
+                                onChange={e => setEditingBusPassword(e.target.value)}
+                                className="h-6 text-xs rounded-md px-2 font-mono flex-1"
+                                autoFocus
+                                onKeyDown={e => e.key === 'Enter' && updateBusPassword(bus.id, editingBusPassword)}
+                              />
+                              <button onClick={() => updateBusPassword(bus.id, editingBusPassword)} className="text-green-500 hover:text-green-400">
+                                <Save className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => { setEditingBusId(null); setEditingBusPassword(''); }} className="text-muted-foreground hover:text-foreground">
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1 flex-1">
+                              <span className="text-xs font-mono text-foreground/80">
+                                {isPasswordVisible ? busPassword || '—' : busPassword ? '••••' : '—'}
+                              </span>
+                              <button onClick={() => togglePasswordVisibility(bus.id)} className="text-muted-foreground hover:text-foreground ml-0.5">
+                                {isPasswordVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                              </button>
+                              <button
+                                onClick={() => { setEditingBusId(bus.id); setEditingBusPassword(busPassword); }}
+                                className="text-muted-foreground hover:text-primary ml-0.5"
+                              >
+                                <Edit className="w-3 h-3" />
+                              </button>
+                            </div>
                           )}
                         </div>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 ml-[52px]">
-                        <div className="text-xs">
-                          <span className="text-muted-foreground">Assigned Route: </span>
-                          <span className="text-foreground font-medium">{assignedRoute || '— নির্ধারিত নয়'}</span>
-                        </div>
-                        <div className="text-xs">
-                          <span className="text-muted-foreground">Assigned Driver: </span>
-                          <span className="text-foreground font-medium">{assignedDriver || '— নির্ধারিত নয়'}</span>
-                        </div>
+
+                        {/* Live info */}
                         {isLive && (
-                          <>
-                            <div className="text-xs">
-                              <span className="text-muted-foreground">Live Route: </span>
-                              <span className={`font-medium ${routeMismatch ? 'text-destructive font-bold' : 'text-foreground'}`}>
-                                {liveRouteName || '—'}
-                                {routeMismatch && ' ⚠️'}
-                              </span>
-                            </div>
-                            <div className="text-xs">
-                              <span className="text-muted-foreground">Live Driver: </span>
-                              <span className="text-foreground font-medium">{liveDriverName || '—'}</span>
-                            </div>
-                          </>
+                          <div className="ml-10 text-[10px] text-muted-foreground space-y-0.5">
+                            {liveRouteName && (
+                              <p><span className="text-green-500 font-semibold">Route:</span> {liveRouteName}</p>
+                            )}
+                            {liveDriverName && (
+                              <p><span className="text-green-500 font-semibold">Driver:</span> {liveDriverName}</p>
+                            )}
+                          </div>
                         )}
-                      </div>
-                      {routeMismatch && (
-                        <div className="ml-[52px] mt-2 text-[11px] font-semibold text-destructive bg-destructive/10 px-2 py-1 rounded-lg inline-block">
-                          ⚠️ এই বাস নির্ধারিত route ({assignedRoute}) ছাড়া অন্য route ({liveRouteName}) এ চলছে!
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      </motion.div>
+                    );
+                  })}
               </div>
             </motion.div>
           </TabsContent>
