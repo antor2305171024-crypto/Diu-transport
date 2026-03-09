@@ -171,6 +171,22 @@ export default function AdminDashboard() {
     fetchBuses();
   };
 
+  const updateBusPassword = async (busId: string, newPassword: string) => {
+    if (!newPassword.trim()) { toast.error('পাসওয়ার্ড খালি রাখা যাবে না'); return; }
+    const { error } = await supabase.from('buses').update({ password: newPassword.trim() } as any).eq('id', busId);
+    if (error) toast.error(error.message);
+    else { toast.success('পাসওয়ার্ড আপডেট হয়েছে'); setEditingBusId(null); setEditingBusPassword(''); fetchBuses(); }
+  };
+
+  const togglePasswordVisibility = (busId: string) => {
+    setShowPasswordIds(prev => {
+      const next = new Set(prev);
+      if (next.has(busId)) next.delete(busId);
+      else next.add(busId);
+      return next;
+    });
+  };
+
   const addRoute = async () => {
     if (!newRouteName) return;
     const { error } = await supabase.from('routes').insert({
