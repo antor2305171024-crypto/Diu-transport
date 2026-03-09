@@ -640,7 +640,13 @@ export default function AdminDashboard() {
                   )}
                   <div>
                     <h3 className="font-bold text-foreground text-sm sm:text-base">Bus Fleet</h3>
-                    <p className="text-[10px] text-muted-foreground">{buses.length} buses • {busLocations.length} live</p>
+                    <p className="text-[10px] text-muted-foreground">
+                      {buses.length} buses total • {busLocations.length} live
+                      {busRouteFilter !== 'all' && busRouteFilter !== 'unassigned' && (() => {
+                        const count = buses.filter((b: any) => b.route_id === busRouteFilter).length;
+                        return ` • ${count} assigned`;
+                      })()}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto">
@@ -657,6 +663,7 @@ export default function AdminDashboard() {
                           <span className="flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ background: r.color || 'hsl(var(--primary))' }} />
                             {r.name}
+                            <span className="text-muted-foreground ml-auto">({buses.filter((b: any) => b.route_id === r.id).length})</span>
                           </span>
                         </SelectItem>
                       ))}
