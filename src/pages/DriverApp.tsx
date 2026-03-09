@@ -883,44 +883,25 @@ export default function DriverApp() {
           )}
         </motion.div>
 
-        {/* Welcome Card - always visible, changes based on tracking status */}
+        {/* Welcome Card */}
         <motion.div
-          key={isTracking ? 'tracking-on' : 'tracking-off'}
           initial={{ opacity: 0, y: 20, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.3 }}
-          className={`glass-card p-4 border ${
-            isTracking 
-              ? 'bg-gradient-to-br from-green-500/10 to-emerald-500/10 border-green-500/20' 
-              : 'bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20'
-          }`}
+          className="glass-card p-4 border bg-gradient-to-br from-primary/10 to-accent/10 border-primary/20"
         >
           <div className="flex items-start gap-3">
-            <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-              isTracking ? 'bg-green-500/20' : 'bg-primary/20'
-            }`}>
-              <span className="text-xl">{isTracking ? '📡' : '🚌'}</span>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-primary/20">
+              <span className="text-xl">🚌</span>
             </div>
             <div className="flex-1">
               <h3 className="text-base font-bold text-foreground mb-0.5">
-                {isTracking ? 'ট্র্যাকিং চালু আছে' : 'স্বাগতম, ড্রাইভার!'}
+                স্বাগতম, ড্রাইভার!
               </h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                {isTracking ? (
-                  <>আপনার লোকেশন <span className="font-semibold text-green-500">লাইভ</span> শেয়ার হচ্ছে। ছাত্র-ছাত্রীরা আপনার বাসের অবস্থান দেখতে পাচ্ছে।</>
-                ) : (
-                  <>নিচের <span className="font-semibold text-foreground">"ট্র্যাকিং চালু করুন"</span> বাটনে ক্লিক করে লাইভ লোকেশন শেয়ার শুরু করুন।</>
-                )}
+                🚦 ট্রাফিক আইন মেনে চলুন। নিরাপদ ড্রাইভিং নিশ্চিত করুন।
               </p>
             </div>
-          </div>
-          
-          {/* Safety notice */}
-          <div className="flex items-start gap-2 px-3 py-2 mt-3 bg-amber-500/10 border border-amber-500/20 rounded-lg">
-            <span className="text-base mt-0.5">🚦</span>
-            <p className="text-xs text-foreground/70 leading-relaxed">
-              <span className="font-semibold text-foreground">ট্রাফিক নিয়ম মেনে চলুন।</span> ছাত্র-ছাত্রীদের ওঠানো ও নামানোর সময় অবশ্যই গাড়ি নিরাপদ স্থানে থামাবেন।
-            </p>
           </div>
         </motion.div>
 
