@@ -699,18 +699,12 @@ export default function AdminDashboard() {
               {/* Route summary + add existing bus when route filtered */}
               {busRouteFilter !== 'all' && busRouteFilter !== 'unassigned' && (() => {
                 const selectedRoute = routes.find(r => r.id === busRouteFilter);
-                const busesInRoute = buses.filter(b => {
-                  const a = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
-                  return a?.route_id === busRouteFilter;
-                });
-                const liveBusesInRoute = busesInRoute.filter(b => busLocations.some((l: any) => l.bus_id === b.id));
+                const busesInRoute = buses.filter((b: any) => b.route_id === busRouteFilter);
+                const liveBusesInRoute = busesInRoute.filter((b: any) => busLocations.some((l: any) => l.bus_id === b.id));
                 // Buses NOT assigned to this route (candidates to add)
-                const unassignedOrOtherBuses = buses.filter(b => {
-                  const a = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
-                  return !a?.route_id || a.route_id !== busRouteFilter;
-                });
+                const unassignedOrOtherBuses = buses.filter((b: any) => !b.route_id || b.route_id !== busRouteFilter);
                 const q = addBusToRouteQuery.toLowerCase().trim();
-                const suggestions = q ? unassignedOrOtherBuses.filter(b =>
+                const suggestions = q ? unassignedOrOtherBuses.filter((b: any) =>
                   b.bus_number.toLowerCase().includes(q) ||
                   b.bus_number.replace(/\D/g, '').includes(q.replace(/\D/g, ''))
                 ).slice(0, 6) : [];
