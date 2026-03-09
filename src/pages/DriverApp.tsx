@@ -996,28 +996,6 @@ export default function DriverApp() {
           </div>
         </motion.div>
       </div>
-
-      {/* Welcome Dialog */}
-      <AlertDialog open={showWelcomeDialog}>
-        <AlertDialogContent className="max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-2xl text-center">🚌 স্বাগতম!</AlertDialogTitle>
-            <AlertDialogDescription className="text-center text-lg pt-4">
-              <span className="block text-foreground font-semibold mb-2">
-                আপনার যাত্রাটি নিরাপদ হোক
-              </span>
-              <span className="block text-muted-foreground">
-                ট্রাফিক আইন মেনে চলুন
-              </span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={handleWelcomeConfirm} className="w-full">
-              যাত্রা শুরু করুন <ChevronRight className="w-4 h-4 ml-1 inline" />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
