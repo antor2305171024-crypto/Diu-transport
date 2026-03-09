@@ -1142,28 +1142,34 @@ export default function StudentMap() {
 
         {/* Route filter chips */}
         {routesWithStops.length > 0 && (
-          <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            <button
-              onClick={() => setSelectedRoute(null)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                !selectedRoute ? 'bg-primary text-primary-foreground' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
-              }`}
-            >
-              All Routes
-            </button>
-            {routesWithStops.map(route => (
+          <div className="relative mt-2">
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               <button
-                key={route.id}
-                onClick={() => setSelectedRoute(selectedRoute === route.id ? null : route.id)}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                  selectedRoute === route.id ? 'text-primary-foreground' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
+                onClick={() => setSelectedRoute(null)}
+                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+                  !selectedRoute ? 'bg-primary text-primary-foreground' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                 }`}
-                style={selectedRoute === route.id ? { background: route.color || '#6366f1' } : {}}
               >
-                <span className="w-2 h-2 rounded-full" style={{ background: route.color || '#6366f1' }} />
-                {route.name.replace(/^R\d+ - /, '')}
+                All Routes
               </button>
-            ))}
+              {routesWithStops.map(route => (
+                <button
+                  key={route.id}
+                  onClick={() => setSelectedRoute(selectedRoute === route.id ? null : route.id)}
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
+                    selectedRoute === route.id ? 'text-primary-foreground' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
+                  }`}
+                  style={selectedRoute === route.id ? { background: route.color || '#6366f1' } : {}}
+                >
+                  <span className="w-2 h-2 rounded-full" style={{ background: route.color || '#6366f1' }} />
+                  {route.name.replace(/^R\d+ - /, '')}
+                </button>
+              ))}
+            </div>
+            {/* Scroll indicator bar */}
+            {routesWithStops.length > 3 && (
+              <div className="mt-1.5 mx-auto w-12 h-[3px] rounded-full bg-white/20" />
+            )}
           </div>
         )}
       </div>
