@@ -194,17 +194,16 @@ export default function AdminDashboard() {
   };
 
   const addExistingBusToRoute = async (busId: string, routeId: string) => {
-    // Check if assignment exists for this bus
-    const existing = assignments.find((a: any) => a.bus_id === busId && a.is_active);
-    if (existing) {
-      const { error } = await supabase.from('driver_assignments').update({ route_id: routeId }).eq('id', existing.id);
-      if (error) toast.error(error.message);
-      else { toast.success('Bus route updated'); setAddBusToRouteQuery(''); fetchAssignments(); }
-    } else {
-      // Create assignment without driver - need a placeholder driver_id
-      // Since driver_id is required, we need to find a driver or show message
-      toast.info('এই বাসে কোনো ড্রাইভার assign করা নেই। আগে Drivers ট্যাবে ড্রাইভার assign করুন।');
-    }
+    // Directly update the bus's route_id (admin-assigned route)
+    const { error } = await supabase.from('buses').update({ route_id: routeId } as any).eq('id', busId);
+    if (error) toast.error(error.message);
+    else { toast.success('Bus route assigned'); setAddBusToRouteQuery(''); fetchBuses(); }
+  };
+
+  const updateBusRoute = async (busId: string, routeId: string | null) => {
+    const { error } = await supabase.from('buses').update({ route_id: routeId } as any).eq('id', busId);
+    if (error) toast.error(error.message);
+    else { toast.success('Route updated'); fetchBuses(); }
   };
 
   const deleteBus = async (id: string) => {
