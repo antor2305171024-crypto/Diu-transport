@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
@@ -100,9 +101,16 @@ function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDiv
 }
 
 export default function StudentMap() {
-  const { signOut } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { userLocation } = useLocation();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate('/login');
+    }
+  }, [user, loading, navigate]);
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
   const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
   const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
