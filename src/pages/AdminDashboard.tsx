@@ -11,7 +11,8 @@ import { toast } from 'sonner';
 import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
-  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound
+  Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound,
+  Eye, EyeOff, Search, Save, Wifi, WifiOff
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -54,6 +55,11 @@ export default function AdminDashboard() {
   const [createdCredentials, setCreatedCredentials] = useState<{ email: string; password: string } | null>(null);
   const [resetDriverId, setResetDriverId] = useState<string | null>(null);
   const [resetPassword, setResetPassword] = useState('');
+  // Bus management states
+  const [editingBusId, setEditingBusId] = useState<string | null>(null);
+  const [editingBusPassword, setEditingBusPassword] = useState('');
+  const [showPasswordIds, setShowPasswordIds] = useState<Set<string>>(new Set());
+  const [busSearchQuery, setBusSearchQuery] = useState('');
 
   useEffect(() => {
     fetchAll();
