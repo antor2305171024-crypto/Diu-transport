@@ -641,11 +641,12 @@ export default function AdminDashboard() {
                   <div>
                     <h3 className="font-bold text-foreground text-sm sm:text-base">Bus Fleet</h3>
                     <p className="text-[10px] text-muted-foreground">
-                      {buses.length} buses total • {busLocations.length} live
-                      {busRouteFilter !== 'all' && busRouteFilter !== 'unassigned' && (() => {
-                        const count = buses.filter((b: any) => b.route_id === busRouteFilter).length;
-                        return ` • ${count} assigned`;
-                      })()}
+                      {busRouteFilter !== 'all' && busRouteFilter !== 'unassigned'
+                        ? `${buses.filter((b: any) => b.route_id === busRouteFilter).length} buses assigned • ${buses.length} total`
+                        : busRouteFilter === 'unassigned'
+                          ? `${buses.filter((b: any) => !b.route_id).length} unassigned • ${buses.length} total`
+                          : `${buses.length} buses • ${busLocations.length} live`
+                      }
                     </p>
                   </div>
                 </div>
