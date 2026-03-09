@@ -79,7 +79,14 @@ export default function AdminDashboard() {
 
   const fetchBuses = async () => {
     const { data } = await supabase.from('buses').select('*').order('bus_number');
-    if (data) setBuses(data as BusType[]);
+    if (data) {
+      const sorted = (data as BusType[]).sort((a, b) => {
+        const numA = parseInt(a.bus_number.replace(/\D/g, '')) || 0;
+        const numB = parseInt(b.bus_number.replace(/\D/g, '')) || 0;
+        return numA - numB;
+      });
+      setBuses(sorted);
+    }
   };
 
   const fetchRoutes = async () => {
