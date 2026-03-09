@@ -1071,6 +1071,7 @@ export default function StudentMap() {
     if (bestBus) setShowBestBusPill(true);
   }, [bestBus?.id]);
 
+  return (
     <div className="h-screen w-screen relative overflow-hidden">
       {/* Map */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
