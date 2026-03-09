@@ -735,9 +735,8 @@ export default function AdminDashboard() {
                       </div>
                       {suggestions.length > 0 && (
                         <div className="absolute z-20 top-full mt-1 left-0 right-0 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
-                          {suggestions.map(bus => {
-                            const busAssignment = assignments.find((a: any) => a.bus_id === bus.id && a.is_active);
-                            const currentRoute = busAssignment?.routes?.name;
+                          {suggestions.map((bus: any) => {
+                            const currentRoute = bus.routes?.name;
                             return (
                               <button
                                 key={bus.id}
@@ -808,12 +807,11 @@ export default function AdminDashboard() {
                 {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4 col-span-2">কোনো বাস নেই</p>}
                 {(() => {
                   // Filter buses based on route selection and search
-                  let filteredBuses = buses.filter(b => {
+                  let filteredBuses = buses.filter((b: any) => {
                     if (busSearchQuery.trim() && !b.bus_number.toLowerCase().includes(busSearchQuery.toLowerCase())) return false;
                     if (busRouteFilter === 'all') return true;
-                    const busAssignment = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
-                    if (busRouteFilter === 'unassigned') return !busAssignment?.route_id;
-                    return busAssignment?.route_id === busRouteFilter;
+                    if (busRouteFilter === 'unassigned') return !b.route_id;
+                    return b.route_id === busRouteFilter;
                   });
 
                   // Sort: live first, then by bus number
