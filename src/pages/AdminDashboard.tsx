@@ -217,6 +217,7 @@ export default function AdminDashboard() {
     fetchAssignments();
   };
 
+  const addRoute = async () => {
     if (!newRouteName) return;
     const { error } = await supabase.from('routes').insert({
       name: newRouteName,
