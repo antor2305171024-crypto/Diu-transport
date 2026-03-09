@@ -402,7 +402,7 @@ export default function DriverApp() {
       return;
     }
 
-    // Check if bus is already being tracked by someone else
+    // Check if bus is already being tracked
     const { data: activeLoc } = await supabase
       .from('bus_locations')
       .select('id, driver_name')
@@ -411,8 +411,8 @@ export default function DriverApp() {
       .maybeSingle();
 
     if (activeLoc) {
-      toast.error(`এই বাস (${matchedBus.bus_number}) ইতিমধ্যে ট্র্যাকিং চালু আছে${activeLoc.driver_name ? ` — ${activeLoc.driver_name}` : ''}। আপনার গাড়ির সঠিক নম্বর দিন।`);
-      return;
+      // Just show info that tracking will be taken over - don't block access
+      toast.info(`এই বাসের ট্র্যাকিং ইতিমধ্যে চালু আছে। আপনি এখন নিয়ন্ত্রণ নিচ্ছেন।`);
     }
 
     // Directly start the journey
