@@ -1104,65 +1104,247 @@ export default function AdminDashboard() {
           {/* DRIVERS TAB */}
           <TabsContent value="drivers">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+              {/* Add New Driver Info */}
               <div className="glass-card p-3 sm:p-5">
-                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Create Driver Account</h3>
-                <div className="space-y-2 mb-4">
-                  <Input placeholder="Driver Name" value={driverName} onChange={e => setDriverName(e.target.value)} className="rounded-xl" />
-                  <Input placeholder="Email" type="email" value={driverEmail} onChange={e => setDriverEmail(e.target.value)} className="rounded-xl" />
-                  <Input placeholder="Password" type="password" value={driverPassword} onChange={e => setDriverPassword(e.target.value)} className="rounded-xl" />
-                  <Button onClick={createDriver} className="w-full gradient-primary text-primary-foreground rounded-xl">
-                    <UserPlus className="w-4 h-4 mr-2" /> Create Driver
-                  </Button>
+                <h3 className="font-bold text-foreground mb-3 text-sm sm:text-base flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-primary" /> নতুন ড্রাইভার যোগ করুন
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
+                  <Input placeholder="ড্রাইভারের নাম *" value={newDriverName} onChange={e => setNewDriverName(e.target.value)} className="rounded-xl" />
+                  <Input placeholder="ফোন নম্বর" value={newDriverPhone} onChange={e => setNewDriverPhone(e.target.value)} className="rounded-xl" />
+                  <Select value={newDriverBusId} onValueChange={setNewDriverBusId}>
+                    <SelectTrigger className="rounded-xl"><SelectValue placeholder="বাস সিলেক্ট করুন" /></SelectTrigger>
+                    <SelectContent>
+                      {buses.map(b => <SelectItem key={b.id} value={b.id}>{b.bus_number}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                  <Input placeholder="গাড়ির রেজিস্ট্রেশন নম্বর" value={newDriverVehicleReg} onChange={e => setNewDriverVehicleReg(e.target.value)} className="rounded-xl" />
                 </div>
-                {drivers.length > 0 && (
-                  <div className="space-y-2 mt-4 pt-4 border-t border-border">
-                    <p className="text-xs text-muted-foreground font-medium">Existing Drivers</p>
-                    {drivers.map((d: any) => (
-                      <div key={d.user_id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
-                        <Users className="w-4 h-4 text-primary" />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-foreground">{d.profiles?.full_name || d.profiles?.email || d.user_id}</p>
-                          <p className="text-xs text-muted-foreground truncate">{d.profiles?.email}</p>
-                        </div>
-                        {resetDriverId === d.user_id ? (
-                          <div className="flex items-center gap-1">
-                            <Input
-                              type="text"
-                              placeholder="নতুন পাসওয়ার্ড"
-                              value={resetPassword}
-                              onChange={e => setResetPassword(e.target.value)}
-                              className="h-8 w-32 text-xs rounded-lg"
-                            />
-                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={resetDriverPasswordFn}>
-                              <Check className="w-4 h-4 text-green-500" />
-                            </Button>
-                            <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setResetDriverId(null); setResetPassword(''); }}>
-                              <X className="w-4 h-4 text-muted-foreground" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-primary" title="পাসওয়ার্ড রিসেট" onClick={() => setResetDriverId(d.user_id)}>
-                              <KeyRound className="w-4 h-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <Button
+                  onClick={async () => {
+                    if (!newDriverName.trim()) { toast.error('ড্রাইভারের নাম দিন'); return; }
+                    const { error } = await supabase.from('drivers').insert({
+                      name: newDriverName.trim(),
+                      phone: newDriverPhone.trim() || null,
+                      bus_id: newDriverBusId || null,
+                      vehicle_registration: newDriverVehicleReg.trim() || null,
+                    } as any);
+                    if (error) toast.error(error.message);
+                    else {
+                      toast.success('ড্রাইভার যোগ হয়েছে');
+                      setNewDriverName(''); setNewDriverPhone(''); setNewDriverBusId(''); setNewDriverVehicleReg('');
+                      fetchDriverInfoList();
+                    }
+                  }}
+                  className="w-full gradient-primary text-primary-foreground rounded-xl"
+                >
+                  <Plus className="w-4 h-4 mr-2" /> ড্রাইভার যোগ করুন
+                </Button>
               </div>
 
+              {/* Driver List */}
               <div className="glass-card p-3 sm:p-5">
-                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">Assign Driver to Bus</h3>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-bold text-foreground text-sm sm:text-base flex items-center gap-2">
+                    <Users className="w-4 h-4 text-primary" /> ড্রাইভার তালিকা ({driverInfoList.length})
+                  </h3>
+                </div>
+
+                {/* Search */}
+                {driverInfoList.length > 5 && (
+                  <div className="relative mb-3">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <Input
+                      placeholder="নাম, ফোন বা গাড়ির নম্বর খুঁজুন..."
+                      value={driverSearchQuery}
+                      onChange={e => setDriverSearchQuery(e.target.value)}
+                      className="pl-9 h-8 text-xs rounded-xl"
+                    />
+                  </div>
+                )}
+
+                <div className="space-y-2 max-h-[60vh] overflow-y-auto">
+                  {driverInfoList
+                    .filter(d => {
+                      if (!driverSearchQuery) return true;
+                      const q = driverSearchQuery.toLowerCase();
+                      return d.name?.toLowerCase().includes(q) ||
+                        d.phone?.toLowerCase().includes(q) ||
+                        d.vehicle_registration?.toLowerCase().includes(q) ||
+                        (d.buses as any)?.bus_number?.toLowerCase().includes(q);
+                    })
+                    .map((driver: any) => {
+                      const isEditing = editingDriverId === driver.id;
+                      const assignedBus = (driver.buses as any)?.bus_number;
+                      // Check if this driver's bus is live
+                      const isLive = assignedBus && busLocations.some((loc: any) => loc.bus_id === driver.bus_id);
+
+                      return (
+                        <motion.div
+                          key={driver.id}
+                          layout
+                          className={`p-3 rounded-xl border transition-all ${isLive ? 'bg-green-500/5 border-green-500/30' : 'bg-muted border-transparent'}`}
+                        >
+                          {isEditing ? (
+                            <div className="space-y-2">
+                              <Input value={editDriverName} onChange={e => setEditDriverName(e.target.value)} placeholder="নাম" className="h-8 text-sm rounded-lg" />
+                              <Input value={editDriverPhone} onChange={e => setEditDriverPhone(e.target.value)} placeholder="ফোন" className="h-8 text-sm rounded-lg" />
+                              <Select value={editDriverBusId} onValueChange={setEditDriverBusId}>
+                                <SelectTrigger className="h-8 text-sm rounded-lg"><SelectValue placeholder="বাস" /></SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="">— None —</SelectItem>
+                                  {buses.map(b => <SelectItem key={b.id} value={b.id}>{b.bus_number}</SelectItem>)}
+                                </SelectContent>
+                              </Select>
+                              <Input value={editDriverVehicleReg} onChange={e => setEditDriverVehicleReg(e.target.value)} placeholder="গাড়ির নম্বর" className="h-8 text-sm rounded-lg" />
+                              <div className="flex gap-2">
+                                <Button size="sm" className="flex-1 rounded-lg" onClick={async () => {
+                                  const { error } = await supabase.from('drivers').update({
+                                    name: editDriverName.trim(),
+                                    phone: editDriverPhone.trim() || null,
+                                    bus_id: editDriverBusId || null,
+                                    vehicle_registration: editDriverVehicleReg.trim() || null,
+                                  } as any).eq('id', driver.id);
+                                  if (error) toast.error(error.message);
+                                  else { toast.success('আপডেট হয়েছে'); setEditingDriverId(null); fetchDriverInfoList(); }
+                                }}>
+                                  <Save className="w-3.5 h-3.5 mr-1" /> সংরক্ষণ
+                                </Button>
+                                <Button size="sm" variant="outline" className="rounded-lg" onClick={() => setEditingDriverId(null)}>
+                                  <X className="w-3.5 h-3.5" />
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-start gap-3">
+                              {/* Avatar */}
+                              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isLive ? 'bg-green-500/20' : 'bg-primary/10'}`}>
+                                <User className={`w-5 h-5 ${isLive ? 'text-green-500' : 'text-primary'}`} />
+                                {isLive && (
+                                  <div className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <p className="font-semibold text-sm text-foreground">{driver.name}</p>
+                                  {isLive && (
+                                    <span className="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded-full">LIVE</span>
+                                  )}
+                                </div>
+                                {driver.phone && (
+                                  <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                                    <Phone className="w-3 h-3" /> {driver.phone}
+                                  </p>
+                                )}
+                                <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1">
+                                  {assignedBus && (
+                                    <p className="text-xs text-primary flex items-center gap-1">
+                                      <Bus className="w-3 h-3" /> {assignedBus}
+                                    </p>
+                                  )}
+                                  {driver.vehicle_registration && (
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1">
+                                      <Car className="w-3 h-3" /> {driver.vehicle_registration}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex gap-1 shrink-0">
+                                <button
+                                  onClick={() => {
+                                    setEditingDriverId(driver.id);
+                                    setEditDriverName(driver.name || '');
+                                    setEditDriverPhone(driver.phone || '');
+                                    setEditDriverBusId(driver.bus_id || '');
+                                    setEditDriverVehicleReg(driver.vehicle_registration || '');
+                                  }}
+                                  className="p-1.5 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                                >
+                                  <Edit className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  onClick={async () => {
+                                    const { error } = await supabase.from('drivers').delete().eq('id', driver.id);
+                                    if (error) toast.error(error.message);
+                                    else { toast.success('ড্রাইভার মুছে ফেলা হয়েছে'); fetchDriverInfoList(); }
+                                  }}
+                                  className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </motion.div>
+                      );
+                    })}
+                  {driverInfoList.length === 0 && (
+                    <div className="text-center py-8">
+                      <Users className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
+                      <p className="text-sm text-muted-foreground">কোনো ড্রাইভার যোগ করা হয়নি</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Driver Account Management (collapsed) */}
+              <details className="glass-card rounded-xl overflow-hidden">
+                <summary className="p-3 sm:p-4 cursor-pointer font-bold text-foreground text-sm flex items-center gap-2 hover:bg-muted/50 transition-colors">
+                  <KeyRound className="w-4 h-4 text-primary" /> ড্রাইভার অ্যাকাউন্ট ম্যানেজমেন্ট
+                </summary>
+                <div className="p-3 sm:p-5 pt-0 space-y-4">
+                  <div className="border-t border-border pt-3">
+                    <h4 className="text-xs font-semibold text-muted-foreground mb-2">নতুন অ্যাকাউন্ট তৈরি</h4>
+                    <div className="space-y-2">
+                      <Input placeholder="Driver Name" value={driverName} onChange={e => setDriverName(e.target.value)} className="rounded-xl" />
+                      <Input placeholder="Email" type="email" value={driverEmail} onChange={e => setDriverEmail(e.target.value)} className="rounded-xl" />
+                      <Input placeholder="Password" type="password" value={driverPassword} onChange={e => setDriverPassword(e.target.value)} className="rounded-xl" />
+                      <Button onClick={createDriver} className="w-full gradient-primary text-primary-foreground rounded-xl">
+                        <UserPlus className="w-4 h-4 mr-2" /> Create Account
+                      </Button>
+                    </div>
+                  </div>
+                  {driverAccounts.length > 0 && (
+                    <div className="space-y-2 border-t border-border pt-3">
+                      <p className="text-xs text-muted-foreground font-medium">বিদ্যমান অ্যাকাউন্ট</p>
+                      {driverAccounts.map((d: any) => (
+                        <div key={d.user_id} className="flex items-center gap-3 p-3 bg-muted rounded-xl">
+                          <Users className="w-4 h-4 text-primary" />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-foreground">{d.profiles?.full_name || d.profiles?.email || d.user_id}</p>
+                            <p className="text-xs text-muted-foreground truncate">{d.profiles?.email}</p>
+                          </div>
+                          {resetDriverId === d.user_id ? (
+                            <div className="flex items-center gap-1">
+                              <Input type="text" placeholder="নতুন পাসওয়ার্ড" value={resetPassword} onChange={e => setResetPassword(e.target.value)} className="h-8 w-32 text-xs rounded-lg" />
+                              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={resetDriverPasswordFn}><Check className="w-4 h-4 text-green-500" /></Button>
+                              <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setResetDriverId(null); setResetPassword(''); }}><X className="w-4 h-4 text-muted-foreground" /></Button>
+                            </div>
+                          ) : (
+                            <>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-primary" title="পাসওয়ার্ড রিসেট" onClick={() => setResetDriverId(d.user_id)}>
+                                <KeyRound className="w-4 h-4" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-destructive" onClick={() => deleteDriver(d.user_id)}>
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </details>
+
+              {/* Assign Driver to Bus section */}
+              <div className="glass-card p-3 sm:p-5">
+                <h3 className="font-bold text-foreground mb-3 sm:mb-4 text-sm sm:text-base">অ্যাকাউন্ট → বাস অ্যাসাইন</h3>
                 <div className="space-y-2 mb-4">
                   <Select value={assignDriverId} onValueChange={setAssignDriverId}>
-                    <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Driver" /></SelectTrigger>
+                    <SelectTrigger className="rounded-xl"><SelectValue placeholder="Select Driver Account" /></SelectTrigger>
                     <SelectContent>
-                      {drivers.map((d: any) => (
+                      {driverAccounts.map((d: any) => (
                         <SelectItem key={d.user_id} value={d.user_id}>
                           {d.profiles?.full_name || d.profiles?.email || d.user_id}
                         </SelectItem>
