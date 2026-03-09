@@ -60,6 +60,7 @@ export default function AdminDashboard() {
   const [editingBusPassword, setEditingBusPassword] = useState('');
   const [showPasswordIds, setShowPasswordIds] = useState<Set<string>>(new Set());
   const [busSearchQuery, setBusSearchQuery] = useState('');
+  const [editingRouteForBusId, setEditingRouteForBusId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAll();
