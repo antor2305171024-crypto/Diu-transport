@@ -42,8 +42,6 @@ export default function DriverApp() {
   const [busNumberInput, setBusNumberInput] = useState<string>('');
   const [busPasswordInput, setBusPasswordInput] = useState<string>('');
   const [busDropdownOpen, setBusDropdownOpen] = useState(false);
-  const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
-  const [pendingBusId, setPendingBusId] = useState<string>('');
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -409,14 +407,8 @@ export default function DriverApp() {
       return;
     }
 
-    // Show welcome dialog before starting
-    setPendingBusId(matchedBus.id);
-    setShowWelcomeDialog(true);
-  };
-
-  const handleWelcomeConfirm = () => {
-    setShowWelcomeDialog(false);
-    setSelectedBusId(pendingBusId);
+    // Directly start the journey
+    setSelectedBusId(matchedBus.id);
     setStep('locating');
   };
 
@@ -811,28 +803,6 @@ export default function DriverApp() {
             </div>
           </motion.div>
         </div>
-
-        {/* Welcome Dialog */}
-        <AlertDialog open={showWelcomeDialog}>
-          <AlertDialogContent className="max-w-md bg-[hsl(222,47%,11%)] border-white/10">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="text-2xl text-center text-white">🚌 স্বাগতম!</AlertDialogTitle>
-              <AlertDialogDescription className="text-center text-white/60 text-sm leading-relaxed">
-                আপনি <span className="font-bold text-white">{busNumberInput}</span> বাসে যাত্রা শুরু করতে যাচ্ছেন।
-                <br /><br />
-                ⚠️ ছাত্র-ছাত্রীদের ওঠানো ও নামানোর সময় অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন।
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter className="sm:justify-center">
-              <AlertDialogAction
-                onClick={handleWelcomeConfirm}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold border-0"
-              >
-                যাত্রা শুরু করুন <ChevronRight className="w-4 h-4 ml-1 inline" />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
     );
   }
@@ -996,27 +966,6 @@ export default function DriverApp() {
         </motion.div>
       </div>
 
-      {/* Welcome Dialog — below map on tracking screen */}
-      <AlertDialog open={showWelcomeDialog}>
-        <AlertDialogContent className="max-w-md">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-2xl text-center">🚌 স্বাগতম!</AlertDialogTitle>
-            <AlertDialogDescription className="text-center text-lg pt-4">
-              <span className="block text-foreground font-semibold mb-2">
-                আপনার যাত্রাটি নিরাপদ হোক
-              </span>
-              <span className="block text-muted-foreground">
-                ট্রাফিক আইন মেনে চলুন
-              </span>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction onClick={handleWelcomeConfirm} className="w-full">
-              যাত্রা শুরু করুন <ChevronRight className="w-4 h-4 ml-1 inline" />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
