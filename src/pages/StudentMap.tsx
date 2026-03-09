@@ -1066,7 +1066,11 @@ export default function StudentMap() {
 
   const bestBus = getBestBus();
 
-  return (
+  // Reset pill visibility when best bus changes
+  useEffect(() => {
+    if (bestBus) setShowBestBusPill(true);
+  }, [bestBus?.id]);
+
     <div className="h-screen w-screen relative overflow-hidden">
       {/* Map */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
