@@ -42,6 +42,7 @@ export default function DriverApp() {
   const [busNumberInput, setBusNumberInput] = useState<string>('');
   const [busPasswordInput, setBusPasswordInput] = useState<string>('');
   const [busDropdownOpen, setBusDropdownOpen] = useState(false);
+  const [showDriverWelcome, setShowDriverWelcome] = useState(false);
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -140,6 +141,13 @@ export default function DriverApp() {
       if (mapRef.current) { mapRef.current.remove(); mapRef.current = null; }
       setMapLoaded(false);
     };
+  }, [step]);
+
+  // Show welcome dialog when entering tracking step
+  useEffect(() => {
+    if (step === 'tracking') {
+      setShowDriverWelcome(true);
+    }
   }, [step]);
 
   // Auto-start tracking as soon as map is loaded in tracking step
@@ -424,6 +432,7 @@ export default function DriverApp() {
     setIsTracking(false);
     setCurrentLocation(null);
     setMapLoaded(false);
+    setShowDriverWelcome(false);
   };
 
   // === LOCATING SCREEN ===
@@ -873,6 +882,28 @@ export default function DriverApp() {
             </button>
           )}
         </motion.div>
+
+        {/* Welcome Dialog */}
+        <AlertDialog open={showDriverWelcome}>
+          <AlertDialogContent className="bg-[hsl(222,47%,11%)] border-white/10 max-w-sm">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="text-2xl text-white flex items-center gap-2">
+                🚌 স্বাগতম, ড্রাইভার!
+              </AlertDialogTitle>
+              <AlertDialogDescription className="text-white/70 text-base leading-relaxed pt-2">
+                আপনার যাত্রা শুরু করার জন্য প্রস্তুত। নিচের <span className="font-semibold text-white">"ট্র্যাকিং চালু করুন"</span> বাটনে ক্লিক করে আপনার লাইভ লোকেশন শেয়ার করা শুরু করুন।
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogAction 
+                onClick={() => setShowDriverWelcome(false)}
+                className="w-full h-11 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all"
+              >
+                বুঝেছি, শুরু করি <ChevronRight className="w-4 h-4 ml-1" />
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         {/* Track button card */}
         <motion.div
