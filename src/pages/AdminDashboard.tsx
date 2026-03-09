@@ -605,7 +605,7 @@ export default function AdminDashboard() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 mb-4 sm:mb-6">
           <StatCard icon={Bus} label="Total Buses" value={buses.length} color="gradient-primary" />
           <StatCard icon={Route} label="Routes" value={routes.length} color="gradient-success" />
-          <StatCard icon={Users} label="Drivers" value={drivers.length} color="gradient-warning" />
+          <StatCard icon={Users} label="Drivers" value={driverInfoList.length} color="gradient-warning" />
           <StatCard icon={Activity} label="Active Now" value={busLocations.length} color="gradient-danger" />
         </div>
 
