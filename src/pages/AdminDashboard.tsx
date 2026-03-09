@@ -691,6 +691,27 @@ export default function AdminDashboard() {
                 ) : null;
               })()}
 
+              {/* Add new bus inline */}
+              <div className="mb-3 flex items-center gap-2">
+                <Input
+                  placeholder="নতুন বাস নাম (e.g. Bus-101)"
+                  value={newBusNumber}
+                  onChange={e => setNewBusNumber(e.target.value)}
+                  className="h-8 text-xs rounded-xl flex-1"
+                  onKeyDown={e => e.key === 'Enter' && addBus()}
+                />
+                <Input
+                  placeholder="Capacity"
+                  type="number"
+                  value={newBusCapacity}
+                  onChange={e => setNewBusCapacity(e.target.value)}
+                  className="h-8 text-xs rounded-xl w-20"
+                />
+                <Button onClick={addBus} size="sm" className="h-8 rounded-xl gradient-primary text-primary-foreground shrink-0">
+                  <Plus className="w-3.5 h-3.5 mr-1" /> Add
+                </Button>
+              </div>
+
               {/* Compact grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[70vh] overflow-y-auto pr-1">
                 {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4 col-span-2">কোনো বাস নেই</p>}
