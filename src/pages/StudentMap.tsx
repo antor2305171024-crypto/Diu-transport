@@ -4,8 +4,9 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
+import { useTheme } from '@/hooks/useTheme';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import {
@@ -100,6 +101,7 @@ function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDiv
 
 export default function StudentMap() {
   const { signOut } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const { userLocation } = useLocation();
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
   const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
@@ -1133,6 +1135,9 @@ export default function StudentMap() {
                   </span>
                 ) : null;
               })()}
+            </Button>
+            <Button variant="ghost" size="icon" className="rounded-xl" onClick={toggleTheme}>
+              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
             </Button>
             <Button variant="ghost" size="icon" className="rounded-xl" onClick={signOut}>
               <LogOut className="w-5 h-5" />
