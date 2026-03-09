@@ -126,6 +126,7 @@ export default function StudentMap() {
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showArrivalTicker, setShowArrivalTicker] = useState(true);
   const [showActiveBuses, setShowActiveBuses] = useState(true);
+  const [showBestBusPill, setShowBestBusPill] = useState(true);
 
   // Welcome flow states (disabled - buses show directly on map)
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('done');
@@ -1424,44 +1425,88 @@ export default function StudentMap() {
         )}
       </AnimatePresence>
 
-      {/* Best bus suggestion */}
-      {bestBus && !selectedBus && (
-        <div className="absolute bottom-6 left-4 right-4 z-[1000]">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-card p-4 cursor-pointer"
-            onClick={() => setSelectedBus(bestBus)}
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <Star className="w-4 h-4 text-warning" />
-              <span className="text-xs font-semibold text-warning">RECOMMENDED</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                  getSeatColor(bestBus.seat_status) === 'green' ? 'seat-green' :
-                  getSeatColor(bestBus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
-                }`}>
-                  <Bus className="w-6 h-6" />
+      {/* Compact floating best bus pill */}
+      <AnimatePresence>
+        {bestBus && !selectedBus && showBestBusPill && (
+          <>
+            {/* Invisible overlay to detect outside clicks */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[999]"
+              onClick={() => setShowBestBusPill(false)}
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8, x: -20 }}
+              animate={{ opacity: 1, scale: 1, x: 0 }}
+              exit={{ opacity: 0, scale: 0.8, x: -20 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 300 }}
+              className="absolute bottom-24 left-4 z-[1000]"
+            >
+              <motion.button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSelectedBus(bestBus);
+                  setShowBestBusPill(false);
+                }}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                className="relative flex items-center gap-2.5 pl-2 pr-4 py-2 rounded-full shadow-xl cursor-pointer overflow-hidden"
+                style={{
+                  background: 'linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary)/0.85) 100%)',
+                  boxShadow: '0 8px 32px hsl(var(--primary)/0.35), 0 2px 8px rgba(0,0,0,0.15)',
+                }}
+              >
+                {/* Animated glow ring */}
+                <motion.div
+                  className="absolute inset-0 rounded-full"
+                  style={{ background: 'linear-gradient(90deg, transparent, hsl(var(--primary-foreground)/0.15), transparent)' }}
+                  animate={{ x: ['-100%', '200%'] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
+                />
+                
+                {/* Pulsing indicator */}
+                <div className="relative">
+                  <motion.div
+                    className="absolute inset-0 rounded-full bg-primary-foreground/30"
+                    animate={{ scale: [1, 1.5, 1], opacity: [0.6, 0, 0.6] }}
+                    transition={{ duration: 1.5, repeat: Infinity }}
+                  />
+                  <div className={`relative w-9 h-9 rounded-full flex items-center justify-center ${
+                    getSeatColor(bestBus.seat_status) === 'green' ? 'bg-green-500' :
+                    getSeatColor(bestBus.seat_status) === 'yellow' ? 'bg-yellow-500' : 'bg-red-500'
+                  }`}>
+                    <Bus className="w-4 h-4 text-white" />
+                  </div>
                 </div>
-                <div>
-                  <p className="font-bold text-foreground">{bestBus.bus_number || 'Bus'}</p>
-                  <p className="text-xs text-muted-foreground">{getSeatLabel(bestBus.seat_status)}</p>
+
+                <div className="relative flex flex-col items-start">
+                  <div className="flex items-center gap-1.5">
+                    <Star className="w-3 h-3 text-yellow-300 fill-yellow-300" />
+                    <span className="text-[10px] font-bold text-primary-foreground/80 uppercase tracking-wide">Best</span>
+                  </div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-sm font-bold text-primary-foreground">{bestBus.bus_number || 'Bus'}</span>
+                    <span className="text-xs text-primary-foreground/70">
+                      {userLocation ? calculateETA(bestBus.latitude, bestBus.longitude, userLocation.lat, userLocation.lng, bestBus.speed) : '?'}m
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <div className="text-right">
-                <p className="font-bold text-primary text-lg">
-                  {userLocation ? calculateETA(bestBus.latitude, bestBus.longitude, userLocation.lat, userLocation.lng, bestBus.speed) : '?'} min
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {userLocation ? getDistanceKm(userLocation.lat, userLocation.lng, bestBus.latitude, bestBus.longitude).toFixed(1) : '?'} km
-                </p>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
+
+                {/* Arrow indicator */}
+                <motion.div
+                  animate={{ x: [0, 3, 0] }}
+                  transition={{ duration: 1, repeat: Infinity }}
+                  className="ml-1"
+                >
+                  <ChevronRight className="w-4 h-4 text-primary-foreground/60" />
+                </motion.div>
+              </motion.button>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Bottom panels - Side by side */}
       {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
