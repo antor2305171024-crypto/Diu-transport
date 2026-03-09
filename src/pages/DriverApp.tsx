@@ -75,10 +75,17 @@ export default function DriverApp() {
   const fetchOptions = async () => {
     const [{ data: busData }, { data: routeData }] = await Promise.all([
       supabase.from('buses').select('id, bus_number, capacity, password').eq('is_active', true).order('bus_number'),
-      supabase.from('routes').select('id, name, color').eq('is_active', true).order('name'),
+      supabase.from('routes').select('id, name, color').eq('is_active', true),
     ]);
     if (busData) setBuses(busData as any);
-    if (routeData) setRoutes(routeData);
+    if (routeData) {
+      const sorted = routeData.sort((a, b) => {
+        const numA = parseInt(a.name.replace(/\D/g, '')) || 0;
+        const numB = parseInt(b.name.replace(/\D/g, '')) || 0;
+        return numA - numB;
+      });
+      setRoutes(sorted);
+    }
   };
 
   // === LOCATING STEP: Get GPS, show animation, then move to tracking ===
