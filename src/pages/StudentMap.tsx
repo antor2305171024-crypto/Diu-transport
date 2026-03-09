@@ -1136,6 +1136,9 @@ export default function StudentMap() {
                 ) : null;
               })()}
             </Button>
+            <Button variant="ghost" size="icon" className="rounded-xl" onClick={toggleTheme}>
+              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </Button>
             <Button variant="ghost" size="icon" className="rounded-xl" onClick={signOut}>
               <LogOut className="w-5 h-5" />
             </Button>
