@@ -231,16 +231,14 @@ export default function DriverApp() {
         stopMarkersRef.current.push(label);
       });
 
-      // Fit bounds — but keep zoom tight around driver location if available
+      // Fit bounds to show entire route with driver location
       if (stops.length > 0) {
+        const bounds = new mapboxgl.LngLatBounds();
+        stops.forEach((s: any) => bounds.extend([s.longitude, s.latitude]));
         if (currentLocation) {
-          // Driver location available — stay zoomed in on driver, don't zoom out to all stops
-          map.flyTo({ center: [currentLocation.lng, currentLocation.lat], zoom: 15, duration: 800 });
-        } else {
-          const bounds = new mapboxgl.LngLatBounds();
-          stops.forEach((s: any) => bounds.extend([s.longitude, s.latitude]));
-          map.fitBounds(bounds, { padding: 60, maxZoom: 15 });
+          bounds.extend([currentLocation.lng, currentLocation.lat]);
         }
+        map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 60, right: 60 }, maxZoom: 14 });
       }
     };
 
@@ -271,7 +269,8 @@ export default function DriverApp() {
       .setLngLat([currentLocation.lng, currentLocation.lat])
       .addTo(map);
     userMarkerRef.current = marker;
-    map.flyTo({ center: [currentLocation.lng, currentLocation.lat], zoom: 15 });
+    
+    // Don't auto-fly to user location — let the route bounds handle it
   }, [currentLocation, mapLoaded]);
 
   const selectedBus = buses.find(b => b.id === selectedBusId);
@@ -812,28 +811,6 @@ export default function DriverApp() {
             </div>
           </motion.div>
         </div>
-
-        {/* Welcome Dialog — must be inside select step */}
-        <AlertDialog open={showWelcomeDialog}>
-          <AlertDialogContent className="max-w-md">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="text-2xl text-center">🚌 স্বাগতম!</AlertDialogTitle>
-              <AlertDialogDescription className="text-center text-lg pt-4">
-                <span className="block text-foreground font-semibold mb-2">
-                  আপনার যাত্রাটি নিরাপদ হোক
-                </span>
-                <span className="block text-muted-foreground">
-                  ট্রাফিক আইন মেনে চলুন
-                </span>
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogAction onClick={handleWelcomeConfirm} className="w-full">
-                যাত্রা শুরু করুন <ChevronRight className="w-4 h-4 ml-1 inline" />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
       </div>
     );
   }
@@ -996,6 +973,28 @@ export default function DriverApp() {
           </div>
         </motion.div>
       </div>
+
+      {/* Welcome Dialog — below map on tracking screen */}
+      <AlertDialog open={showWelcomeDialog}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-2xl text-center">🚌 স্বাগতম!</AlertDialogTitle>
+            <AlertDialogDescription className="text-center text-lg pt-4">
+              <span className="block text-foreground font-semibold mb-2">
+                আপনার যাত্রাটি নিরাপদ হোক
+              </span>
+              <span className="block text-muted-foreground">
+                ট্রাফিক আইন মেনে চলুন
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={handleWelcomeConfirm} className="w-full">
+              যাত্রা শুরু করুন <ChevronRight className="w-4 h-4 ml-1 inline" />
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
