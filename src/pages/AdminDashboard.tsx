@@ -62,6 +62,7 @@ export default function AdminDashboard() {
   const [showPasswordIds, setShowPasswordIds] = useState<Set<string>>(new Set());
   const [busSearchQuery, setBusSearchQuery] = useState('');
   const [editingRouteForBusId, setEditingRouteForBusId] = useState<string | null>(null);
+  const [busRouteFilter, setBusRouteFilter] = useState<string>('all');
   // Driver info form states
   const [newDriverName, setNewDriverName] = useState('');
   const [newDriverPhone, setNewDriverPhone] = useState('');
@@ -633,28 +634,93 @@ export default function AdminDashboard() {
           {/* BUSES TAB */}
           <TabsContent value="buses">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3">
                 <div>
                   <h3 className="font-bold text-foreground text-sm sm:text-base">Bus Fleet</h3>
                   <p className="text-[10px] text-muted-foreground">{buses.length} buses • {busLocations.length} live</p>
                 </div>
-                <div className="relative w-40">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
-                  <Input
-                    placeholder="Search bus..."
-                    value={busSearchQuery}
-                    onChange={e => setBusSearchQuery(e.target.value)}
-                    className="pl-8 h-8 text-xs rounded-xl"
-                  />
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <Select value={busRouteFilter} onValueChange={setBusRouteFilter}>
+                    <SelectTrigger className="h-8 text-xs rounded-xl w-[140px] shrink-0">
+                      <Route className="w-3 h-3 mr-1 text-primary" />
+                      <SelectValue placeholder="Route" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">সব Bus</SelectItem>
+                      <SelectItem value="unassigned">Unassigned</SelectItem>
+                      {routes.map(r => (
+                        <SelectItem key={r.id} value={r.id}>
+                          <span className="flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full shrink-0" style={{ background: r.color || 'hsl(var(--primary))' }} />
+                            {r.name}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <div className="relative flex-1 sm:w-40 sm:flex-initial">
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <Input
+                      placeholder="Search bus..."
+                      value={busSearchQuery}
+                      onChange={e => setBusSearchQuery(e.target.value)}
+                      className="pl-8 h-8 text-xs rounded-xl"
+                    />
+                  </div>
                 </div>
               </div>
+
+              {/* Route summary when filtered */}
+              {busRouteFilter !== 'all' && busRouteFilter !== 'unassigned' && (() => {
+                const selectedRoute = routes.find(r => r.id === busRouteFilter);
+                const busesInRoute = buses.filter(b => {
+                  const a = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
+                  return a?.route_id === busRouteFilter;
+                });
+                const liveBusesInRoute = busesInRoute.filter(b => busLocations.some((l: any) => l.bus_id === b.id));
+                return selectedRoute ? (
+                  <div className="mb-3 p-2.5 rounded-xl border border-primary/20 bg-primary/5 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: selectedRoute.color || 'hsl(var(--primary))' }}>
+                      <Route className="w-4 h-4 text-white" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-bold text-foreground">{selectedRoute.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{busesInRoute.length} buses assigned • {liveBusesInRoute.length} live</p>
+                    </div>
+                  </div>
+                ) : null;
+              })()}
 
               {/* Compact grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[70vh] overflow-y-auto pr-1">
                 {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4 col-span-2">কোনো বাস নেই</p>}
-                {buses
-                  .filter(b => !busSearchQuery.trim() || b.bus_number.toLowerCase().includes(busSearchQuery.toLowerCase()))
-                  .map(bus => {
+                {(() => {
+                  // Filter buses based on route selection and search
+                  let filteredBuses = buses.filter(b => {
+                    if (busSearchQuery.trim() && !b.bus_number.toLowerCase().includes(busSearchQuery.toLowerCase())) return false;
+                    if (busRouteFilter === 'all') return true;
+                    const busAssignment = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
+                    if (busRouteFilter === 'unassigned') return !busAssignment?.route_id;
+                    return busAssignment?.route_id === busRouteFilter;
+                  });
+
+                  // Sort: live first, then by bus number
+                  filteredBuses = filteredBuses.sort((a, b) => {
+                    const aLive = busLocations.some((l: any) => l.bus_id === a.id) ? 0 : 1;
+                    const bLive = busLocations.some((l: any) => l.bus_id === b.id) ? 0 : 1;
+                    if (aLive !== bLive) return aLive - bLive;
+                    const numA = parseInt(a.bus_number.replace(/\D/g, '')) || 0;
+                    const numB = parseInt(b.bus_number.replace(/\D/g, '')) || 0;
+                    return numA - numB;
+                  });
+
+                  if (filteredBuses.length === 0) return (
+                    <p className="text-sm text-muted-foreground text-center py-8 col-span-2">
+                      {busRouteFilter !== 'all' ? 'এই route এ কোনো বাস নেই' : 'কোনো বাস পাওয়া যায়নি'}
+                    </p>
+                  );
+
+                  return filteredBuses.map(bus => {
                     const location = busLocations.find((l: any) => l.bus_id === bus.id);
                     const isLive = !!location;
                     const liveRouteName = location?.routes?.name || null;
