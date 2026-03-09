@@ -594,131 +594,146 @@ export default function DriverApp() {
         </div>
 
         {/* Right - Form */}
-        <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
+        <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="w-full max-w-md"
+            className="w-full max-w-lg"
           >
-            {/* Logo */}
-            <div className="flex flex-col items-center mb-10">
+            {/* Compact Logo header */}
+            <div className="flex items-center gap-3 mb-4">
               <motion.div
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-                className="relative w-20 h-20 mb-4"
+                className="relative w-12 h-12 flex-shrink-0"
               >
-                <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-xl animate-pulse" />
-                <div className="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-2xl">
-                  <Bus className="w-10 h-10 text-white" />
+                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-lg animate-pulse" />
+                <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-xl">
+                  <Bus className="w-6 h-6 text-white" />
                 </div>
               </motion.div>
-              <h1 className="text-3xl font-extrabold text-white tracking-tight">
-                Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
-              </h1>
-              <p className="text-white/40 text-sm mt-1">Driver Panel</p>
+              <div>
+                <h1 className="text-2xl font-extrabold text-white tracking-tight leading-none">
+                  Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
+                </h1>
+                <p className="text-white/40 text-xs mt-0.5">Driver Panel</p>
+              </div>
             </div>
 
             {/* Form card */}
-            <div className="rounded-3xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-8 shadow-2xl space-y-5">
-              <div>
-                <h2 className="text-2xl font-bold text-white mb-1">যাত্রা শুরু করুন</h2>
-                <p className="text-white/40 text-sm">বাস নম্বর ও রুট দিয়ে যাত্রা শুরু করুন</p>
+            <div className="rounded-2xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-5 shadow-2xl">
+              <div className="mb-4">
+                <h2 className="text-xl font-bold text-white mb-0.5">যাত্রা শুরু করুন</h2>
+                <p className="text-white/40 text-xs">বাস নম্বর ও রুট দিয়ে যাত্রা শুরু করুন</p>
               </div>
 
-              {/* Bus number input with suggestions */}
-              <div className="space-y-1.5 relative">
-                <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
-                  <Bus className="w-3.5 h-3.5" /> বাস নম্বর দিন
-                </label>
-                <Input
-                  placeholder="যেমন: Bus-01"
-                  value={busNumberInput}
-                  onChange={e => { setBusNumberInput(e.target.value); setBusDropdownOpen(true); }}
-                  onFocus={() => setBusDropdownOpen(true)}
-                  className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
-                  autoComplete="off"
-                />
-                {/* Suggestions dropdown - Bus-01 to Bus-100 */}
-                {busDropdownOpen && busNumberInput.trim().length > 0 && (() => {
-                  const raw = busNumberInput.trim().toLowerCase().replace(/[-\s]/g, '');
-                  // Extract number part from input, e.g. "bus1" -> "1", "8" -> "8"
-                  const numPart = raw.replace(/^bus/i, '');
-                  const allBusNumbers = Array.from({ length: 100 }, (_, i) => {
-                    const num = String(i + 1).padStart(2, '0');
-                    return `Bus-${num}`;
-                  });
-                  const filtered = allBusNumbers.filter(b => {
-                    const bNum = b.replace('Bus-', ''); // "01"
-                    const bNumNoZero = String(parseInt(bNum)); // "1"
-                    // Match: "bus1" matches "Bus-01", "8" matches "Bus-08", "bus10" matches "Bus-10"
-                    if (numPart && (bNum.startsWith(numPart) || bNumNoZero.startsWith(numPart) || numPart === bNum || numPart === bNumNoZero)) return true;
-                    // Fallback: full text match
-                    const normalized = b.toLowerCase().replace(/[-\s]/g, '');
-                    return normalized.includes(raw);
-                  });
-                  if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase().replace(/[-\s]/g, '') === raw)) return null;
-                  return (
-                    <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-36 overflow-y-auto">
-                      {filtered.map(busNum => (
-                        <button
-                          key={busNum}
-                          type="button"
-                          onClick={() => { setBusNumberInput(busNum); setBusDropdownOpen(false); }}
-                          className="w-full text-left px-4 py-2.5 text-sm text-white/80 hover:bg-white/[0.08] transition-colors flex items-center gap-2"
-                        >
-                          <span className="text-base">🚌</span>
-                          <span className="font-medium">{busNum}</span>
-                        </button>
-                      ))}
-                    </div>
-                  );
-                })()}
-              </div>
+              {/* 2-column grid: [Bus Number | Password] top row, [Driver Name | Route] bottom row */}
+              <div className="grid grid-cols-2 gap-3">
 
-              {/* Password input */}
-              <div className="space-y-1.5 relative">
-                <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
-                  <KeyRound className="w-3.5 h-3.5" /> বাস পাসওয়ার্ড
-                </label>
-                <Input
-                  type="password"
-                  placeholder="৪ ডিজিটের পাসওয়ার্ড"
-                  value={busPasswordInput}
-                  onChange={e => setBusPasswordInput(e.target.value)}
-                  className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
-                  maxLength={4}
-                />
-              </div>
+                {/* Col 1 Row 1: Bus number */}
+                <div className="space-y-1 relative">
+                  <label className="text-white/60 text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5">
+                    <Bus className="w-3 h-3" /> বাস নম্বর
+                  </label>
+                  <Input
+                    placeholder="যেমন: Bus-01"
+                    value={busNumberInput}
+                    onChange={e => { setBusNumberInput(e.target.value); setBusDropdownOpen(true); }}
+                    onFocus={() => setBusDropdownOpen(true)}
+                    className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] text-sm transition-all"
+                    autoComplete="off"
+                  />
+                  {/* Suggestions dropdown */}
+                  {busDropdownOpen && busNumberInput.trim().length > 0 && (() => {
+                    const raw = busNumberInput.trim().toLowerCase().replace(/[-\s]/g, '');
+                    const numPart = raw.replace(/^bus/i, '');
+                    const allBusNumbers = Array.from({ length: 100 }, (_, i) => {
+                      const num = String(i + 1).padStart(2, '0');
+                      return `Bus-${num}`;
+                    });
+                    const filtered = allBusNumbers.filter(b => {
+                      const bNum = b.replace('Bus-', '');
+                      const bNumNoZero = String(parseInt(bNum));
+                      if (numPart && (bNum.startsWith(numPart) || bNumNoZero.startsWith(numPart) || numPart === bNum || numPart === bNumNoZero)) return true;
+                      const normalized = b.toLowerCase().replace(/[-\s]/g, '');
+                      return normalized.includes(raw);
+                    });
+                    if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase().replace(/[-\s]/g, '') === raw)) return null;
+                    return (
+                      <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-32 overflow-y-auto">
+                        {filtered.map(busNum => (
+                          <button
+                            key={busNum}
+                            type="button"
+                            onClick={() => { setBusNumberInput(busNum); setBusDropdownOpen(false); }}
+                            className="w-full text-left px-3 py-2 text-sm text-white/80 hover:bg-white/[0.08] transition-colors flex items-center gap-2"
+                          >
+                            <span>🚌</span>
+                            <span className="font-medium">{busNum}</span>
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
-              {/* Route selection */}
-              <div className="space-y-1.5">
-                <label className="text-white/60 text-xs font-medium uppercase tracking-wider flex items-center gap-2">
-                  <Navigation className="w-3.5 h-3.5" /> রুট সিলেক্ট
-                </label>
-                <Select value={selectedRouteId} onValueChange={setSelectedRouteId}>
-                  <SelectTrigger className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all [&>span]:text-white/50">
-                    <SelectValue placeholder="রুট বেছে নিন..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {routes.map(route => (
-                      <SelectItem key={route.id} value={route.id}>
-                        <span className="flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full inline-block" style={{ background: route.color || '#3B82F6' }} />
-                          {route.name}
-                        </span>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  {/* Col 1 Row 2: Driver name (optional) */}
+                  <div className="pt-2 space-y-1">
+                    <label className="text-white/60 text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5">
+                      <Navigation className="w-3 h-3" /> চালকের নাম <span className="text-white/30 normal-case">(ঐচ্ছিক)</span>
+                    </label>
+                    <Input
+                      placeholder="আপনার নাম লিখুন"
+                      className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] text-sm transition-all"
+                      autoComplete="off"
+                    />
+                  </div>
+                </div>
+
+                {/* Col 2 Row 1: Password */}
+                <div className="space-y-1">
+                  <label className="text-white/60 text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5">
+                    <KeyRound className="w-3 h-3" /> পাসওয়ার্ড
+                  </label>
+                  <Input
+                    type="password"
+                    placeholder="৪ ডিজিট"
+                    value={busPasswordInput}
+                    onChange={e => setBusPasswordInput(e.target.value)}
+                    className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] text-sm transition-all"
+                    maxLength={4}
+                  />
+
+                  {/* Col 2 Row 2: Route selection */}
+                  <div className="pt-2 space-y-1">
+                    <label className="text-white/60 text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5">
+                      <Navigation className="w-3 h-3" /> রুট সিলেক্ট
+                    </label>
+                    <Select value={selectedRouteId} onValueChange={setSelectedRouteId}>
+                      <SelectTrigger className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white focus:border-[hsl(var(--primary))] text-sm transition-all [&>span]:text-white/50">
+                        <SelectValue placeholder="রুট বেছে নিন..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {routes.map(route => (
+                          <SelectItem key={route.id} value={route.id}>
+                            <span className="flex items-center gap-2">
+                              <span className="w-3 h-3 rounded-full inline-block" style={{ background: route.color || '#3B82F6' }} />
+                              {route.name}
+                            </span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
               </div>
 
               {/* Start button */}
               <Button
                 onClick={handleStartDriving}
                 disabled={!busNumberInput.trim() || !selectedRouteId}
-                className="w-full h-14 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold text-lg hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-2"
+                className="w-full h-11 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold text-base hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-4"
               >
                 যাত্রা শুরু করুন
                 <ChevronRight className="w-5 h-5 ml-2" />
@@ -730,9 +745,8 @@ export default function DriverApp() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="mt-6 relative rounded-2xl p-[2px] overflow-hidden"
+              className="mt-3 relative rounded-2xl p-[2px] overflow-hidden"
             >
-              {/* Rotating gradient border */}
               <div
                 className="absolute inset-0 rounded-2xl"
                 style={{
@@ -740,7 +754,6 @@ export default function DriverApp() {
                   animation: 'spin 3s linear infinite',
                 }}
               />
-              {/* Inner glow pulse */}
               <div
                 className="absolute inset-0 rounded-2xl opacity-50"
                 style={{
@@ -748,13 +761,12 @@ export default function DriverApp() {
                   animation: 'spin 3s linear infinite',
                 }}
               />
-              {/* Content */}
-              <div className="relative rounded-[14px] bg-[hsl(222,47%,8%)] backdrop-blur-xl p-4">
-                <div className="flex items-start gap-3">
-                  <span className="text-2xl">⚠️</span>
+              <div className="relative rounded-[14px] bg-[hsl(222,47%,8%)] backdrop-blur-xl px-4 py-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xl">⚠️</span>
                   <div>
-                    <h4 className="font-bold text-white text-sm mb-1">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
-                    <p className="text-xs text-white/50 leading-relaxed">
+                    <h4 className="font-bold text-white text-xs mb-0.5">🚌 গুরুত্বপূর্ণ নির্দেশনা</h4>
+                    <p className="text-[11px] text-white/50 leading-relaxed">
                       ছাত্র-ছাত্রীদের <span className="font-semibold text-white/80">ওঠানো ও নামানোর সময়</span> অবশ্যই গাড়ি রাস্তার পাশে নিরাপদ স্থানে থামাবেন।
                     </p>
                   </div>
@@ -763,7 +775,7 @@ export default function DriverApp() {
             </motion.div>
 
             {/* Feature pills */}
-            <div className="flex flex-wrap justify-center gap-2 mt-5">
+            <div className="flex flex-wrap justify-center gap-2 mt-3">
               {[
                 { icon: Navigation, label: 'Live GPS' },
                 { icon: Wifi, label: 'Real-time' },
@@ -774,7 +786,7 @@ export default function DriverApp() {
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.4 + i * 0.08 }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08]"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.08]"
                 >
                   <f.icon className="w-3 h-3 text-[hsl(var(--primary))]" />
                   <span className="text-white/50 text-xs">{f.label}</span>
