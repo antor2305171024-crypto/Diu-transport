@@ -1149,85 +1149,8 @@ export default function AdminDashboard() {
                   </SelectContent>
                 </Select>
 
-                {/* Google Maps Link Import */}
-                <div className="mb-3 p-3 border-2 border-dashed border-primary/30 rounded-xl bg-primary/5">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Link className="w-4 h-4 text-primary" />
-                    <span className="text-sm font-medium text-foreground">Google Maps Link থেকে Import</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <Input
-                      placeholder="Google Maps direction link paste করুন..."
-                      value={gmapsLink}
-                      onChange={e => setGmapsLink(e.target.value)}
-                      className="rounded-xl text-xs flex-1"
-                    />
-                    <Button
-                      onClick={importFromGoogleMapsLink}
-                      disabled={gmapsLoading || !geoRouteId}
-                      size="sm"
-                      className="rounded-xl gradient-primary text-primary-foreground"
-                    >
-                      {gmapsLoading ? '⏳ Loading...' : '🗺️ Import'}
-                    </Button>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    Google Maps এ directions খুলুন → URL copy করুন → এখানে paste করুন
-                  </p>
-                </div>
 
-                {/* GPX File Upload */}
-                <div className="mb-3">
-                  <label className="flex items-center gap-2 cursor-pointer border-2 border-dashed border-muted-foreground/30 rounded-xl p-3 hover:border-primary/50 transition-colors">
-                    <Upload className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">Upload GPX file (from mapstogpx.com)</span>
-                    <input
-                      type="file"
-                      accept=".gpx,.xml"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = (ev) => {
-                          const text = ev.target?.result as string;
-                          try {
-                            const parser = new DOMParser();
-                            const doc = parser.parseFromString(text, 'text/xml');
-                            const trkpts = doc.querySelectorAll('trkpt');
-                            const rtepts = doc.querySelectorAll('rtept');
-                            const points = trkpts.length > 0 ? trkpts : rtepts;
-                            
-                            if (points.length === 0) {
-                              toast.error('GPX ফাইলে কোনো track point পাওয়া যায়নি');
-                              return;
-                            }
-                            
-                            const coords: number[][] = [];
-                            points.forEach(pt => {
-                              const lat = parseFloat(pt.getAttribute('lat') || '0');
-                              const lon = parseFloat(pt.getAttribute('lon') || '0');
-                              if (lat && lon) coords.push([lon, lat]);
-                            });
-                            
-                            if (coords.length < 2) {
-                              toast.error('যথেষ্ট coordinates পাওয়া যায়নি');
-                              return;
-                            }
-                            
-                            const geometry = { type: 'LineString', coordinates: coords };
-                            setGeoJsonText(JSON.stringify(geometry, null, 2));
-                            toast.success(`${coords.length} points parsed from GPX file!`);
-                          } catch (err) {
-                            toast.error('GPX ফাইল parse করতে সমস্যা হয়েছে');
-                          }
-                        };
-                        reader.readAsText(file);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                </div>
+
 
                 <Textarea
                   placeholder='GPX upload করুন অথবা paste করুন:&#10;GeoJSON: {"type":"LineString","coordinates":[[90.37,23.74],...]}&#10;Array: [[90.3742, 23.7461], [90.3655, 23.7745]]&#10;Per line: 90.3742, 23.7461'
