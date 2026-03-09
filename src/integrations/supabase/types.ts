@@ -109,6 +109,7 @@ export type Database = {
           id: string
           is_active: boolean
           password: string | null
+          route_id: string | null
           updated_at: string
         }
         Insert: {
@@ -118,6 +119,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           password?: string | null
+          route_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -127,9 +129,18 @@ export type Database = {
           id?: string
           is_active?: boolean
           password?: string | null
+          route_id?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "buses_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       driver_assignments: {
         Row: {

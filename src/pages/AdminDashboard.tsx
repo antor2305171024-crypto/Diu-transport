@@ -95,14 +95,14 @@ export default function AdminDashboard() {
   };
 
   const fetchBuses = async () => {
-    const { data } = await supabase.from('buses').select('*').order('bus_number');
+    const { data } = await supabase.from('buses').select('*, routes:route_id(id, name, color)').order('bus_number');
     if (data) {
-      const sorted = (data as BusType[]).sort((a, b) => {
+      const sorted = data.sort((a: any, b: any) => {
         const numA = parseInt(a.bus_number.replace(/\D/g, '')) || 0;
         const numB = parseInt(b.bus_number.replace(/\D/g, '')) || 0;
         return numA - numB;
       });
-      setBuses(sorted);
+      setBuses(sorted as any);
     }
   };
 
@@ -194,17 +194,16 @@ export default function AdminDashboard() {
   };
 
   const addExistingBusToRoute = async (busId: string, routeId: string) => {
-    // Check if assignment exists for this bus
-    const existing = assignments.find((a: any) => a.bus_id === busId && a.is_active);
-    if (existing) {
-      const { error } = await supabase.from('driver_assignments').update({ route_id: routeId }).eq('id', existing.id);
-      if (error) toast.error(error.message);
-      else { toast.success('Bus route updated'); setAddBusToRouteQuery(''); fetchAssignments(); }
-    } else {
-      // Create assignment without driver - need a placeholder driver_id
-      // Since driver_id is required, we need to find a driver or show message
-      toast.info('এই বাসে কোনো ড্রাইভার assign করা নেই। আগে Drivers ট্যাবে ড্রাইভার assign করুন।');
-    }
+    // Directly update the bus's route_id (admin-assigned route)
+    const { error } = await supabase.from('buses').update({ route_id: routeId } as any).eq('id', busId);
+    if (error) toast.error(error.message);
+    else { toast.success('Bus route assigned'); setAddBusToRouteQuery(''); fetchBuses(); }
+  };
+
+  const updateBusRoute = async (busId: string, routeId: string | null) => {
+    const { error } = await supabase.from('buses').update({ route_id: routeId } as any).eq('id', busId);
+    if (error) toast.error(error.message);
+    else { toast.success('Route updated'); fetchBuses(); }
   };
 
   const deleteBus = async (id: string) => {
@@ -232,28 +231,6 @@ export default function AdminDashboard() {
       else next.add(busId);
       return next;
     });
-  };
-
-  // Assign/update a bus's route via driver_assignments table
-  const updateBusAssignedRoute = async (busId: string, routeId: string | null) => {
-    // Find existing assignment for this bus
-    const existingAssignment = assignments.find((a: any) => a.bus_id === busId && a.is_active);
-    
-    if (existingAssignment) {
-      // Update existing assignment
-      const { error } = await supabase
-        .from('driver_assignments')
-        .update({ route_id: routeId || null })
-        .eq('id', existingAssignment.id);
-      if (error) toast.error(error.message);
-      else toast.success('Route updated');
-    } else {
-      // Create new assignment (need a driver - use a placeholder or skip)
-      // For now, just update without driver
-      toast.info('এই বাসে কোনো ড্রাইভার assign করা নেই। আগে Drivers ট্যাবে ড্রাইভার assign করুন।');
-    }
-    setEditingRouteForBusId(null);
-    fetchAssignments();
   };
 
   const addRoute = async () => {
@@ -700,18 +677,12 @@ export default function AdminDashboard() {
               {/* Route summary + add existing bus when route filtered */}
               {busRouteFilter !== 'all' && busRouteFilter !== 'unassigned' && (() => {
                 const selectedRoute = routes.find(r => r.id === busRouteFilter);
-                const busesInRoute = buses.filter(b => {
-                  const a = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
-                  return a?.route_id === busRouteFilter;
-                });
-                const liveBusesInRoute = busesInRoute.filter(b => busLocations.some((l: any) => l.bus_id === b.id));
+                const busesInRoute = buses.filter((b: any) => b.route_id === busRouteFilter);
+                const liveBusesInRoute = busesInRoute.filter((b: any) => busLocations.some((l: any) => l.bus_id === b.id));
                 // Buses NOT assigned to this route (candidates to add)
-                const unassignedOrOtherBuses = buses.filter(b => {
-                  const a = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
-                  return !a?.route_id || a.route_id !== busRouteFilter;
-                });
+                const unassignedOrOtherBuses = buses.filter((b: any) => !b.route_id || b.route_id !== busRouteFilter);
                 const q = addBusToRouteQuery.toLowerCase().trim();
-                const suggestions = q ? unassignedOrOtherBuses.filter(b =>
+                const suggestions = q ? unassignedOrOtherBuses.filter((b: any) =>
                   b.bus_number.toLowerCase().includes(q) ||
                   b.bus_number.replace(/\D/g, '').includes(q.replace(/\D/g, ''))
                 ).slice(0, 6) : [];
@@ -742,9 +713,8 @@ export default function AdminDashboard() {
                       </div>
                       {suggestions.length > 0 && (
                         <div className="absolute z-20 top-full mt-1 left-0 right-0 bg-popover border border-border rounded-xl shadow-lg overflow-hidden">
-                          {suggestions.map(bus => {
-                            const busAssignment = assignments.find((a: any) => a.bus_id === bus.id && a.is_active);
-                            const currentRoute = busAssignment?.routes?.name;
+                          {suggestions.map((bus: any) => {
+                            const currentRoute = bus.routes?.name;
                             return (
                               <button
                                 key={bus.id}
@@ -815,12 +785,11 @@ export default function AdminDashboard() {
                 {buses.length === 0 && <p className="text-sm text-muted-foreground text-center py-4 col-span-2">কোনো বাস নেই</p>}
                 {(() => {
                   // Filter buses based on route selection and search
-                  let filteredBuses = buses.filter(b => {
+                  let filteredBuses = buses.filter((b: any) => {
                     if (busSearchQuery.trim() && !b.bus_number.toLowerCase().includes(busSearchQuery.toLowerCase())) return false;
                     if (busRouteFilter === 'all') return true;
-                    const busAssignment = assignments.find((a: any) => a.bus_id === b.id && a.is_active);
-                    if (busRouteFilter === 'unassigned') return !busAssignment?.route_id;
-                    return busAssignment?.route_id === busRouteFilter;
+                    if (busRouteFilter === 'unassigned') return !b.route_id;
+                    return b.route_id === busRouteFilter;
                   });
 
                   // Sort: live first, then by bus number
@@ -839,23 +808,22 @@ export default function AdminDashboard() {
                     </p>
                   );
 
-                  return filteredBuses.map(bus => {
+                  return filteredBuses.map((bus: any) => {
                     const location = busLocations.find((l: any) => l.bus_id === bus.id);
                     const isLive = !!location;
                     const liveRouteName = location?.routes?.name || null;
                     const liveRouteId = location?.route_id || null;
                     const liveDriverName = location?.driver_name || null;
-                    const busPassword = (bus as any).password || '';
+                    const busPassword = bus.password || '';
                     const isPasswordVisible = showPasswordIds.has(bus.id);
                     const isEditing = editingBusId === bus.id;
                     const isEditingRoute = editingRouteForBusId === bus.id;
 
-                    // Get admin-assigned route from assignments
-                    const busAssignment = assignments.find((a: any) => a.bus_id === bus.id && a.is_active);
-                    const assignedRouteName = busAssignment?.routes?.name || null;
-                    const assignedRouteId = busAssignment?.route_id || null;
+                    // Get admin-assigned route directly from bus (not driver_assignments)
+                    const assignedRouteName = bus.routes?.name || null;
+                    const assignedRouteId = bus.route_id || null;
 
-                    // Check for mismatch
+                    // Check for mismatch: only show warning when driver is live AND on a different route than admin assigned
                     const routeMismatch = isLive && liveRouteId && assignedRouteId && liveRouteId !== assignedRouteId;
 
                     return (
@@ -956,7 +924,8 @@ export default function AdminDashboard() {
                             <Select
                               value={assignedRouteId || ''}
                               onValueChange={(val) => {
-                                updateBusAssignedRoute(bus.id, val || null);
+                                updateBusRoute(bus.id, val || null);
+                                setEditingRouteForBusId(null);
                               }}
                             >
                               <SelectTrigger className="h-5 text-[10px] rounded-md px-2 flex-1 max-w-[140px]">
