@@ -946,7 +946,8 @@ export default function AdminDashboard() {
                             <Select
                               value={assignedRouteId || ''}
                               onValueChange={(val) => {
-                                updateBusAssignedRoute(bus.id, val || null);
+                                updateBusRoute(bus.id, val || null);
+                                setEditingRouteForBusId(null);
                               }}
                             >
                               <SelectTrigger className="h-5 text-[10px] rounded-md px-2 flex-1 max-w-[140px]">
