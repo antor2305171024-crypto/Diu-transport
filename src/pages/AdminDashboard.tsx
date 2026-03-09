@@ -830,23 +830,22 @@ export default function AdminDashboard() {
                     </p>
                   );
 
-                  return filteredBuses.map(bus => {
+                  return filteredBuses.map((bus: any) => {
                     const location = busLocations.find((l: any) => l.bus_id === bus.id);
                     const isLive = !!location;
                     const liveRouteName = location?.routes?.name || null;
                     const liveRouteId = location?.route_id || null;
                     const liveDriverName = location?.driver_name || null;
-                    const busPassword = (bus as any).password || '';
+                    const busPassword = bus.password || '';
                     const isPasswordVisible = showPasswordIds.has(bus.id);
                     const isEditing = editingBusId === bus.id;
                     const isEditingRoute = editingRouteForBusId === bus.id;
 
-                    // Get admin-assigned route from assignments
-                    const busAssignment = assignments.find((a: any) => a.bus_id === bus.id && a.is_active);
-                    const assignedRouteName = busAssignment?.routes?.name || null;
-                    const assignedRouteId = busAssignment?.route_id || null;
+                    // Get admin-assigned route directly from bus (not driver_assignments)
+                    const assignedRouteName = bus.routes?.name || null;
+                    const assignedRouteId = bus.route_id || null;
 
-                    // Check for mismatch
+                    // Check for mismatch: only show warning when driver is live AND on a different route than admin assigned
                     const routeMismatch = isLive && liveRouteId && assignedRouteId && liveRouteId !== assignedRouteId;
 
                     return (
