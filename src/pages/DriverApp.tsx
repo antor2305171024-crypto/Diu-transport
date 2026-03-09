@@ -409,14 +409,8 @@ export default function DriverApp() {
       return;
     }
 
-    // Show welcome dialog before starting
-    setPendingBusId(matchedBus.id);
-    setShowWelcomeDialog(true);
-  };
-
-  const handleWelcomeConfirm = () => {
-    setShowWelcomeDialog(false);
-    setSelectedBusId(pendingBusId);
+    // Directly start the journey
+    setSelectedBusId(matchedBus.id);
     setStep('locating');
   };
 
