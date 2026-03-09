@@ -601,6 +601,28 @@ export default function StudentMap() {
     return () => clearInterval(interval);
   }, [predictions.length]);
 
+  // Active buses ticker with distance and ETA
+  const [activeBusIndex, setActiveBusIndex] = useState(0);
+  const activeBusesInfo = useMemo(() => {
+    if (!userLocation || buses.length === 0) return [];
+    return buses.map(bus => {
+      const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+      const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
+      return {
+        bus,
+        distance: distance.toFixed(1),
+        eta,
+        distanceNum: distance
+      };
+    }).sort((a, b) => a.distanceNum - b.distanceNum); // Sort by distance
+  }, [buses, userLocation]);
+
+  useEffect(() => {
+    if (activeBusesInfo.length <= 1) return;
+    const interval = setInterval(() => setActiveBusIndex(i => (i + 1) % activeBusesInfo.length), 3000);
+    return () => clearInterval(interval);
+  }, [activeBusesInfo.length]);
+
   // Stop search
   const allStops = useMemo(() => {
     return routesWithStops.flatMap(route =>
@@ -1406,39 +1428,78 @@ export default function StudentMap() {
       {/* Bottom panels - Side by side */}
       {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
         <div className="absolute bottom-6 left-4 z-[1000] flex items-end gap-2">
-          {/* Active buses list - Left side */}
-          {showActiveBuses && buses.length > 0 && (
-            <div className="flex items-start gap-2">
-              <div className="glass-card p-3 min-w-[240px]">
-                <p className="text-xs font-semibold text-foreground mb-2 text-center">{buses.length} Active Buses</p>
-                <div className="space-y-1.5 max-h-32 overflow-auto">
-                  {buses.map(bus => (
-                    <button
-                      key={bus.id}
-                      className="w-full flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors"
-                      onClick={() => setSelectedBus(bus)}
-                    >
-                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                        getSeatColor(bus.seat_status) === 'green' ? 'seat-green' :
-                        getSeatColor(bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
-                      }`}>
-                        <Bus className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="font-medium text-xs text-foreground flex-1 text-left">{bus.bus_number || 'Bus'}</span>
-                      <span className="text-[10px] text-muted-foreground">{getSeatLabel(bus.seat_status)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <button
-                onClick={() => setShowActiveBuses(false)}
-                className="glass-card p-2 hover:bg-muted/50 transition-colors"
-                aria-label="Close active buses"
+          {/* Active buses ticker - Left side */}
+          <AnimatePresence>
+            {showActiveBuses && activeBusesInfo.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
               >
-                <X className="w-4 h-4 text-muted-foreground" />
-              </button>
-            </div>
-          )}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      const currentBusInfo = activeBusesInfo[activeBusIndex];
+                      if (currentBusInfo) {
+                        setSelectedBus(currentBusInfo.bus);
+                        if (mapRef.current) {
+                          mapRef.current.flyTo({ 
+                            center: [currentBusInfo.bus.longitude, currentBusInfo.bus.latitude], 
+                            zoom: 15, 
+                            duration: 800 
+                          });
+                        }
+                      }
+                    }}
+                    className="glass-card px-4 py-3 overflow-hidden hover:bg-accent/10 transition-colors cursor-pointer"
+                  >
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={activeBusIndex}
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: 0.3 }}
+                        className="min-w-[260px]"
+                      >
+                        <div className="flex items-center justify-between gap-3 mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                              getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'green' ? 'seat-green' :
+                              getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+                            }`}>
+                              <Bus className="w-4 h-4" />
+                            </div>
+                            <span className="font-bold text-sm">{activeBusesInfo[activeBusIndex]?.bus.bus_number || 'Bus'}</span>
+                          </div>
+                          <span className="text-xs px-2 py-1 rounded-full bg-muted">
+                            {activeBusIndex + 1}/{activeBusesInfo.length}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <div className="flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            <span>{activeBusesInfo[activeBusIndex]?.distance} km away</span>
+                          </div>
+                          <div className="flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            <span>~{activeBusesInfo[activeBusIndex]?.eta} min</span>
+                          </div>
+                        </div>
+                      </motion.div>
+                    </AnimatePresence>
+                  </button>
+                  <button
+                    onClick={() => setShowActiveBuses(false)}
+                    className="glass-card p-2 hover:bg-muted/50 transition-colors"
+                    aria-label="Close active buses"
+                  >
+                    <X className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Arrival prediction ticker - Right side */}
           <AnimatePresence>
