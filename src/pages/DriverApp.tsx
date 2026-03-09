@@ -238,14 +238,22 @@ export default function DriverApp() {
         stopMarkersRef.current.push(label);
       });
 
-      // Fit bounds to show entire route with driver location
-      if (stops.length > 0) {
-        const bounds = new mapboxgl.LngLatBounds();
-        stops.forEach((s: any) => bounds.extend([s.longitude, s.latitude]));
-        if (currentLocation) {
-          bounds.extend([currentLocation.lng, currentLocation.lat]);
-        }
-        map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 60, right: 60 }, maxZoom: 14 });
+      // Save stop coords for later re-fit when driver location arrives
+      stopsDataRef.current = stops.map((s: any) => ({ latitude: s.latitude, longitude: s.longitude }));
+
+      // Fit bounds: all stops + driver live location (if available)
+      const allPoints = [...stopsDataRef.current];
+      const loc = currentLocation;
+      const bounds = new mapboxgl.LngLatBounds();
+      allPoints.forEach(s => bounds.extend([s.longitude, s.latitude]));
+      if (loc) bounds.extend([loc.lng, loc.lat]);
+
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds, {
+          padding: { top: 100, bottom: 120, left: 80, right: 80 },
+          maxZoom: 14,
+          duration: 800,
+        });
       }
     };
 
