@@ -883,27 +883,36 @@ export default function DriverApp() {
           )}
         </motion.div>
 
-        {/* Welcome Dialog */}
-        <AlertDialog open={showDriverWelcome}>
-          <AlertDialogContent className="bg-[hsl(222,47%,11%)] border-white/10 max-w-sm">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="text-2xl text-white flex items-center gap-2">
-                🚌 স্বাগতম, ড্রাইভার!
-              </AlertDialogTitle>
-              <AlertDialogDescription className="text-white/70 text-base leading-relaxed pt-2">
-                আপনার যাত্রা শুরু করার জন্য প্রস্তুত। নিচের <span className="font-semibold text-white">"ট্র্যাকিং চালু করুন"</span> বাটনে ক্লিক করে আপনার লাইভ লোকেশন শেয়ার করা শুরু করুন।
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogAction 
+        {/* Welcome Card - inline between map and track button */}
+        <AnimatePresence>
+          {showDriverWelcome && (
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.95 }}
+              transition={{ duration: 0.3 }}
+              className="glass-card p-5 bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center shrink-0">
+                  <span className="text-2xl">🚌</span>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-lg font-bold text-foreground mb-1">স্বাগতম, ড্রাইভার!</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    আপনার যাত্রা শুরু করার জন্য প্রস্তুত। নিচের <span className="font-semibold text-foreground">"ট্র্যাকিং চালু করুন"</span> বাটনে ক্লিক করুন।
+                  </p>
+                </div>
+              </div>
+              <Button
                 onClick={() => setShowDriverWelcome(false)}
-                className="w-full h-11 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-bold hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all"
+                className="w-full mt-4 h-10 rounded-xl bg-primary text-primary-foreground font-semibold"
               >
                 বুঝেছি, শুরু করি <ChevronRight className="w-4 h-4 ml-1" />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Track button card */}
         <motion.div
