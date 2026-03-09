@@ -380,6 +380,38 @@ export default function StudentMap() {
     busesDataRef.current = buses;
   }, [buses]);
 
+  // Keep selectedBusRef in sync
+  useEffect(() => {
+    selectedBusRef.current = selectedBus;
+  }, [selectedBus]);
+
+  // When a bus is selected, highlight its driver-assigned route + fit bounds
+  useEffect(() => {
+    if (!selectedBus || !mapLoaded) return;
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (selectedBus.route_id) {
+      setSelectedRoute(selectedBus.route_id);
+
+      const route = routesWithStops.find(r => r.id === selectedBus.route_id);
+      if (route && route.stops.length > 0) {
+        const bounds = new mapboxgl.LngLatBounds();
+        route.stops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+        bounds.extend([selectedBus.longitude, selectedBus.latitude]);
+        // Extra bottom padding for the info panel
+        setTimeout(() => {
+          map.fitBounds(bounds, {
+            padding: { top: 80, bottom: 360, left: 60, right: 60 },
+            maxZoom: 14,
+            duration: 900,
+          });
+        }, 100);
+      }
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedBus?.id, mapLoaded]);
+
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
