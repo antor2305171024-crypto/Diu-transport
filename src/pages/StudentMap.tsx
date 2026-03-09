@@ -415,6 +415,11 @@ export default function StudentMap() {
     const { data: routesData } = await supabase.from('routes').select('*').eq('is_active', true);
     const { data: stopsData } = await supabase.from('route_stops').select('*').order('stop_order');
     if (routesData && stopsData) {
+      const sorted = routesData.sort((a, b) => {
+        const numA = parseInt(a.name.replace(/\D/g, '')) || 0;
+        const numB = parseInt(b.name.replace(/\D/g, '')) || 0;
+        return numA - numB;
+      });
       const mapped: RouteWithStops[] = routesData.map((r: any) => ({
         ...r,
         stops: stopsData.filter((s: any) => s.route_id === r.id),

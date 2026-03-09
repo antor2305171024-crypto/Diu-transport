@@ -77,8 +77,15 @@ export default function AdminDashboard() {
   };
 
   const fetchRoutes = async () => {
-    const { data } = await supabase.from('routes').select('*').order('name');
-    if (data) setRoutes(data as RouteType[]);
+    const { data } = await supabase.from('routes').select('*');
+    if (data) {
+      const sorted = (data as RouteType[]).sort((a, b) => {
+        const numA = parseInt(a.name.replace(/\D/g, '')) || 0;
+        const numB = parseInt(b.name.replace(/\D/g, '')) || 0;
+        return numA - numB;
+      });
+      setRoutes(sorted);
+    }
   };
 
   const fetchStops = async () => {
