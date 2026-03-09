@@ -95,14 +95,14 @@ export default function AdminDashboard() {
   };
 
   const fetchBuses = async () => {
-    const { data } = await supabase.from('buses').select('*').order('bus_number');
+    const { data } = await supabase.from('buses').select('*, routes:route_id(id, name, color)').order('bus_number');
     if (data) {
-      const sorted = (data as BusType[]).sort((a, b) => {
+      const sorted = data.sort((a: any, b: any) => {
         const numA = parseInt(a.bus_number.replace(/\D/g, '')) || 0;
         const numB = parseInt(b.bus_number.replace(/\D/g, '')) || 0;
         return numA - numB;
       });
-      setBuses(sorted);
+      setBuses(sorted as any);
     }
   };
 
