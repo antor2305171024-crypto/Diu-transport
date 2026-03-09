@@ -4,8 +4,9 @@ import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
+import { useTheme } from '@/hooks/useTheme';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import {
