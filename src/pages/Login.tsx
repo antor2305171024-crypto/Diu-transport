@@ -134,9 +134,9 @@ export default function Login() {
           <motion.div
             animate={{ y: [0, -12, 0] }}
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute -bottom-8 right-4 xl:-bottom-12 xl:-right-4 w-16 h-16 xl:w-20 xl:h-20 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
+            className="absolute -bottom-20 left-1/2 -translate-x-1/2 w-16 h-16 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
           >
-            <MapPin className="w-6 h-6 xl:w-8 xl:h-8 text-[hsl(var(--primary))]" />
+            <MapPin className="w-6 h-6 text-[hsl(var(--primary))]" />
           </motion.div>
         </motion.div>
       </div>
