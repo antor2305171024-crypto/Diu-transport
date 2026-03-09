@@ -261,12 +261,13 @@ export default function DriverApp() {
     return () => { cancelled = true; };
   }, [selectedRouteId, mapLoaded]);
 
-  // Update user location marker
+  // Update user location marker + re-fit bounds on first fix
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded || !currentLocation) return;
 
     if (userMarkerRef.current) {
+      // Just update position — do NOT re-fit on every GPS update
       userMarkerRef.current.setLngLat([currentLocation.lng, currentLocation.lat]);
       return;
     }
@@ -284,8 +285,20 @@ export default function DriverApp() {
       .setLngLat([currentLocation.lng, currentLocation.lat])
       .addTo(map);
     userMarkerRef.current = marker;
-    
-    // Don't auto-fly to user location — let the route bounds handle it
+
+    // First GPS fix — fit bounds to show all stops + driver location together
+    const stops = stopsDataRef.current;
+    const bounds = new mapboxgl.LngLatBounds();
+    stops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+    bounds.extend([currentLocation.lng, currentLocation.lat]);
+
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, {
+        padding: { top: 100, bottom: 120, left: 80, right: 80 },
+        maxZoom: 14,
+        duration: 900,
+      });
+    }
   }, [currentLocation, mapLoaded]);
 
   const selectedBus = buses.find(b => b.id === selectedBusId);
