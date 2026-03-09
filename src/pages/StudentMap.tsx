@@ -1401,35 +1401,67 @@ export default function StudentMap() {
         </div>
       )}
 
-      {/* Arrival prediction ticker */}
-      <AnimatePresence>
-        {!selectedBus && predictions.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="absolute bottom-[calc(theme(spacing.6)+140px)] left-1/2 -translate-x-1/2 z-[1000] w-auto max-w-[85%]"
-          >
-            <div className="glass-card px-4 py-2.5 overflow-hidden">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={tickerIndex}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -12 }}
-                  transition={{ duration: 0.3 }}
-                  className="flex items-center gap-2 whitespace-nowrap"
-                >
-                  <span className="text-base">{predictions[tickerIndex]?.icon}</span>
-                  <span className={`text-sm font-medium ${predictions[tickerIndex]?.color}`}>
-                    {predictions[tickerIndex]?.text}
-                  </span>
-                </motion.div>
-              </AnimatePresence>
+      {/* Bottom info bar - Arrival ticker and Active buses in one row */}
+      {!selectedBus && (predictions.length > 0 || buses.length > 0) && !bestBus && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] flex items-center gap-3 max-w-[90%]">
+          {/* Arrival prediction ticker */}
+          <AnimatePresence>
+            {predictions.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                className="w-auto"
+              >
+                <div className="glass-card px-4 py-2.5 overflow-hidden">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={tickerIndex}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -12 }}
+                      transition={{ duration: 0.3 }}
+                      className="flex items-center gap-2 whitespace-nowrap"
+                    >
+                      <span className="text-base">{predictions[tickerIndex]?.icon}</span>
+                      <span className={`text-sm font-medium ${predictions[tickerIndex]?.color}`}>
+                        {predictions[tickerIndex]?.text}
+                      </span>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Active buses list */}
+          {buses.length > 0 && (
+            <div className="w-auto min-w-[240px]">
+              <div className="glass-card p-3">
+                <p className="text-xs font-semibold text-foreground mb-2 text-center">{buses.length} Active Buses</p>
+                <div className="space-y-1.5 max-h-32 overflow-auto">
+                  {buses.map(bus => (
+                    <button
+                      key={bus.id}
+                      className="w-full flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors"
+                      onClick={() => setSelectedBus(bus)}
+                    >
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+                        getSeatColor(bus.seat_status) === 'green' ? 'seat-green' :
+                        getSeatColor(bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+                      }`}>
+                        <Bus className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="font-medium text-xs text-foreground flex-1 text-left">{bus.bus_number || 'Bus'}</span>
+                      <span className="text-[10px] text-muted-foreground">{getSeatLabel(bus.seat_status)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          )}
+        </div>
+      )}
 
       {/* Selected bus detail panel */}
       <AnimatePresence>
@@ -1522,32 +1554,6 @@ export default function StudentMap() {
         })()}
       </AnimatePresence>
 
-      {/* Bus list at bottom when no bus selected */}
-      {!selectedBus && buses.length > 0 && !bestBus && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] w-auto max-w-[85%] min-w-[280px]">
-          <div className="glass-card p-3.5">
-            <p className="text-sm font-semibold text-foreground mb-2.5 text-center">{buses.length} Active Buses</p>
-            <div className="space-y-2 max-h-40 overflow-auto">
-              {buses.map(bus => (
-                <button
-                  key={bus.id}
-                  className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted transition-colors"
-                  onClick={() => setSelectedBus(bus)}
-                >
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    getSeatColor(bus.seat_status) === 'green' ? 'seat-green' :
-                    getSeatColor(bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
-                  }`}>
-                    <Bus className="w-4 h-4" />
-                  </div>
-                  <span className="font-medium text-sm text-foreground flex-1 text-left">{bus.bus_number || 'Bus'}</span>
-                  <span className="text-xs text-muted-foreground">{getSeatLabel(bus.seat_status)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Speed legend */}
       <div className="absolute bottom-6 right-4 z-[900] glass-card px-3 py-2 rounded-xl">
