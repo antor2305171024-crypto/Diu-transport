@@ -1406,7 +1406,41 @@ export default function StudentMap() {
       {/* Bottom panels - Side by side */}
       {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
         <div className="absolute bottom-6 left-4 z-[1000] flex items-end gap-2">
-          {/* Arrival prediction ticker - Left side */}
+          {/* Active buses list - Left side */}
+          {showActiveBuses && buses.length > 0 && (
+            <div className="flex items-start gap-2">
+              <div className="glass-card p-3 min-w-[240px]">
+                <p className="text-xs font-semibold text-foreground mb-2 text-center">{buses.length} Active Buses</p>
+                <div className="space-y-1.5 max-h-32 overflow-auto">
+                  {buses.map(bus => (
+                    <button
+                      key={bus.id}
+                      className="w-full flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors"
+                      onClick={() => setSelectedBus(bus)}
+                    >
+                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+                        getSeatColor(bus.seat_status) === 'green' ? 'seat-green' :
+                        getSeatColor(bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+                      }`}>
+                        <Bus className="w-3.5 h-3.5" />
+                      </div>
+                      <span className="font-medium text-xs text-foreground flex-1 text-left">{bus.bus_number || 'Bus'}</span>
+                      <span className="text-[10px] text-muted-foreground">{getSeatLabel(bus.seat_status)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button
+                onClick={() => setShowActiveBuses(false)}
+                className="glass-card p-2 hover:bg-muted/50 transition-colors"
+                aria-label="Close active buses"
+              >
+                <X className="w-4 h-4 text-muted-foreground" />
+              </button>
+            </div>
+          )}
+
+          {/* Arrival prediction ticker - Right side */}
           <AnimatePresence>
             {showArrivalTicker && predictions.length > 0 && (
               <motion.div
@@ -1443,40 +1477,6 @@ export default function StudentMap() {
               </motion.div>
             )}
           </AnimatePresence>
-
-          {/* Active buses list - Right side */}
-          {showActiveBuses && buses.length > 0 && (
-            <div className="flex items-start gap-2">
-              <div className="glass-card p-3 min-w-[240px]">
-                <p className="text-xs font-semibold text-foreground mb-2 text-center">{buses.length} Active Buses</p>
-                <div className="space-y-1.5 max-h-32 overflow-auto">
-                  {buses.map(bus => (
-                    <button
-                      key={bus.id}
-                      className="w-full flex items-center gap-2 p-1.5 rounded-lg hover:bg-muted transition-colors"
-                      onClick={() => setSelectedBus(bus)}
-                    >
-                      <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                        getSeatColor(bus.seat_status) === 'green' ? 'seat-green' :
-                        getSeatColor(bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
-                      }`}>
-                        <Bus className="w-3.5 h-3.5" />
-                      </div>
-                      <span className="font-medium text-xs text-foreground flex-1 text-left">{bus.bus_number || 'Bus'}</span>
-                      <span className="text-[10px] text-muted-foreground">{getSeatLabel(bus.seat_status)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <button
-                onClick={() => setShowActiveBuses(false)}
-                className="glass-card p-2 hover:bg-muted/50 transition-colors"
-                aria-label="Close active buses"
-              >
-                <X className="w-4 h-4 text-muted-foreground" />
-              </button>
-            </div>
-          )}
         </div>
       )}
 
