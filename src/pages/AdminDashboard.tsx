@@ -663,6 +663,7 @@ export default function AdminDashboard() {
                           <span className="flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full shrink-0" style={{ background: r.color || 'hsl(var(--primary))' }} />
                             {r.name}
+                            <span className="text-muted-foreground ml-auto">({buses.filter((b: any) => b.route_id === r.id).length})</span>
                           </span>
                         </SelectItem>
                       ))}
