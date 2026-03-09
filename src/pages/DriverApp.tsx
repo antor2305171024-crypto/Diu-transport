@@ -977,7 +977,7 @@ export default function DriverApp() {
 
       {/* Welcome Dialog */}
       <AlertDialog open={showWelcomeDialog}>
-        <AlertDialogContent className="max-w-md" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+        <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-2xl text-center">🚌 স্বাগতম!</AlertDialogTitle>
             <AlertDialogDescription className="text-center text-lg pt-4">
