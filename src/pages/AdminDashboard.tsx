@@ -860,7 +860,16 @@ export default function AdminDashboard() {
                             }`} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="font-bold text-sm text-foreground leading-tight">{bus.bus_number}</p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="font-bold text-sm text-foreground leading-tight">{bus.bus_number}</p>
+                              <button
+                                onClick={() => deleteBus(bus.id)}
+                                className="text-muted-foreground hover:text-destructive transition-colors p-0.5"
+                                title="Delete bus"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
                             <div className="flex items-center gap-1.5">
                               {isLive ? (
                                 <span className="text-[9px] font-bold text-green-500 flex items-center gap-0.5">
