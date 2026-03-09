@@ -130,11 +130,11 @@ export default function Login() {
             ))}
           </div>
 
-          {/* Floating bus animation */}
+          {/* Floating location pin above logo */}
           <motion.div
-            animate={{ y: [0, -12, 0] }}
+            animate={{ y: [0, -10, 0] }}
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute -bottom-20 left-1/2 -translate-x-1/2 w-16 h-16 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
+            className="absolute -top-20 left-1/2 -translate-x-1/2 w-14 h-14 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
           >
             <MapPin className="w-6 h-6 text-[hsl(var(--primary))]" />
           </motion.div>
