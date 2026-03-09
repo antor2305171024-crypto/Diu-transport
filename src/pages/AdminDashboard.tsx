@@ -60,6 +60,7 @@ export default function AdminDashboard() {
   const [editingBusPassword, setEditingBusPassword] = useState('');
   const [showPasswordIds, setShowPasswordIds] = useState<Set<string>>(new Set());
   const [busSearchQuery, setBusSearchQuery] = useState('');
+  const [editingRouteForBusId, setEditingRouteForBusId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchAll();
@@ -192,6 +193,28 @@ export default function AdminDashboard() {
       else next.add(busId);
       return next;
     });
+  };
+
+  // Assign/update a bus's route via driver_assignments table
+  const updateBusAssignedRoute = async (busId: string, routeId: string | null) => {
+    // Find existing assignment for this bus
+    const existingAssignment = assignments.find((a: any) => a.bus_id === busId && a.is_active);
+    
+    if (existingAssignment) {
+      // Update existing assignment
+      const { error } = await supabase
+        .from('driver_assignments')
+        .update({ route_id: routeId || null })
+        .eq('id', existingAssignment.id);
+      if (error) toast.error(error.message);
+      else toast.success('Route updated');
+    } else {
+      // Create new assignment (need a driver - use a placeholder or skip)
+      // For now, just update without driver
+      toast.info('এই বাসে কোনো ড্রাইভার assign করা নেই। আগে Drivers ট্যাবে ড্রাইভার assign করুন।');
+    }
+    setEditingRouteForBusId(null);
+    fetchAssignments();
   };
 
   const addRoute = async () => {
@@ -615,21 +638,33 @@ export default function AdminDashboard() {
                     const location = busLocations.find((l: any) => l.bus_id === bus.id);
                     const isLive = !!location;
                     const liveRouteName = location?.routes?.name || null;
+                    const liveRouteId = location?.route_id || null;
                     const liveDriverName = location?.driver_name || null;
                     const busPassword = (bus as any).password || '';
                     const isPasswordVisible = showPasswordIds.has(bus.id);
                     const isEditing = editingBusId === bus.id;
+                    const isEditingRoute = editingRouteForBusId === bus.id;
+
+                    // Get admin-assigned route from assignments
+                    const busAssignment = assignments.find((a: any) => a.bus_id === bus.id && a.is_active);
+                    const assignedRouteName = busAssignment?.routes?.name || null;
+                    const assignedRouteId = busAssignment?.route_id || null;
+
+                    // Check for mismatch
+                    const routeMismatch = isLive && liveRouteId && assignedRouteId && liveRouteId !== assignedRouteId;
 
                     return (
                       <motion.div
                         key={bus.id}
                         layout
                         className={`relative rounded-xl p-3 border transition-all ${
-                          isLive
-                            ? 'bg-green-500/5 border-green-500/30 shadow-[0_0_12px_hsl(142_71%_45%/0.15)]'
-                            : bus.is_active
-                              ? 'bg-muted border-border'
-                              : 'bg-muted/50 border-border/50 opacity-60'
+                          routeMismatch
+                            ? 'bg-warning/5 border-warning/40'
+                            : isLive
+                              ? 'bg-green-500/5 border-green-500/30 shadow-[0_0_12px_hsl(142_71%_45%/0.15)]'
+                              : bus.is_active
+                                ? 'bg-muted border-border'
+                                : 'bg-muted/50 border-border/50 opacity-60'
                         }`}
                       >
                         {/* Live pulse indicator */}
@@ -672,7 +707,7 @@ export default function AdminDashboard() {
                         </div>
 
                         {/* Password row */}
-                        <div className="flex items-center gap-1.5 mb-2 ml-10">
+                        <div className="flex items-center gap-1.5 mb-1.5 ml-10">
                           <KeyRound className="w-3 h-3 text-muted-foreground shrink-0" />
                           {isEditing ? (
                             <div className="flex items-center gap-1 flex-1">
@@ -708,15 +743,65 @@ export default function AdminDashboard() {
                           )}
                         </div>
 
-                        {/* Live info */}
+                        {/* Admin Assigned Route row */}
+                        <div className="flex items-center gap-1.5 mb-1.5 ml-10">
+                          <Route className="w-3 h-3 text-primary shrink-0" />
+                          <span className="text-[10px] text-muted-foreground">Assigned:</span>
+                          {isEditingRoute ? (
+                            <Select
+                              value={assignedRouteId || ''}
+                              onValueChange={(val) => {
+                                updateBusAssignedRoute(bus.id, val || null);
+                              }}
+                            >
+                              <SelectTrigger className="h-5 text-[10px] rounded-md px-2 flex-1 max-w-[140px]">
+                                <SelectValue placeholder="Select route" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="">— None —</SelectItem>
+                                {routes.map(r => <SelectItem key={r.id} value={r.id}>{r.name}</SelectItem>)}
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <div className="flex items-center gap-1 flex-1">
+                              <span className="text-[10px] font-medium text-primary">{assignedRouteName || '—'}</span>
+                              <button
+                                onClick={() => setEditingRouteForBusId(bus.id)}
+                                className="text-muted-foreground hover:text-primary ml-0.5"
+                              >
+                                <Edit className="w-2.5 h-2.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Driver's Live Route row (only when live) */}
                         {isLive && (
-                          <div className="ml-10 text-[10px] text-muted-foreground space-y-0.5">
-                            {liveRouteName && (
-                              <p><span className="text-green-500 font-semibold">Route:</span> {liveRouteName}</p>
+                          <div className="flex items-center gap-1.5 ml-10">
+                            <Route className="w-3 h-3 text-green-500 shrink-0" />
+                            <span className="text-[10px] text-muted-foreground">Driver:</span>
+                            <span className={`text-[10px] font-medium ${routeMismatch ? 'text-warning' : 'text-green-500'}`}>
+                              {liveRouteName || '—'}
+                            </span>
+                            {routeMismatch && (
+                              <span className="text-warning text-sm ml-1" title="Route mismatch!">⚠️</span>
                             )}
-                            {liveDriverName && (
-                              <p><span className="text-green-500 font-semibold">Driver:</span> {liveDriverName}</p>
-                            )}
+                          </div>
+                        )}
+
+                        {/* Mismatch warning banner */}
+                        {routeMismatch && (
+                          <div className="mt-2 ml-10 text-[9px] font-semibold text-warning bg-warning/10 px-2 py-1 rounded-lg flex items-center gap-1">
+                            ⚠️ Driver অন্য route এ চলছে!
+                          </div>
+                        )}
+
+                        {/* Live driver name */}
+                        {isLive && liveDriverName && (
+                          <div className="flex items-center gap-1.5 mt-1 ml-10">
+                            <Users className="w-3 h-3 text-green-500 shrink-0" />
+                            <span className="text-[10px] text-muted-foreground">Driver:</span>
+                            <span className="text-[10px] font-medium text-green-500">{liveDriverName}</span>
                           </div>
                         )}
                       </motion.div>
