@@ -56,6 +56,7 @@ export default function DriverApp() {
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const stopMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const routeSourceIdRef = useRef<string | null>(null);
+  const stopsDataRef = useRef<{ latitude: number; longitude: number }[]>([]);
 
   // Fetch buses and routes on mount
   useEffect(() => {
@@ -237,14 +238,22 @@ export default function DriverApp() {
         stopMarkersRef.current.push(label);
       });
 
-      // Fit bounds to show entire route with driver location
-      if (stops.length > 0) {
-        const bounds = new mapboxgl.LngLatBounds();
-        stops.forEach((s: any) => bounds.extend([s.longitude, s.latitude]));
-        if (currentLocation) {
-          bounds.extend([currentLocation.lng, currentLocation.lat]);
-        }
-        map.fitBounds(bounds, { padding: { top: 80, bottom: 80, left: 60, right: 60 }, maxZoom: 14 });
+      // Save stop coords for later re-fit when driver location arrives
+      stopsDataRef.current = stops.map((s: any) => ({ latitude: s.latitude, longitude: s.longitude }));
+
+      // Fit bounds: all stops + driver live location (if available)
+      const allPoints = [...stopsDataRef.current];
+      const loc = currentLocation;
+      const bounds = new mapboxgl.LngLatBounds();
+      allPoints.forEach(s => bounds.extend([s.longitude, s.latitude]));
+      if (loc) bounds.extend([loc.lng, loc.lat]);
+
+      if (!bounds.isEmpty()) {
+        map.fitBounds(bounds, {
+          padding: { top: 100, bottom: 120, left: 80, right: 80 },
+          maxZoom: 14,
+          duration: 800,
+        });
       }
     };
 
@@ -252,12 +261,13 @@ export default function DriverApp() {
     return () => { cancelled = true; };
   }, [selectedRouteId, mapLoaded]);
 
-  // Update user location marker
+  // Update user location marker + re-fit bounds on first fix
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded || !currentLocation) return;
 
     if (userMarkerRef.current) {
+      // Just update position — do NOT re-fit on every GPS update
       userMarkerRef.current.setLngLat([currentLocation.lng, currentLocation.lat]);
       return;
     }
@@ -275,8 +285,20 @@ export default function DriverApp() {
       .setLngLat([currentLocation.lng, currentLocation.lat])
       .addTo(map);
     userMarkerRef.current = marker;
-    
-    // Don't auto-fly to user location — let the route bounds handle it
+
+    // First GPS fix — fit bounds to show all stops + driver location together
+    const stops = stopsDataRef.current;
+    const bounds = new mapboxgl.LngLatBounds();
+    stops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+    bounds.extend([currentLocation.lng, currentLocation.lat]);
+
+    if (!bounds.isEmpty()) {
+      map.fitBounds(bounds, {
+        padding: { top: 100, bottom: 120, left: 80, right: 80 },
+        maxZoom: 14,
+        duration: 900,
+      });
+    }
   }, [currentLocation, mapLoaded]);
 
   const selectedBus = buses.find(b => b.id === selectedBusId);
