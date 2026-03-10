@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import earthImg from '@/assets/earth.png';
+import cloudsImg from '@/assets/earth-clouds.png';
 
 function Stars({ count = 120 }: { count?: number }) {
   const stars = useRef(
@@ -81,21 +82,34 @@ export default function SpaceBackground() {
       {/* Earth */}
       <div className="absolute bottom-[8%] left-1/2 -translate-x-1/2 lg:bottom-auto lg:top-1/2 lg:left-[25%] lg:-translate-y-1/2">
         <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
-          className="relative"
+          animate={{ y: [0, -12, 0] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          className="relative w-[220px] h-[220px] sm:w-[280px] sm:h-[280px] lg:w-[360px] lg:h-[360px]"
         >
           {/* Atmospheric glow */}
           <div className="absolute -inset-4 rounded-full bg-[hsl(200,80%,60%/0.15)] blur-2xl" />
           <div className="absolute -inset-8 rounded-full bg-[hsl(200,80%,60%/0.06)] blur-3xl" />
-          
+
+          {/* Earth globe - slow rotation */}
           <motion.img
             src={earthImg}
             alt=""
-            className="w-[220px] h-[220px] sm:w-[280px] sm:h-[280px] lg:w-[360px] lg:h-[360px] rounded-full object-cover drop-shadow-[0_0_40px_hsl(200,80%,50%/0.3)]"
-            animate={{ y: [0, -12, 0] }}
-            transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_40px_hsl(200,80%,50%/0.3)]"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
           />
+
+          {/* Cloud layer - faster counter-rotation */}
+          <motion.img
+            src={cloudsImg}
+            alt=""
+            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-50 mix-blend-screen"
+            animate={{ rotate: -360 }}
+            transition={{ duration: 80, repeat: Infinity, ease: 'linear' }}
+          />
+
+          {/* Atmosphere rim light */}
+          <div className="absolute inset-0 rounded-full shadow-[inset_-8px_-4px_20px_hsl(200,80%,70%/0.15),inset_4px_2px_12px_hsl(220,60%,90%/0.1)]" />
         </motion.div>
       </div>
     </div>
