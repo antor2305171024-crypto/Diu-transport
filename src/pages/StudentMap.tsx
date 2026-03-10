@@ -1157,34 +1157,55 @@ export default function StudentMap() {
         {routesWithStops.length > 0 && (
           <div className="relative mt-2">
             <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-              <button
+              <motion.button
+                initial={{ opacity: 0, scale: 0.8, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.05, type: 'spring', stiffness: 260, damping: 20 }}
+                whileTap={{ scale: 0.92 }}
                 onClick={() => setSelectedRoute(null)}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
-                  !selectedRoute ? 'bg-primary text-primary-foreground' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
+                  !selectedRoute ? 'bg-primary text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                 }`}
               >
                 All Routes
-              </button>
-              {routesWithStops.map(route => (
-                <button
+              </motion.button>
+              {routesWithStops.map((route, index) => (
+                <motion.button
                   key={route.id}
+                  initial={{ opacity: 0, scale: 0.8, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: 0.08 * (index + 1), type: 'spring', stiffness: 260, damping: 20 }}
+                  whileTap={{ scale: 0.92 }}
+                  whileHover={{ scale: 1.05, y: -1 }}
                   onClick={() => setSelectedRoute(selectedRoute === route.id ? null : route.id)}
                   className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
-                    selectedRoute === route.id ? 'text-primary-foreground' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
+                    selectedRoute === route.id ? 'text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                   }`}
                   style={selectedRoute === route.id ? { background: route.color || '#6366f1' } : {}}
                 >
-                  <span className="w-2 h-2 rounded-full" style={{ background: route.color || '#6366f1' }} />
+                  <motion.span 
+                    className="w-2 h-2 rounded-full"
+                    style={{ background: route.color || '#6366f1' }}
+                    animate={selectedRoute === route.id ? { scale: [1, 1.4, 1] } : {}}
+                    transition={{ duration: 0.5, repeat: selectedRoute === route.id ? Infinity : 0, repeatDelay: 2 }}
+                  />
                   {route.name.replace(/^R\d+ - /, '')}
-                </button>
+                </motion.button>
               ))}
             </div>
             {/* Scroll hint: swipe arrow */}
             {routesWithStops.length > 3 && (
-              <div className="flex justify-center items-center gap-1 mt-1 pb-0.5">
+              <motion.div 
+                className="flex justify-center items-center gap-1 mt-1 pb-0.5"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5, duration: 0.4 }}
+              >
                 <span className="text-[10px] text-muted-foreground/70">স্ক্রল করুন</span>
-                <ChevronRight className="w-3 h-3 text-muted-foreground/70 animate-pulse" />
-              </div>
+                <motion.div animate={{ x: [0, 4, 0] }} transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}>
+                  <ChevronRight className="w-3 h-3 text-muted-foreground/70" />
+                </motion.div>
+              </motion.div>
             )}
           </div>
         )}
