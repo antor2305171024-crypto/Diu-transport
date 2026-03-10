@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import earthImg from '@/assets/earth.png';
+import cloudsImg from '@/assets/earth-clouds.png';
 
 function Stars({ count = 120 }: { count?: number }) {
   const stars = useRef(
