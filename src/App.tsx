@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { LocationProvider } from "@/hooks/useLocation";
+import { useInactivityReload } from "@/hooks/useInactivityReload";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import StudentMap from "./pages/StudentMap";
@@ -16,7 +17,9 @@ import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
-const App = () => (
+const App = () => {
+  useInactivityReload();
+  return (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
       <TooltipProvider>
@@ -40,6 +43,7 @@ const App = () => (
       </TooltipProvider>
     </ThemeProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;
