@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Bus, MapPin, ArrowRight, Navigation, Zap, Shield, Wifi } from 'lucide-react';
 import { motion } from 'framer-motion';
+import SpaceBackground from '@/components/SpaceBackground';
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState(false);
