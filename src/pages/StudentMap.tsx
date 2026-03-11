@@ -7,7 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
 import { useTheme } from '@/hooks/useTheme';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import {
@@ -155,6 +155,7 @@ export default function StudentMap() {
   const selectedBusRef = useRef<BusWithDetails | null>(null);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const [navigationActive, setNavigationActive] = useState(false);
+  const [isSatellite, setIsSatellite] = useState(false);
 
   // Initialize map
   useEffect(() => {
@@ -169,6 +170,20 @@ export default function StudentMap() {
     });
 
     map.on('load', () => setMapLoaded(true));
+    // Re-set mapLoaded after style change so sources/layers are re-added
+    map.on('style.load', () => {
+      // Clear route source refs since layers are gone after style swap
+      routeSourceIdsRef.current = [];
+      highlightSourceIdRef.current = null;
+      // Reset user marker so it gets re-created
+      if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
+      // Reset bus markers
+      busMarkersRef.current.forEach(m => m.remove());
+      busMarkersRef.current.clear();
+      busFitDoneRef.current = false;
+      setMapLoaded(false);
+      setTimeout(() => setMapLoaded(true), 100);
+    });
     mapRef.current = map;
 
     return () => {
@@ -1085,6 +1100,21 @@ export default function StudentMap() {
     <div className="h-screen w-screen relative overflow-hidden">
       {/* Map */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
+
+      {/* Satellite toggle button */}
+      <button
+        onClick={() => {
+          const map = mapRef.current;
+          if (!map) return;
+          const newSat = !isSatellite;
+          setIsSatellite(newSat);
+          map.setStyle(newSat ? 'mapbox://styles/mapbox/satellite-streets-v12' : MAPBOX_STYLE);
+        }}
+        className="absolute bottom-44 right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
+        title={isSatellite ? 'Map View' : 'Satellite View'}
+      >
+        <Layers className={`w-5 h-5 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
+      </button>
 
       {/* My Location button (Google Maps style) */}
       {userLocation && (
