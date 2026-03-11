@@ -172,6 +172,15 @@ export default function StudentMap() {
     map.on('load', () => setMapLoaded(true));
     // Re-set mapLoaded after style change so sources/layers are re-added
     map.on('style.load', () => {
+      // Clear route source refs since layers are gone after style swap
+      routeSourceIdsRef.current = [];
+      highlightSourceIdRef.current = null;
+      // Reset user marker so it gets re-created
+      if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
+      // Reset bus markers
+      busMarkersRef.current.forEach(m => m.remove());
+      busMarkersRef.current.clear();
+      busFitDoneRef.current = false;
       setMapLoaded(false);
       setTimeout(() => setMapLoaded(true), 100);
     });
