@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import earthImg from '@/assets/earth.png';
 import cloudsImg from '@/assets/earth-clouds.png';
+import { MapPin } from 'lucide-react';
 
 function Stars({ count = 120 }: { count?: number }) {
   const stars = useRef(
@@ -63,38 +64,77 @@ function ShootingStar() {
   );
 }
 
+function BangladeshPin() {
+  // Bangladesh is roughly at lat 23.7, lng 90.4
+  // On a globe image, we position the pin relative to the Earth container
+  // Bangladesh is in South Asia — roughly 58% from left, 42% from top on a front-facing globe view
+  return (
+    <motion.div
+      className="absolute z-10"
+      style={{ top: '38%', left: '62%' }}
+      initial={{ scale: 0, y: 10 }}
+      animate={{ scale: 1, y: 0 }}
+      transition={{ delay: 1.5, type: 'spring', stiffness: 200, damping: 12 }}
+    >
+      {/* Pulse ring */}
+      <motion.div
+        className="absolute -inset-3 rounded-full"
+        style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.4), transparent 70%)' }}
+        animate={{ scale: [1, 1.8, 1], opacity: [0.6, 0, 0.6] }}
+        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+      />
+      {/* Pin icon */}
+      <div className="relative w-6 h-6 flex items-center justify-center">
+        <motion.div
+          animate={{ y: [0, -3, 0] }}
+          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          <MapPin className="w-5 h-5 text-[hsl(var(--primary))] drop-shadow-[0_0_6px_hsl(var(--primary)/0.8)]" fill="hsl(var(--primary))" />
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function SpaceBackground() {
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden">
-      {/* Deep space gradient */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[hsl(230,30%,4%)] via-[hsl(225,35%,8%)] to-[hsl(220,40%,6%)]" />
+      {/* Deep space gradient — night mode */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[hsl(230,25%,3%)] via-[hsl(225,30%,5%)] to-[hsl(220,35%,3%)]" />
 
       {/* Stars */}
-      <Stars count={150} />
+      <Stars count={180} />
 
       {/* Shooting star */}
       <ShootingStar />
 
-      {/* Nebula glow */}
-      <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,40%/0.06)] blur-[80px]" />
-      <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,50%/0.05)] blur-[60px]" />
+      {/* Nebula glow — subtle */}
+      <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
+      <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
 
-      {/* Earth */}
-      <div className="absolute bottom-[8%] left-1/2 -translate-x-1/2 lg:bottom-auto lg:top-1/2 lg:left-[25%] lg:-translate-y-1/2">
+      {/* Earth — responsive positioning */}
+      <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2 sm:bottom-[8%] lg:bottom-auto lg:top-1/2 lg:left-[25%] lg:-translate-y-1/2">
         <motion.div
           animate={{ y: [0, -12, 0] }}
           transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-          className="relative w-[220px] h-[220px] sm:w-[280px] sm:h-[280px] lg:w-[360px] lg:h-[360px]"
+          className="relative w-[180px] h-[180px] sm:w-[240px] sm:h-[240px] md:w-[300px] md:h-[300px] lg:w-[360px] lg:h-[360px]"
         >
-          {/* Atmospheric glow */}
-          <div className="absolute -inset-4 rounded-full bg-[hsl(200,80%,60%/0.15)] blur-2xl" />
-          <div className="absolute -inset-8 rounded-full bg-[hsl(200,80%,60%/0.06)] blur-3xl" />
+          {/* Atmospheric glow — night-tinted */}
+          <div className="absolute -inset-4 rounded-full bg-[hsl(210,80%,40%/0.12)] blur-2xl" />
+          <div className="absolute -inset-8 rounded-full bg-[hsl(210,80%,40%/0.05)] blur-3xl" />
+
+          {/* Night-side shadow overlay — creates terminator line */}
+          <div className="absolute inset-0 rounded-full z-[3] pointer-events-none"
+            style={{
+              background: 'linear-gradient(120deg, transparent 30%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.7) 75%, rgba(0,0,0,0.85) 100%)',
+            }}
+          />
 
           {/* Earth globe - slow rotation */}
           <motion.img
             src={earthImg}
             alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_40px_hsl(200,80%,50%/0.3)]"
+            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_40px_hsl(210,80%,40%/0.25)]"
             animate={{ rotate: 360 }}
             transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
           />
@@ -103,13 +143,16 @@ export default function SpaceBackground() {
           <motion.img
             src={cloudsImg}
             alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-50 mix-blend-screen"
+            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-40 mix-blend-screen"
             animate={{ rotate: -360 }}
             transition={{ duration: 80, repeat: Infinity, ease: 'linear' }}
           />
 
-          {/* Atmosphere rim light */}
-          <div className="absolute inset-0 rounded-full shadow-[inset_-8px_-4px_20px_hsl(200,80%,70%/0.15),inset_4px_2px_12px_hsl(220,60%,90%/0.1)]" />
+          {/* Atmosphere rim light — cool blue for night */}
+          <div className="absolute inset-0 rounded-full shadow-[inset_-10px_-5px_25px_hsl(210,80%,50%/0.12),inset_4px_2px_15px_hsl(220,60%,70%/0.08)] z-[2]" />
+
+          {/* Bangladesh pin marker */}
+          <BangladeshPin />
         </motion.div>
       </div>
     </div>
