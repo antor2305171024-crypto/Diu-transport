@@ -170,6 +170,11 @@ export default function StudentMap() {
     });
 
     map.on('load', () => setMapLoaded(true));
+    // Re-set mapLoaded after style change so sources/layers are re-added
+    map.on('style.load', () => {
+      setMapLoaded(false);
+      setTimeout(() => setMapLoaded(true), 100);
+    });
     mapRef.current = map;
 
     return () => {
