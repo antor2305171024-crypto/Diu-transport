@@ -1087,6 +1087,21 @@ export default function StudentMap() {
       {/* Map */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
 
+      {/* Satellite toggle button */}
+      <button
+        onClick={() => {
+          const map = mapRef.current;
+          if (!map) return;
+          const newSat = !isSatellite;
+          setIsSatellite(newSat);
+          map.setStyle(newSat ? 'mapbox://styles/mapbox/satellite-streets-v12' : MAPBOX_STYLE);
+        }}
+        className="absolute bottom-44 right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
+        title={isSatellite ? 'Map View' : 'Satellite View'}
+      >
+        <Layers className={`w-5 h-5 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
+      </button>
+
       {/* My Location button (Google Maps style) */}
       {userLocation && (
         <button
