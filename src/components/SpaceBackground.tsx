@@ -28,7 +28,7 @@ function Stars({ count = 120 }: { count?: number }) {
             width: star.size,
             height: star.size,
           }}
-          animate={{ opacity: [star.opacity, star.opacity * 0.2, star.opacity] }}
+          animate={{ opacity: [star.opacity, star.opacity * 0.3, star.opacity] }}
           transition={{
             duration: star.twinkle,
             repeat: Infinity,
