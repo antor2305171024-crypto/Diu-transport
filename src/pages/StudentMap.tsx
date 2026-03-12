@@ -165,8 +165,8 @@ export default function StudentMap() {
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
       style: MAPBOX_STYLE,
-      center: [90.4125, 23.8103], // Start centered on Earth (Bangladesh region)
-      zoom: 1.5, // Start zoomed out to see full Earth like NASA view
+      center: [90.4125, 23.8103],
+      zoom: 0.8, // Maximum zoom out - Earth floating in space
       projection: 'globe' as any,
     });
 
