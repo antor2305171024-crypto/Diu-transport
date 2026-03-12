@@ -119,49 +119,6 @@ export default function SpaceBackground() {
         <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
       </motion.div>
 
-      {/* Earth — background element, slowly rotating */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 lg:left-[30%]">
-        <motion.div
-          animate={{ y: [0, -10, 0] }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-          className="relative w-[110px] h-[110px] sm:w-[140px] sm:h-[140px] lg:w-[180px] lg:h-[180px]"
-        >
-          {/* Atmospheric glow */}
-          <div className="absolute -inset-6 rounded-full bg-[hsl(210,80%,40%/0.18)] blur-3xl" />
-          <div className="absolute -inset-12 rounded-full bg-[hsl(210,80%,40%/0.08)] blur-[60px]" />
-
-          {/* Night-side shadow */}
-          <div className="absolute inset-0 rounded-full z-[3] pointer-events-none"
-            style={{
-              background: 'linear-gradient(120deg, transparent 30%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.7) 75%, rgba(0,0,0,0.85) 100%)',
-            }}
-          />
-
-          {/* Earth globe - slow rotation */}
-          <motion.img
-            src={earthImg}
-            alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_40px_hsl(210,80%,40%/0.25)]"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 90, repeat: Infinity, ease: 'linear' }}
-          />
-
-          {/* Cloud layer */}
-          <motion.img
-            src={cloudsImg}
-            alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-40 mix-blend-screen"
-            animate={{ rotate: -360 }}
-            transition={{ duration: 60, repeat: Infinity, ease: 'linear' }}
-          />
-
-          {/* Atmosphere rim */}
-          <div className="absolute inset-0 rounded-full shadow-[inset_-10px_-5px_25px_hsl(210,80%,50%/0.12),inset_4px_2px_15px_hsl(220,60%,70%/0.08)] z-[2]" />
-
-          {/* Bangladesh pin */}
-          <BangladeshPin />
-        </motion.div>
-      </div>
     </div>
   );
 }

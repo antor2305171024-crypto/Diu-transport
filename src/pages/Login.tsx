@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Bus, MapPin, ArrowRight, Navigation, Zap, Shield, Wifi } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SpaceBackground from '@/components/SpaceBackground';
+import EarthGlobe from '@/components/EarthGlobe';
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -117,6 +118,13 @@ export default function Login() {
           </div>
 
         </motion.div>
+      </div>
+
+      {/* Center - Earth Globe (desktop, between branding & form) */}
+      <div className="hidden lg:flex items-center justify-center w-0 relative z-10">
+        <div className="absolute">
+          <EarthGlobe />
+        </div>
       </div>
 
       {/* Right - Form */}
