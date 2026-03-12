@@ -173,9 +173,9 @@ export default function StudentMap() {
     // Add atmosphere/fog for space effect on globe view
     map.on('load', () => {
       map.setFog({
-        color: 'rgb(20, 40, 120)',
-        'high-color': 'rgb(60, 80, 200)',
-        'horizon-blend': 0.12,
+        color: 'rgb(40, 100, 255)',
+        'high-color': 'rgb(100, 140, 255)',
+        'horizon-blend': 0.2,
         'space-color': 'rgb(2, 1, 8)',
         'star-intensity': 1.0,
       } as any);
