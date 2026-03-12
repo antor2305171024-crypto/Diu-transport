@@ -80,8 +80,8 @@ export default function EarthGlobe({ size = 'normal' }: { size?: 'normal' | 'tin
       {/* Atmosphere rim */}
       <div className="absolute inset-0 rounded-full shadow-[inset_-10px_-5px_25px_hsl(210,80%,50%/0.12),inset_4px_2px_15px_hsl(220,60%,70%/0.08)] z-[2]" />
 
-      {/* Bangladesh pin */}
-      <BangladeshPin />
+      {/* Bangladesh pin — hidden on tiny */}
+      {!isTiny && <BangladeshPin />}
     </motion.div>
   );
 }
