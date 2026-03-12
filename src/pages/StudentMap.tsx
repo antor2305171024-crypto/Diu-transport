@@ -165,12 +165,22 @@ export default function StudentMap() {
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
       style: MAPBOX_STYLE,
-      center: [90.4125, 23.8103], // Start centered on Earth (Bangladesh region)
-      zoom: 1.5, // Start zoomed out to see full Earth like NASA view
+      center: [90.4125, 23.8103],
+      zoom: 0.8, // Maximum zoom out - Earth floating in space
       projection: 'globe' as any,
     });
 
-    map.on('load', () => setMapLoaded(true));
+    // Add atmosphere/fog for space effect on globe view
+    map.on('load', () => {
+      map.setFog({
+        color: 'rgb(10, 10, 30)',
+        'high-color': 'rgb(20, 20, 60)',
+        'horizon-blend': 0.08,
+        'space-color': 'rgb(5, 5, 15)',
+        'star-intensity': 0.9,
+      } as any);
+      setMapLoaded(true);
+    });
     // Re-set mapLoaded after style change so sources/layers are re-added
     map.on('style.load', () => {
       // Clear route source refs since layers are gone after style swap
