@@ -117,7 +117,7 @@ export default function SpaceBackground() {
         <motion.div
           animate={{ y: [0, -10, 0] }}
           transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-          className="relative w-[200px] h-[200px] sm:w-[260px] sm:h-[260px] lg:w-[320px] lg:h-[320px]"
+          className="relative w-[140px] h-[140px] sm:w-[180px] sm:h-[180px] lg:w-[220px] lg:h-[220px]"
         >
           {/* Atmospheric glow */}
           <div className="absolute -inset-6 rounded-full bg-[hsl(210,80%,40%/0.18)] blur-3xl" />
