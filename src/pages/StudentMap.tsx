@@ -1123,8 +1123,12 @@ export default function StudentMap() {
 
   return (
     <div className="h-screen w-screen relative overflow-hidden">
+      {/* Space nebula background - visible when zoomed out on globe */}
+      <div className="absolute inset-0 z-[-1] pointer-events-none globe-space-bg" />
       {/* Map */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
+      {/* Atmospheric glow overlay */}
+      <div className="absolute inset-0 z-[1] pointer-events-none globe-atmosphere-overlay" />
 
       {/* Satellite toggle button */}
       <button
