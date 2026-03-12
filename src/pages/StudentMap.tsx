@@ -166,7 +166,7 @@ export default function StudentMap() {
       container: mapContainerRef.current,
       style: MAPBOX_STYLE,
       center: [90.4125, 23.8103],
-      zoom: 0.5, // Maximum zoom out - Earth floating in deep space
+      zoom: 0.2, // Ultra zoom out - tiny Earth in deep space
       projection: 'globe' as any,
     });
 
@@ -179,6 +179,35 @@ export default function StudentMap() {
         'space-color': 'rgb(2, 1, 8)',
         'star-intensity': 1.0,
       } as any);
+
+      // Slow globe rotation animation before zoom-in
+      let rotationFrame: number;
+      let bearing = 0;
+      const spinSpeed = 0.15; // degrees per frame
+
+      const spinGlobe = () => {
+        if (map.getZoom() < 3) {
+          bearing += spinSpeed;
+          map.rotateTo(bearing % 360, { duration: 0 });
+          rotationFrame = requestAnimationFrame(spinGlobe);
+        }
+      };
+      rotationFrame = requestAnimationFrame(spinGlobe);
+
+      // After 3 seconds of rotation, smoothly zoom in to Bangladesh
+      setTimeout(() => {
+        cancelAnimationFrame(rotationFrame);
+        map.flyTo({
+          center: [90.4125, 23.8103],
+          zoom: DEFAULT_ZOOM,
+          bearing: 0,
+          pitch: 0,
+          duration: 4000,
+          essential: true,
+          curve: 1.5,
+        });
+      }, 3000);
+
       setMapLoaded(true);
     });
     // Re-set mapLoaded after style change so sources/layers are re-added
