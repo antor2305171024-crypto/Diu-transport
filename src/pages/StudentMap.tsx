@@ -1186,7 +1186,7 @@ export default function StudentMap() {
         {/* Route filter chips */}
         {routesWithStops.length > 0 && (
           <div className="relative mt-2">
-            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex gap-1.5 overflow-x-auto pb-2 route-chips-scroll">
               <motion.button
                 initial={{ opacity: 0, scale: 0.8, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
