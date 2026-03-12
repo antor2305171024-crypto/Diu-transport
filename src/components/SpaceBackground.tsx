@@ -85,7 +85,7 @@ export default function SpaceBackground() {
         <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
 
         {/* Tiny Earth globe rotating with stars — mobile only */}
-        <div className="lg:hidden absolute top-[12%] right-[10%] z-[1]">
+        <div className="lg:hidden absolute top-[18%] left-[55%] z-[1]">
           <EarthGlobe size="tiny" />
         </div>
       </motion.div>
