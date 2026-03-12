@@ -156,17 +156,6 @@ export default function Login() {
                 <Bus className="w-8 h-8 text-white" />
               </div>
             </motion.div>
-            {/* Tiny Earth globe orbiting across title — mobile only */}
-            <div className="relative w-full overflow-hidden h-10 mb-1">
-              <motion.div
-                initial={{ x: '-10%' }}
-                animate={{ x: '110%' }}
-                transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
-                className="absolute top-1/2 -translate-y-1/2"
-              >
-                <EarthGlobe size="tiny" />
-              </motion.div>
-            </div>
             <motion.h1
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -186,7 +175,7 @@ export default function Login() {
           </div>
 
           {/* Form card */}
-          <div className="rounded-3xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-8 shadow-2xl">
+          <div className="rounded-3xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm p-8 shadow-2xl">
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
               {isSignUp ? 'Create Account' : 'Welcome Back'}
             </h2>
