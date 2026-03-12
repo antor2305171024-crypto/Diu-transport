@@ -166,18 +166,18 @@ export default function StudentMap() {
       container: mapContainerRef.current,
       style: MAPBOX_STYLE,
       center: [90.4125, 23.8103],
-      zoom: 0.8, // Maximum zoom out - Earth floating in space
+      zoom: 0.5, // Maximum zoom out - Earth floating in deep space
       projection: 'globe' as any,
     });
 
     // Add atmosphere/fog for space effect on globe view
     map.on('load', () => {
       map.setFog({
-        color: 'rgb(10, 10, 30)',
-        'high-color': 'rgb(20, 20, 60)',
-        'horizon-blend': 0.08,
-        'space-color': 'rgb(5, 5, 15)',
-        'star-intensity': 0.9,
+        color: 'rgb(5, 5, 20)',
+        'high-color': 'rgb(15, 15, 50)',
+        'horizon-blend': 0.04,
+        'space-color': 'rgb(2, 2, 10)',
+        'star-intensity': 1.0,
       } as any);
       setMapLoaded(true);
     });
