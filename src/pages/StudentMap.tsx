@@ -283,15 +283,13 @@ export default function StudentMap() {
       });
     }, 3200);
 
-    // Step 2: After fly completes, show nearest buses
+    // Step 2: After full zoom completes (~6s), show nearest buses
     setTimeout(() => {
       if (buses.length > 0 && userLocation) {
         const busesWithDist = buses.map(bus => {
           const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
-          // Find which route this bus is on
           let routeName = 'Unknown Route';
           for (const route of routesWithStops) {
-            // Check driver assignments or just find closest route
             const routeStops = route.stops;
             if (routeStops.length > 0) {
               const minDist = Math.min(...routeStops.map(s => getDistanceKm(bus.latitude, bus.longitude, s.latitude, s.longitude)));
@@ -312,7 +310,7 @@ export default function StudentMap() {
       setTimeout(() => {
         setWelcomeStep('prompt-route');
       }, 5000);
-    }, 2000);
+    }, 6000);
   }, [userLocation, mapLoaded, buses, routesWithStops]);
 
   // Update nearby buses distances in real-time
