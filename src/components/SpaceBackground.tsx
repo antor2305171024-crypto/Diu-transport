@@ -112,18 +112,18 @@ export default function SpaceBackground() {
       <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
       <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
 
-      {/* Earth — responsive positioning */}
-      <div className="absolute bottom-[6%] left-1/2 -translate-x-1/2 sm:bottom-[8%] lg:bottom-auto lg:top-1/2 lg:left-[25%] lg:-translate-y-1/2">
+      {/* Earth — small background element, centered, slowly rotating */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
         <motion.div
-          animate={{ y: [0, -12, 0] }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
-          className="relative w-[180px] h-[180px] sm:w-[240px] sm:h-[240px] md:w-[300px] md:h-[300px] lg:w-[360px] lg:h-[360px]"
+          animate={{ y: [0, -8, 0] }}
+          transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+          className="relative w-[120px] h-[120px] sm:w-[160px] sm:h-[160px] lg:w-[140px] lg:h-[140px] opacity-40 lg:opacity-30"
         >
-          {/* Atmospheric glow — night-tinted */}
-          <div className="absolute -inset-4 rounded-full bg-[hsl(210,80%,40%/0.12)] blur-2xl" />
-          <div className="absolute -inset-8 rounded-full bg-[hsl(210,80%,40%/0.05)] blur-3xl" />
+          {/* Atmospheric glow */}
+          <div className="absolute -inset-6 rounded-full bg-[hsl(210,80%,40%/0.15)] blur-3xl" />
+          <div className="absolute -inset-12 rounded-full bg-[hsl(210,80%,40%/0.06)] blur-[60px]" />
 
-          {/* Night-side shadow overlay — creates terminator line */}
+          {/* Night-side shadow */}
           <div className="absolute inset-0 rounded-full z-[3] pointer-events-none"
             style={{
               background: 'linear-gradient(120deg, transparent 30%, rgba(0,0,0,0.35) 50%, rgba(0,0,0,0.7) 75%, rgba(0,0,0,0.85) 100%)',
@@ -134,24 +134,24 @@ export default function SpaceBackground() {
           <motion.img
             src={earthImg}
             alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_40px_hsl(210,80%,40%/0.25)]"
+            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_30px_hsl(210,80%,40%/0.2)]"
             animate={{ rotate: 360 }}
-            transition={{ duration: 120, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 90, repeat: Infinity, ease: 'linear' }}
           />
 
-          {/* Cloud layer - faster counter-rotation */}
+          {/* Cloud layer */}
           <motion.img
             src={cloudsImg}
             alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-40 mix-blend-screen"
+            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-35 mix-blend-screen"
             animate={{ rotate: -360 }}
-            transition={{ duration: 80, repeat: Infinity, ease: 'linear' }}
+            transition={{ duration: 60, repeat: Infinity, ease: 'linear' }}
           />
 
-          {/* Atmosphere rim light — cool blue for night */}
+          {/* Atmosphere rim */}
           <div className="absolute inset-0 rounded-full shadow-[inset_-10px_-5px_25px_hsl(210,80%,50%/0.12),inset_4px_2px_15px_hsl(220,60%,70%/0.08)] z-[2]" />
 
-          {/* Bangladesh pin marker */}
+          {/* Bangladesh pin */}
           <BangladeshPin />
         </motion.div>
       </div>
