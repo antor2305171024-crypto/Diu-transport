@@ -175,7 +175,7 @@ export default function Login() {
           </div>
 
           {/* Form card */}
-          <div className="rounded-3xl bg-white/[0.07] border border-white/[0.1] backdrop-blur-xl p-8 shadow-2xl">
+          <div className="rounded-3xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm p-8 shadow-2xl">
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
               {isSignUp ? 'Create Account' : 'Welcome Back'}
             </h2>
