@@ -114,10 +114,15 @@ export default function SpaceBackground() {
         {/* Shooting star */}
         <ShootingStar />
 
-        {/* Nebula glow — subtle */}
+      {/* Nebula glow — subtle */}
         <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
         <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
       </motion.div>
+
+      {/* Tiny Earth globe floating with stars — mobile only */}
+      <div className="lg:hidden absolute top-[12%] right-[10%] z-[1]">
+        <EarthGlobe size="tiny" />
+      </div>
 
     </div>
   );
