@@ -102,15 +102,22 @@ export default function SpaceBackground() {
       {/* Deep space gradient — night mode */}
       <div className="absolute inset-0 bg-gradient-to-b from-[hsl(230,25%,3%)] via-[hsl(225,30%,5%)] to-[hsl(220,35%,3%)]" />
 
-      {/* Stars */}
-      <Stars count={180} />
+      {/* Rotating space layer */}
+      <motion.div
+        className="absolute inset-[-20%]"
+        animate={{ rotate: 360 }}
+        transition={{ duration: 320, repeat: Infinity, ease: 'linear' }}
+      >
+        {/* Stars */}
+        <Stars count={180} />
 
-      {/* Shooting star */}
-      <ShootingStar />
+        {/* Shooting star */}
+        <ShootingStar />
 
-      {/* Nebula glow — subtle */}
-      <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
-      <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
+        {/* Nebula glow — subtle */}
+        <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
+        <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
+      </motion.div>
 
       {/* Earth — background element, slowly rotating */}
       <div className="absolute bottom-[-15%] left-1/2 -translate-x-1/2 sm:bottom-[-10%] lg:bottom-auto lg:top-1/2 lg:left-[25%] lg:-translate-y-1/2">
