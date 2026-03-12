@@ -84,14 +84,10 @@ export default function SpaceBackground() {
         <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
         <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
 
-        {/* Tiny Earth globe orbiting with stars — mobile only */}
-        <motion.div
-          className="lg:hidden absolute top-[35%] left-0"
-          animate={{ x: ['0%', '800%', '0%'] }}
-          transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
-        >
+        {/* Earth globe orbiting with stars in circular path */}
+        <div className="absolute top-[15%] left-[65%]">
           <EarthGlobe size="tiny" />
-        </motion.div>
+        </div>
       </motion.div>
 
     </div>
