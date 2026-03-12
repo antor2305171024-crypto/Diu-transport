@@ -120,11 +120,11 @@ export default function SpaceBackground() {
       </motion.div>
 
       {/* Earth — background element, slowly rotating */}
-      <div className="absolute bottom-[-15%] left-1/2 -translate-x-1/2 sm:bottom-[-10%] lg:bottom-auto lg:top-1/2 lg:left-[25%] lg:-translate-y-1/2">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 lg:left-[30%]">
         <motion.div
           animate={{ y: [0, -10, 0] }}
           transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-          className="relative w-[140px] h-[140px] sm:w-[180px] sm:h-[180px] lg:w-[220px] lg:h-[220px]"
+          className="relative w-[110px] h-[110px] sm:w-[140px] sm:h-[140px] lg:w-[180px] lg:h-[180px]"
         >
           {/* Atmospheric glow */}
           <div className="absolute -inset-6 rounded-full bg-[hsl(210,80%,40%/0.18)] blur-3xl" />
