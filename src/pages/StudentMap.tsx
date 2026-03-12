@@ -1242,6 +1242,16 @@ export default function StudentMap() {
         )}
       </div>
 
+    // Add atmosphere for space effect
+    map.on('style.load', () => {
+      map.setFog({
+        color: 'rgb(10, 10, 30)',
+        'high-color': 'rgb(20, 20, 60)',
+        'horizon-blend': 0.08,
+        'space-color': 'rgb(5, 5, 15)',
+        'star-intensity': 0.9,
+      } as any);
+    });
 
       <AnimatePresence>
         {showAnnouncements && (
