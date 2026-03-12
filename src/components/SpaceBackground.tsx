@@ -1,8 +1,6 @@
 import { useRef } from 'react';
 import { motion } from 'framer-motion';
-import earthImg from '@/assets/earth.png';
-import cloudsImg from '@/assets/earth-clouds.png';
-import { MapPin } from 'lucide-react';
+import EarthGlobe from '@/components/EarthGlobe';
 
 function Stars({ count = 120 }: { count?: number }) {
   const stars = useRef(
@@ -64,38 +62,6 @@ function ShootingStar() {
   );
 }
 
-function BangladeshPin() {
-  // Bangladesh is roughly at lat 23.7, lng 90.4
-  // On a globe image, we position the pin relative to the Earth container
-  // Bangladesh is in South Asia — roughly 58% from left, 42% from top on a front-facing globe view
-  return (
-    <motion.div
-      className="absolute z-10"
-      style={{ top: '38%', left: '62%' }}
-      initial={{ scale: 0, y: 10 }}
-      animate={{ scale: 1, y: 0 }}
-      transition={{ delay: 1.5, type: 'spring', stiffness: 200, damping: 12 }}
-    >
-      {/* Pulse ring */}
-      <motion.div
-        className="absolute -inset-3 rounded-full"
-        style={{ background: 'radial-gradient(circle, hsl(var(--primary) / 0.4), transparent 70%)' }}
-        animate={{ scale: [1, 1.8, 1], opacity: [0.6, 0, 0.6] }}
-        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-      />
-      {/* Pin icon */}
-      <div className="relative w-6 h-6 flex items-center justify-center">
-        <motion.div
-          animate={{ y: [0, -3, 0] }}
-          transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          <MapPin className="w-5 h-5 text-[hsl(var(--primary))] drop-shadow-[0_0_6px_hsl(var(--primary)/0.8)]" fill="hsl(var(--primary))" />
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-}
-
 export default function SpaceBackground() {
   return (
     <div className="fixed inset-0 -z-10 overflow-hidden">
@@ -114,10 +80,15 @@ export default function SpaceBackground() {
         {/* Shooting star */}
         <ShootingStar />
 
-        {/* Nebula glow — subtle */}
+      {/* Nebula glow — subtle */}
         <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
         <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
       </motion.div>
+
+      {/* Tiny Earth globe floating with stars — mobile only */}
+      <div className="lg:hidden absolute top-[12%] right-[10%] z-[1]">
+        <EarthGlobe size="tiny" />
+      </div>
 
     </div>
   );
