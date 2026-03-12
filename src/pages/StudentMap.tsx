@@ -173,10 +173,10 @@ export default function StudentMap() {
     // Add atmosphere/fog for space effect on globe view
     map.on('load', () => {
       map.setFog({
-        color: 'rgb(5, 5, 20)',
-        'high-color': 'rgb(15, 15, 50)',
-        'horizon-blend': 0.04,
-        'space-color': 'rgb(2, 2, 10)',
+        color: 'rgb(8, 4, 20)',
+        'high-color': 'rgb(40, 15, 80)',
+        'horizon-blend': 0.06,
+        'space-color': 'rgb(2, 1, 8)',
         'star-intensity': 1.0,
       } as any);
       setMapLoaded(true);
@@ -1123,8 +1123,12 @@ export default function StudentMap() {
 
   return (
     <div className="h-screen w-screen relative overflow-hidden">
+      {/* Space nebula background - visible when zoomed out on globe */}
+      <div className="absolute inset-0 z-[-1] pointer-events-none globe-space-bg" />
       {/* Map */}
       <div ref={mapContainerRef} className="h-full w-full z-0" />
+      {/* Atmospheric glow overlay */}
+      <div className="absolute inset-0 z-[1] pointer-events-none globe-atmosphere-overlay" />
 
       {/* Satellite toggle button */}
       <button
