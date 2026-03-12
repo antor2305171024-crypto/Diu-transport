@@ -10,8 +10,8 @@ function Stars({ count = 120 }: { count?: number }) {
       x: Math.random() * 100,
       y: Math.random() * 100,
       size: Math.random() * 2.5 + 0.5,
-      opacity: Math.random() * 0.7 + 0.3,
-      twinkle: Math.random() * 3 + 2,
+      opacity: Math.random() * 0.5 + 0.5,
+      twinkle: Math.random() * 2 + 1.5,
       delay: Math.random() * 5,
     }))
   ).current;
