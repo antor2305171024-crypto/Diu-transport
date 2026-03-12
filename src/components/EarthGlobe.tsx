@@ -30,17 +30,22 @@ function BangladeshPin() {
   );
 }
 
-export default function EarthGlobe() {
+export default function EarthGlobe({ size = 'normal' }: { size?: 'normal' | 'tiny' }) {
+  const isTiny = size === 'tiny';
+  const sizeClass = isTiny
+    ? 'w-[38px] h-[38px]'
+    : 'w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] lg:w-[150px] lg:h-[150px]';
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
+      animate={{ opacity: 1, scale: 1, y: [0, isTiny ? -4 : -10, 0] }}
       transition={{
         opacity: { duration: 0.8, delay: 0.3 },
         scale: { duration: 0.8, delay: 0.3 },
-        y: { duration: 10, repeat: Infinity, ease: 'easeInOut' },
+        y: { duration: isTiny ? 6 : 10, repeat: Infinity, ease: 'easeInOut' },
       }}
-      className="relative w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] lg:w-[150px] lg:h-[150px]"
+      className={`relative ${sizeClass}`}
     >
       {/* Atmospheric glow */}
       <div className="absolute -inset-6 rounded-full bg-[hsl(210,80%,40%/0.18)] blur-3xl" />
