@@ -264,8 +264,24 @@ export default function StudentMap() {
     welcomeTriggeredRef.current = true;
     setWelcomeStep('locating');
 
-    // Step 1: Fly to user location
-    mapRef.current.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 14, duration: 1500 });
+    // NASA-style zoom: Earth view → user location
+    // First fly to general area at medium zoom
+    mapRef.current.flyTo({ 
+      center: [userLocation.lng, userLocation.lat], 
+      zoom: 5, 
+      duration: 3000,
+      essential: true,
+    });
+
+    // Then zoom in closer after first animation
+    setTimeout(() => {
+      mapRef.current?.flyTo({ 
+        center: [userLocation.lng, userLocation.lat], 
+        zoom: 16, 
+        duration: 2500,
+        essential: true,
+      });
+    }, 3200);
 
     // Step 2: After fly completes, show nearest buses
     setTimeout(() => {
