@@ -182,6 +182,30 @@
   }
 }
 
+/* Thin custom scrollbar for route chips */
+.route-chips-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+
+.route-chips-scroll::-webkit-scrollbar-track {
+  background: hsl(var(--muted) / 0.3);
+  border-radius: 10px;
+}
+
+.route-chips-scroll::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+  border-radius: 10px;
+}
+
+.route-chips-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+.route-chips-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) hsl(var(--muted) / 0.3);
+}
+
 /* Leaflet overrides */
 .leaflet-container {
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;

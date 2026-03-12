@@ -1186,7 +1186,7 @@ export default function StudentMap() {
         {/* Route filter chips */}
         {routesWithStops.length > 0 && (
           <div className="relative mt-2">
-            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <div className="flex gap-1.5 overflow-x-auto pb-2 route-chips-scroll">
               <motion.button
                 initial={{ opacity: 0, scale: 0.8, y: 8 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -1223,20 +1223,6 @@ export default function StudentMap() {
                 </motion.button>
               ))}
             </div>
-            {/* Scroll hint: swipe arrow */}
-            {routesWithStops.length > 3 && (
-              <motion.div 
-                className="flex justify-center items-center gap-1 mt-1 pb-0.5"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.5, duration: 0.4 }}
-              >
-                <span className="text-[10px] text-muted-foreground/70">স্ক্রল করুন</span>
-                <motion.div animate={{ x: [0, 4, 0] }} transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}>
-                  <ChevronRight className="w-3 h-3 text-muted-foreground/70" />
-                </motion.div>
-              </motion.div>
-            )}
           </div>
         )}
       </div>
