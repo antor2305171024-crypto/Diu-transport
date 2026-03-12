@@ -112,16 +112,16 @@ export default function SpaceBackground() {
       <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
       <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
 
-      {/* Earth — small background element, centered, slowly rotating */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2">
+      {/* Earth — background element, slowly rotating */}
+      <div className="absolute bottom-[-15%] left-1/2 -translate-x-1/2 sm:bottom-[-10%] lg:bottom-auto lg:top-1/2 lg:left-[25%] lg:-translate-y-1/2">
         <motion.div
-          animate={{ y: [0, -8, 0] }}
+          animate={{ y: [0, -10, 0] }}
           transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
-          className="relative w-[120px] h-[120px] sm:w-[160px] sm:h-[160px] lg:w-[140px] lg:h-[140px] opacity-40 lg:opacity-30"
+          className="relative w-[200px] h-[200px] sm:w-[260px] sm:h-[260px] lg:w-[320px] lg:h-[320px]"
         >
           {/* Atmospheric glow */}
-          <div className="absolute -inset-6 rounded-full bg-[hsl(210,80%,40%/0.15)] blur-3xl" />
-          <div className="absolute -inset-12 rounded-full bg-[hsl(210,80%,40%/0.06)] blur-[60px]" />
+          <div className="absolute -inset-6 rounded-full bg-[hsl(210,80%,40%/0.18)] blur-3xl" />
+          <div className="absolute -inset-12 rounded-full bg-[hsl(210,80%,40%/0.08)] blur-[60px]" />
 
           {/* Night-side shadow */}
           <div className="absolute inset-0 rounded-full z-[3] pointer-events-none"
@@ -134,7 +134,7 @@ export default function SpaceBackground() {
           <motion.img
             src={earthImg}
             alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_30px_hsl(210,80%,40%/0.2)]"
+            className="absolute inset-0 w-full h-full rounded-full object-cover drop-shadow-[0_0_40px_hsl(210,80%,40%/0.25)]"
             animate={{ rotate: 360 }}
             transition={{ duration: 90, repeat: Infinity, ease: 'linear' }}
           />
@@ -143,7 +143,7 @@ export default function SpaceBackground() {
           <motion.img
             src={cloudsImg}
             alt=""
-            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-35 mix-blend-screen"
+            className="absolute inset-0 w-full h-full rounded-full object-cover opacity-40 mix-blend-screen"
             animate={{ rotate: -360 }}
             transition={{ duration: 60, repeat: Infinity, ease: 'linear' }}
           />
