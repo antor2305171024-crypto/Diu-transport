@@ -165,8 +165,9 @@ export default function StudentMap() {
     const map = new mapboxgl.Map({
       container: mapContainerRef.current,
       style: MAPBOX_STYLE,
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
+      center: [90.4125, 23.8103], // Start centered on Earth (Bangladesh region)
+      zoom: 1.5, // Start zoomed out to see full Earth like NASA view
+      projection: 'globe' as any,
     });
 
     map.on('load', () => setMapLoaded(true));
@@ -263,18 +264,32 @@ export default function StudentMap() {
     welcomeTriggeredRef.current = true;
     setWelcomeStep('locating');
 
-    // Step 1: Fly to user location
-    mapRef.current.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 14, duration: 1500 });
+    // NASA-style zoom: Earth view → user location
+    // First fly to general area at medium zoom
+    mapRef.current.flyTo({ 
+      center: [userLocation.lng, userLocation.lat], 
+      zoom: 5, 
+      duration: 3000,
+      essential: true,
+    });
 
-    // Step 2: After fly completes, show nearest buses
+    // Then zoom in closer after first animation
+    setTimeout(() => {
+      mapRef.current?.flyTo({ 
+        center: [userLocation.lng, userLocation.lat], 
+        zoom: 16, 
+        duration: 2500,
+        essential: true,
+      });
+    }, 3200);
+
+    // Step 2: After full zoom completes (~6s), show nearest buses
     setTimeout(() => {
       if (buses.length > 0 && userLocation) {
         const busesWithDist = buses.map(bus => {
           const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
-          // Find which route this bus is on
           let routeName = 'Unknown Route';
           for (const route of routesWithStops) {
-            // Check driver assignments or just find closest route
             const routeStops = route.stops;
             if (routeStops.length > 0) {
               const minDist = Math.min(...routeStops.map(s => getDistanceKm(bus.latitude, bus.longitude, s.latitude, s.longitude)));
@@ -295,7 +310,7 @@ export default function StudentMap() {
       setTimeout(() => {
         setWelcomeStep('prompt-route');
       }, 5000);
-    }, 2000);
+    }, 6000);
   }, [userLocation, mapLoaded, buses, routesWithStops]);
 
   // Update nearby buses distances in real-time
