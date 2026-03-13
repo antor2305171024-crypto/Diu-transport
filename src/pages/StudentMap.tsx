@@ -84,6 +84,7 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   speedBadge.style.cssText = `position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:1px 6px;border-radius:8px;font-size:8px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.2);line-height:13px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
   speedBadge.textContent = speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel;
   
+  inner.appendChild(pinEl);
   inner.appendChild(badge);
   inner.appendChild(busImg);
   inner.appendChild(speedBadge);
