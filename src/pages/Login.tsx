@@ -10,7 +10,6 @@ import { toast } from 'sonner';
 import { Bus, MapPin, ArrowRight, Navigation, Zap, Shield, Wifi } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SpaceBackground from '@/components/SpaceBackground';
-import EarthGlobe from '@/components/EarthGlobe';
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -21,6 +20,23 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+
+  const getRedirectPathAfterSignIn = async () => {
+    const { data: userData } = await supabase.auth.getUser();
+    const userId = userData.user?.id;
+
+    if (!userId) return '/map';
+
+    const { data } = await supabase
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (data?.role === 'admin') return '/admin';
+    if (data?.role === 'driver') return '/driver';
+    return '/map';
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,7 +62,8 @@ export default function Login() {
             { enableHighAccuracy: true, timeout: 5000 }
           );
         }
-        navigate('/');
+        const redirectPath = await getRedirectPathAfterSignIn();
+        navigate(redirectPath, { replace: true });
       }
     }
     setLoading(false);
