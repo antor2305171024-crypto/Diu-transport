@@ -894,10 +894,10 @@ export default function DriverApp() {
           {currentLocation && (
             <button
               onClick={centerOnMe}
-              className="absolute bottom-5 right-5 w-10 h-10 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted transition-colors z-10"
-              title="আমার অবস্থানে যান"
+              className="absolute bottom-5 right-5 w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all z-10"
+              title="আমার অবস্থান"
             >
-              <Navigation className="w-4 h-4 text-primary" />
+              <Locate className="w-5 h-5 text-primary" />
             </button>
           )}
         </motion.div>
