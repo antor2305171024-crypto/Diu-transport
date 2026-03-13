@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify(existing), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    const password = generateBusPassword(bus_number.trim());
+    const password = generateBusPassword();
 
     const { data, error } = await adminClient
       .from('buses')
