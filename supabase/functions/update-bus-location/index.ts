@@ -38,6 +38,13 @@ Deno.serve(async (req) => {
     }
 
     const userId = claimsData.claims.sub;
+    // Block anon-key calls: sub must be a real user ID
+    if (!userId || typeof userId !== "string" || userId.length < 10) {
+      return new Response(JSON.stringify({ error: "Unauthorized: user identity required" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Use service role for DB operations
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
