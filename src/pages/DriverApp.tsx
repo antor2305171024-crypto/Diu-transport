@@ -137,6 +137,20 @@ export default function DriverApp() {
     });
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     map.on('load', () => setMapLoaded(true));
+    // Re-render layers after style toggle (satellite/streets)
+    map.on('style.load', () => {
+      if (routeSourceIdRef.current) {
+        if (map.getLayer(routeSourceIdRef.current + '-border')) map.removeLayer(routeSourceIdRef.current + '-border');
+        if (map.getLayer(routeSourceIdRef.current)) map.removeLayer(routeSourceIdRef.current);
+        if (map.getSource(routeSourceIdRef.current)) map.removeSource(routeSourceIdRef.current);
+        routeSourceIdRef.current = null;
+      }
+      stopMarkersRef.current.forEach(m => m.remove());
+      stopMarkersRef.current = [];
+      if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
+      setMapLoaded(false);
+      setTimeout(() => setMapLoaded(true), 100);
+    });
     mapRef.current = map;
 
     return () => {
