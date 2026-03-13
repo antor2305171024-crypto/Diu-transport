@@ -59,10 +59,10 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   const displayId = busNumber || 'Bus';
 
   const wrapper = document.createElement('div');
-  wrapper.style.cssText = 'cursor:pointer;z-index:9999;width:80px;height:70px;';
+  wrapper.style.cssText = 'cursor:pointer;z-index:9999;width:80px;height:90px;';
   
   const inner = document.createElement('div');
-  inner.style.cssText = 'position:relative;width:80px;height:70px;';
+  inner.style.cssText = 'position:relative;width:80px;height:90px;';
   
   // Bus number badge on top
   const badge = document.createElement('div');
