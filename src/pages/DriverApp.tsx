@@ -869,14 +869,25 @@ export default function DriverApp() {
               </p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl text-xs"
-            onClick={handleBack}
-          >
-            বাস পরিবর্তন
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl text-xs"
+              onClick={handleBack}
+            >
+              বাস পরিবর্তন
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl w-9 h-9"
+              onClick={() => window.location.href = '/'}
+              title="বের হয়ে যান"
+            >
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Status */}
