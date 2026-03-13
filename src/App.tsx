@@ -14,6 +14,7 @@ import DriverApp from "./pages/DriverApp";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import ProtectedRoute from "./components/ProtectedRoute";
 
 const queryClient = new QueryClient();
 
@@ -33,8 +34,8 @@ const App = () => {
               <Route path="/login" element={<Login />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/map" element={<StudentMap />} />
-              <Route path="/driver" element={<DriverApp />} />
-              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/driver" element={<ProtectedRoute requiredRole="driver"><DriverApp /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             </LocationProvider>

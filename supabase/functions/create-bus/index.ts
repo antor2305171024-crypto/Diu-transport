@@ -5,27 +5,11 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Generate password based on bus number: Bus-01 -> 1111, Bus-10 -> 1010
-// Note: the DB trigger will auto-hash this before storing
-function generateBusPassword(busNumber: string): string {
-  const numMatch = busNumber.match(/\d+/);
-  if (!numMatch) return '1234';
-  const num = parseInt(numMatch[0], 10);
-  
-  if (num >= 1 && num <= 9) return String(num).repeat(4);
-  if (num === 10) return '1010';
-  if (num === 20) return '2020';
-  if (num === 30) return '3030';
-  if (num === 40) return '4040';
-  if (num === 50) return '5050';
-  if (num === 60) return '6060';
-  if (num === 70) return '7070';
-  if (num === 80) return '8080';
-  if (num === 90) return '9090';
-  if (num === 100) return '1000';
-  
-  const numStr = String(num);
-  return numStr.padStart(4, numStr.charAt(0));
+// Generate a cryptographically random password for new buses
+function generateBusPassword(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
 }
 
 Deno.serve(async (req) => {
@@ -83,7 +67,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify(existing), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    const password = generateBusPassword(bus_number.trim());
+    const password = generateBusPassword();
 
     const { data, error } = await adminClient
       .from('buses')
