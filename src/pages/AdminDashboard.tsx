@@ -186,6 +186,54 @@ export default function AdminDashboard() {
     if (data) setBusLocations(data);
   };
 
+  const fetchAdminAccounts = async () => {
+    const { data: roleData } = await supabase
+      .from('user_roles')
+      .select('user_id')
+      .eq('role', 'admin');
+    if (!roleData || roleData.length === 0) { setAdminAccounts([]); return; }
+    const userIds = roleData.map(r => r.user_id);
+    const { data: profileData } = await supabase
+      .from('profiles')
+      .select('user_id, full_name, email')
+      .in('user_id', userIds);
+    const merged = roleData.map(r => ({
+      user_id: r.user_id,
+      full_name: profileData?.find(p => p.user_id === r.user_id)?.full_name || '—',
+      email: profileData?.find(p => p.user_id === r.user_id)?.email || '—',
+    }));
+    setAdminAccounts(merged);
+  };
+
+  const createAdminAccount = async () => {
+    if (!newAdminEmail || !newAdminPassword) { toast.error('ইমেইল ও পাসওয়ার্ড দিন'); return; }
+    if (newAdminPassword.length < 6) { toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'); return; }
+    try {
+      const { data, error } = await supabase.functions.invoke('create-driver', {
+        body: { email: newAdminEmail, password: newAdminPassword, fullName: newAdminName || newAdminEmail },
+      });
+      if (error) { toast.error(error.message); return; }
+      if (data?.error) { toast.error(data.error); return; }
+      // Update role from student/driver to admin
+      const userId = data?.userId || data?.user_id;
+      if (userId) {
+        await supabase.from('user_roles').update({ role: 'admin' as any }).eq('user_id', userId);
+      }
+      toast.success('নতুন অ্যাডমিন তৈরি হয়েছে!');
+      setNewAdminEmail(''); setNewAdminPassword(''); setNewAdminName('');
+      fetchAdminAccounts();
+    } catch (err: any) {
+      toast.error(err.message || 'অ্যাডমিন তৈরি করতে সমস্যা হয়েছে');
+    }
+  };
+
+  const removeAdminRole = async (userId: string) => {
+    if (userId === user?.id) { toast.error('আপনি নিজেকে সরাতে পারবেন না!'); return; }
+    const { error } = await supabase.from('user_roles').update({ role: 'student' as any }).eq('user_id', userId);
+    if (error) toast.error(error.message);
+    else { toast.success('অ্যাডমিন রোল সরানো হয়েছে'); fetchAdminAccounts(); }
+  };
+
   // CRUD operations
   const addBus = async () => {
     if (!newBusNumber) return;
