@@ -11,8 +11,7 @@ function generateBusPassword(busNumber: string): string {
   if (!numMatch) return '1234';
   const num = parseInt(numMatch[0], 10);
   
-  // Special patterns
-  if (num >= 1 && num <= 9) return String(num).repeat(4); // 1->1111, 9->9999
+  if (num >= 1 && num <= 9) return String(num).repeat(4);
   if (num === 10) return '1010';
   if (num === 20) return '2020';
   if (num === 30) return '3030';
@@ -24,7 +23,6 @@ function generateBusPassword(busNumber: string): string {
   if (num === 90) return '9090';
   if (num === 100) return '1000';
   
-  // For other numbers, repeat the number to make 4 digits
   const numStr = String(num);
   return numStr.padStart(4, numStr.charAt(0));
 }
@@ -35,20 +33,48 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Require authentication - only admins can create buses
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims?.sub) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    // Verify admin role
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const { data: roleData } = await adminClient
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', claimsData.claims.sub)
+      .eq('role', 'admin')
+      .maybeSingle();
+
+    if (!roleData) {
+      return new Response(JSON.stringify({ error: 'Forbidden: admin role required' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
     const { bus_number } = await req.json();
     if (!bus_number || typeof bus_number !== 'string' || bus_number.trim().length === 0) {
       return new Response(JSON.stringify({ error: 'bus_number is required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
-
-    // Check if already exists
-    const { data: existing } = await supabase
+    // Check if already exists - never return password
+    const { data: existing } = await adminClient
       .from('buses')
-      .select('id, bus_number, capacity, password')
+      .select('id, bus_number, capacity')
       .ilike('bus_number', bus_number.trim())
       .maybeSingle();
 
@@ -56,14 +82,12 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify(existing), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Generate password based on bus number
     const password = generateBusPassword(bus_number.trim());
 
-    // Create new bus
-    const { data, error } = await supabase
+    const { data, error } = await adminClient
       .from('buses')
       .insert({ bus_number: bus_number.trim(), capacity: 50, password })
-      .select('id, bus_number, capacity, password')
+      .select('id, bus_number, capacity')
       .single();
 
     if (error) {

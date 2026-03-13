@@ -401,20 +401,12 @@ export default function DriverApp() {
     if (!busPasswordInput.trim()) { toast.error('বাসের পাসওয়ার্ড দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
 
-    // Find existing bus or auto-create via edge function
+    // Find existing bus - only admins can create buses
     let matchedBus = buses.find((b: any) => b.bus_number.toLowerCase() === trimmed.toLowerCase());
 
     if (!matchedBus) {
-      // Create bus via edge function (uses service role, bypasses RLS)
-      const { data, error } = await supabase.functions.invoke('create-bus', {
-        body: { bus_number: trimmed },
-      });
-      if (error || data?.error) {
-        toast.error(data?.error || error?.message || 'বাস তৈরি করতে সমস্যা হয়েছে');
-        return;
-      }
-      matchedBus = data;
-      setBuses(prev => [...prev, data]);
+      toast.error('এই নম্বরের কোনো বাস পাওয়া যায়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।');
+      return;
     }
 
     // Verify bus password server-side
