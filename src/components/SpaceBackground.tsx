@@ -99,12 +99,7 @@ export default function SpaceBackground() {
           repeatDelay: 0,
         }}
       >
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 10, repeat: Infinity, ease: 'linear' }}
-        >
-          <EarthGlobe size="tiny" />
-        </motion.div>
+        <EarthGlobe size="tiny" />
       </motion.div>
 
     </div>
