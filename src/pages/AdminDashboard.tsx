@@ -1612,6 +1612,55 @@ export default function AdminDashboard() {
               )}
             </motion.div>
           </TabsContent>
+
+          {/* ADMINS TAB */}
+          <TabsContent value="admins">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground text-sm sm:text-base mb-1">অ্যাডমিন ম্যানেজমেন্ট</h3>
+              <p className="text-[10px] text-muted-foreground mb-4">{adminAccounts.length} জন অ্যাডমিন</p>
+
+              {/* Create new admin */}
+              <div className="rounded-xl border border-border bg-muted/30 p-3 mb-4">
+                <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5"><UserPlus className="w-3.5 h-3.5" /> নতুন অ্যাডমিন তৈরি করুন</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+                  <Input placeholder="নাম" value={newAdminName} onChange={e => setNewAdminName(e.target.value)} className="h-8 text-xs rounded-xl" />
+                  <Input placeholder="ইমেইল" type="email" value={newAdminEmail} onChange={e => setNewAdminEmail(e.target.value)} className="h-8 text-xs rounded-xl" />
+                  <Input placeholder="পাসওয়ার্ড" type="password" value={newAdminPassword} onChange={e => setNewAdminPassword(e.target.value)} className="h-8 text-xs rounded-xl" />
+                </div>
+                <Button size="sm" onClick={createAdminAccount} className="h-7 text-xs rounded-xl">
+                  <Plus className="w-3 h-3 mr-1" /> অ্যাডমিন তৈরি করুন
+                </Button>
+              </div>
+
+              {/* Admin list */}
+              <div className="space-y-2">
+                {adminAccounts.map((admin: any) => (
+                  <div key={admin.user_id} className="flex items-center justify-between rounded-xl border border-border bg-muted/20 p-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-sky-500/15 flex items-center justify-center">
+                        <Shield className="w-4 h-4 text-sky-500" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{admin.full_name}</p>
+                        <p className="text-[10px] text-muted-foreground">{admin.email}</p>
+                      </div>
+                    </div>
+                    {admin.user_id !== user?.id ? (
+                      <button
+                        onClick={() => removeAdminRole(admin.user_id)}
+                        className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-lg hover:bg-destructive/10"
+                        title="অ্যাডমিন রোল সরান"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">আপনি</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </TabsContent>
         </Tabs>
       </div>
 
