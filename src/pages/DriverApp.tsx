@@ -417,9 +417,11 @@ export default function DriverApp() {
       setBuses(prev => [...prev, data]);
     }
 
-    // Verify bus password
-    const busWithPassword = matchedBus as any;
-    if (busWithPassword.password && busWithPassword.password !== busPasswordInput.trim()) {
+    // Verify bus password server-side
+    const { data: verifyResult, error: verifyError } = await supabase.functions.invoke('verify-bus-password', {
+      body: { bus_id: matchedBus.id, password: busPasswordInput.trim() },
+    });
+    if (verifyError || !verifyResult?.verified) {
       toast.error('❌ ভুল পাসওয়ার্ড! সঠিক পাসওয়ার্ড দিন।');
       return;
     }
