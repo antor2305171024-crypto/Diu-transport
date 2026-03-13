@@ -84,4 +84,6 @@ const EarthGlobe = forwardRef<HTMLDivElement, { size?: 'normal' | 'tiny' }>(func
       {!isTiny && <BangladeshPin />}
     </motion.div>
   );
-}
+});
+
+export default EarthGlobe;
