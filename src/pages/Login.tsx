@@ -104,8 +104,8 @@ export default function Login() {
               <MapPin className="w-5 h-5 text-[hsl(var(--primary))]" />
             </motion.div>
             <div className="absolute inset-0 rounded-3xl bg-[#0a1628] opacity-20 blur-xl animate-pulse" />
-            <div className="relative w-20 h-20 rounded-3xl bg-[#0a1628] flex items-center justify-center shadow-2xl">
-              <img src="/university-bus.png" alt="UniTrack" className="w-12 h-12 object-contain" />
+            <div className="relative w-24 h-24 rounded-3xl bg-[#0a1628] flex items-center justify-center shadow-2xl">
+              <img src="/university-bus.png" alt="UniTrack" className="w-16 h-16 object-contain" />
             </div>
           </motion.div>
 
