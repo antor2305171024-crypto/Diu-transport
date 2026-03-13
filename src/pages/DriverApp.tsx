@@ -602,9 +602,9 @@ export default function DriverApp() {
               transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}
               className="relative mx-auto mb-10 w-24 h-24"
             >
-              <div className="absolute inset-0 rounded-3xl bg-[#0a1628] opacity-20 blur-xl animate-pulse" />
-              <div className="relative w-24 h-24 rounded-3xl bg-[#0a1628] flex items-center justify-center shadow-2xl">
-                <img src="/university-bus.png" alt="UniTrack" className="w-14 h-14 object-contain" />
+              <div className="absolute inset-0 rounded-2xl bg-[#0a1628] opacity-20 blur-xl animate-pulse" />
+              <div className="relative w-16 h-16 rounded-2xl bg-[#0a1628] flex items-center justify-center shadow-2xl">
+                <img src="/university-bus.png" alt="UniTrack" className="w-9 h-9 object-contain" />
               </div>
             </motion.div>
 
