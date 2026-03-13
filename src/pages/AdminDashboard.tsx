@@ -918,13 +918,10 @@ export default function AdminDashboard() {
                           ) : (
                             <div className="flex items-center gap-1 flex-1">
                               <span className="text-xs font-mono text-foreground/80">
-                                {isPasswordVisible ? busPassword || '—' : busPassword ? '••••' : '—'}
+                                {busPassword ? '🔒 হ্যাশড' : '—'}
                               </span>
-                              <button onClick={() => togglePasswordVisibility(bus.id)} className="text-muted-foreground hover:text-foreground ml-0.5">
-                                {isPasswordVisible ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
-                              </button>
                               <button
-                                onClick={() => { setEditingBusId(bus.id); setEditingBusPassword(busPassword); }}
+                                onClick={() => { setEditingBusId(bus.id); setEditingBusPassword(''); }}
                                 className="text-muted-foreground hover:text-primary ml-0.5"
                               >
                                 <Edit className="w-3 h-3" />
