@@ -20,7 +20,7 @@ interface SearchResult {
 interface Props {
   routes: RouteType[];
   stops: RouteStop[];
-  onStopsUpdated: () => void;
+  onStopsUpdated: () => void | Promise<void>;
 }
 
 export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) {
