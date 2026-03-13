@@ -98,8 +98,8 @@ export default function ResetPassword() {
         className="w-full max-w-md"
       >
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 rounded-2xl bg-[#0a1628] flex items-center justify-center shadow-xl mb-4">
-            <img src="/university-bus.png" alt="UniTrack" className="w-10 h-10 object-contain" />
+          <div className="w-12 h-12 rounded-xl bg-[#0a1628] flex items-center justify-center shadow-xl mb-4">
+            <img src="/university-bus.png" alt="UniTrack" className="w-7 h-7 object-contain" />
           </div>
           <h1 className="text-2xl font-bold text-white">
             Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
