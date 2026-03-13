@@ -152,19 +152,18 @@ export default function Login() {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-              className="relative w-16 h-16 mb-6"
+              className="relative w-16 h-16 mb-4"
             >
               {/* Floating pin on mobile */}
               <motion.div
                 animate={{ y: [0, -6, 0] }}
                 transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute -top-12 left-[calc(50%-20px)] -translate-x-1/2 w-9 h-9 rounded-xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
+                className="absolute -top-10 left-1/2 -translate-x-1/2 w-8 h-8 rounded-xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
               >
-                <MapPin className="w-4 h-4 text-[hsl(var(--primary))]" />
+                <MapPin className="w-3.5 h-3.5 text-[hsl(var(--primary))]" />
               </motion.div>
-              <div className="absolute inset-0 rounded-3xl bg-[#0a1628] opacity-20 blur-xl animate-pulse" />
-              <div className="relative w-28 h-28 rounded-3xl bg-[#0a1628] flex items-center justify-center shadow-xl">
-                <img src="/university-bus.png" alt="UniTrack" className="w-20 h-20 object-contain" />
+              <div className="relative w-16 h-16 rounded-2xl bg-[#0a1628]/60 flex items-center justify-center shadow-xl">
+                <img src="/university-bus.png" alt="UniTrack" className="w-12 h-12 object-contain opacity-80" />
               </div>
             </motion.div>
             <motion.h1
