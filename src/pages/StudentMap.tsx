@@ -187,7 +187,7 @@ export default function StudentMap() {
 
       const spinGlobe = () => {
         if (map.getZoom() < 3) {
-          bearing += spinSpeed;
+          bearing -= spinSpeed;
           map.rotateTo(bearing % 360, { duration: 0 });
           rotationFrame = requestAnimationFrame(spinGlobe);
         }
