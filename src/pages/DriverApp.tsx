@@ -906,6 +906,21 @@ export default function DriverApp() {
             className="w-full rounded-xl overflow-hidden"
             style={{ height: 280 }}
           />
+          {/* Satellite toggle */}
+          <button
+            onClick={() => {
+              const map = mapRef.current;
+              if (!map) return;
+              const newSat = !isSatellite;
+              setIsSatellite(newSat);
+              map.setStyle(newSat ? 'mapbox://styles/mapbox/satellite-streets-v12' : MAPBOX_STYLE);
+            }}
+            className="absolute top-5 left-5 w-10 h-10 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all z-10"
+            title={isSatellite ? 'Map View' : 'Satellite View'}
+          >
+            <Layers className={`w-4 h-4 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
+          </button>
+          {/* My Location */}
           {currentLocation && (
             <button
               onClick={centerOnMe}
