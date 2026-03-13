@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound, Locate, Layers, LogOut } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
 import { toast } from 'sonner';
+import SpaceBackground from '@/components/SpaceBackground';
 import {
   MAPBOX_TOKEN,
   MAPBOX_STYLE,
@@ -563,29 +564,7 @@ export default function DriverApp() {
   if (step === 'select') {
     return (
       <div className="min-h-screen flex relative overflow-hidden">
-        {/* Animated background — same as Login */}
-        <div className="fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-[hsl(222,47%,6%)] via-[hsl(230,35%,12%)] to-[hsl(250,30%,10%)]" />
-          <motion.div
-            animate={{ x: [0, 80, -40, 0], y: [0, -60, 40, 0], scale: [1, 1.2, 0.9, 1] }}
-            transition={{ duration: 20, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute top-[-10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[hsl(217,91%,60%/0.3)] to-[hsl(262,83%,58%/0.15)] blur-3xl"
-          />
-          <motion.div
-            animate={{ x: [0, -60, 50, 0], y: [0, 70, -30, 0], scale: [1, 0.85, 1.15, 1] }}
-            transition={{ duration: 25, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute bottom-[-15%] right-[-10%] w-[600px] h-[600px] rounded-full bg-gradient-to-tr from-[hsl(262,83%,58%/0.25)] to-[hsl(330,80%,55%/0.15)] blur-3xl"
-          />
-          <motion.div
-            animate={{ x: [0, 40, -60, 0], y: [0, -80, 20, 0] }}
-            transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute top-[40%] left-[30%] w-[400px] h-[400px] rounded-full bg-gradient-to-br from-[hsl(142,71%,45%/0.12)] to-[hsl(190,90%,50%/0.08)] blur-3xl"
-          />
-          <div className="absolute inset-0 opacity-[0.03]" style={{
-            backgroundImage: 'linear-gradient(hsl(0 0% 100%) 1px, transparent 1px), linear-gradient(90deg, hsl(0 0% 100%) 1px, transparent 1px)',
-            backgroundSize: '60px 60px',
-          }} />
-        </div>
+        <SpaceBackground />
 
         {/* Left - Branding (desktop only) */}
         <div className="hidden lg:flex lg:w-1/2 relative items-center justify-center p-12">
