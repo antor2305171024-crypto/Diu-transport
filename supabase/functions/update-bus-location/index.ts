@@ -13,11 +13,53 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+    // Authenticate the caller
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized: missing token" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims) {
+      return new Response(JSON.stringify({ error: "Unauthorized: invalid token" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const userId = claimsData.claims.sub;
+
+    // Use service role for DB operations
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
     const { bus_id, route_id, latitude, longitude, seat_status, driver_name, is_tracking, speed } = await req.json();
 
     if (!bus_id) throw new Error("bus_id is required");
+
+    // Verify bus exists and is active
+    const { data: bus } = await adminClient
+      .from("buses")
+      .select("id")
+      .eq("id", bus_id)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (!bus) {
+      return new Response(JSON.stringify({ error: "Invalid or inactive bus" }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Check if location record exists for this bus
     const { data: existing } = await adminClient
@@ -35,7 +77,7 @@ Deno.serve(async (req) => {
       driver_name: driver_name || null,
       is_tracking: is_tracking ?? true,
       speed: speed ?? 0,
-      driver_id: null, // No auth-based driver anymore
+      driver_id: userId,
     };
 
     if (existing) {
@@ -59,6 +101,7 @@ Deno.serve(async (req) => {
         longitude,
         seat_status: seat_status || null,
         speed: speed ?? 0,
+        driver_id: userId,
       });
     }
 
