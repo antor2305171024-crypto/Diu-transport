@@ -11,6 +11,33 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Require authentication
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(
+        JSON.stringify({ verified: false, error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+    // Verify the caller is a real authenticated user
+    const authClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
+    if (claimsError || !claimsData?.claims?.sub) {
+      return new Response(
+        JSON.stringify({ verified: false, error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { bus_id, password } = await req.json();
 
     if (!bus_id || !password) {
@@ -20,34 +47,21 @@ Deno.serve(async (req) => {
       );
     }
 
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
+    // Use the database function for bcrypt comparison
+    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const { data: result, error: rpcError } = await adminClient.rpc('verify_bus_password', {
+      p_bus_id: bus_id,
+      p_password: password.trim(),
+    });
 
-    const { data: bus, error } = await supabase
-      .from('buses')
-      .select('id, password')
-      .eq('id', bus_id)
-      .eq('is_active', true)
-      .maybeSingle();
-
-    if (error || !bus) {
+    if (rpcError) {
       return new Response(
-        JSON.stringify({ verified: false, error: 'Bus not found' }),
-        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ verified: false, error: 'Verification failed' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // If bus has no password set, allow access
-    if (!bus.password) {
-      return new Response(
-        JSON.stringify({ verified: true }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    const verified = bus.password === password.trim();
+    const verified = result === true;
 
     return new Response(
       JSON.stringify({ verified }),
@@ -55,7 +69,7 @@ Deno.serve(async (req) => {
     );
   } catch (e) {
     return new Response(
-      JSON.stringify({ verified: false, error: e.message }),
+      JSON.stringify({ verified: false, error: 'Internal error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
