@@ -59,29 +59,24 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   const displayId = busNumber || 'Bus';
 
   const wrapper = document.createElement('div');
-  wrapper.style.cssText = 'cursor:pointer;z-index:9999;width:60px;height:100px;';
+  wrapper.style.cssText = 'cursor:pointer;z-index:9999;width:60px;height:80px;';
   
   const inner = document.createElement('div');
-  inner.style.cssText = 'position:relative;width:60px;height:100px;';
-
-  // Location pin icon on top center
-  const pinIcon = document.createElement('div');
-  pinIcon.style.cssText = `position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));`;
-  pinIcon.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="${seatC}" stroke="white" stroke-width="1.5"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3" fill="white" stroke="${seatC}" stroke-width="1.5"/></svg>`;
+  inner.style.cssText = 'position:relative;width:60px;height:80px;';
   
-  // Bus number badge
+  // Bus number badge on top
   const badge = document.createElement('div');
-  badge.style.cssText = `position:absolute;top:20px;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);line-height:15px;letter-spacing:0.3px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
+  badge.style.cssText = `position:absolute;top:0;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);line-height:15px;letter-spacing:0.3px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
   badge.textContent = displayId;
   
   // Circle with bus icon
   const circle = document.createElement('div');
-  circle.style.cssText = `position:absolute;top:38px;left:8px;width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 16px ${seatC}80, 0 2px 8px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};z-index:1;`;
+  circle.style.cssText = `position:absolute;top:20px;left:8px;width:44px;height:44px;border-radius:50%;background:white;box-shadow:0 4px 16px ${seatC}80, 0 2px 8px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;border:3px solid ${seatC};z-index:1;`;
   circle.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${seatC}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>`;
   
   // Pulse ring
   const pulse = document.createElement('div');
-  pulse.style.cssText = `position:absolute;top:34px;left:4px;width:52px;height:52px;border-radius:50%;background:${seatC}20;animation:bus-pulse 2s ease-in-out infinite;z-index:0;`;
+  pulse.style.cssText = `position:absolute;top:16px;left:4px;width:52px;height:52px;border-radius:50%;background:${seatC}20;animation:bus-pulse 2s ease-in-out infinite;z-index:0;`;
   
   // Speed badge at bottom
   const speedBadge = document.createElement('div');
@@ -89,7 +84,6 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   speedBadge.textContent = speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel;
   
   inner.appendChild(pulse);
-  inner.appendChild(pinIcon);
   inner.appendChild(badge);
   inner.appendChild(circle);
   inner.appendChild(speedBadge);
