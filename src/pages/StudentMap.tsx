@@ -66,7 +66,7 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   
   // Bus number badge on top
   const badge = document.createElement('div');
-  badge.style.cssText = `position:absolute;top:0;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);line-height:15px;letter-spacing:0.3px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
+  badge.style.cssText = `position:absolute;top:22px;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);line-height:15px;letter-spacing:0.3px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
   badge.textContent = displayId;
   
   // Glowing location pin on top of bus
