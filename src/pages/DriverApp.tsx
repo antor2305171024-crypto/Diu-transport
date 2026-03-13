@@ -667,7 +667,7 @@ export default function DriverApp() {
               >
                 <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-lg animate-pulse" />
                 <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-xl">
-                  <Bus className="w-6 h-6 text-white" />
+                  <img src="/university-bus.png" alt="UniTrack" className="w-8 h-8 object-contain" />
                 </div>
               </motion.div>
               <div>
