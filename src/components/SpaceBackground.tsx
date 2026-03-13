@@ -86,15 +86,12 @@ export default function SpaceBackground() {
 
       </motion.div>
 
-      {/* Single globe — arc path left to right */}
+      {/* Single globe — loops left to right seamlessly */}
       <motion.div
         className="absolute left-0"
-        style={{ top: '50%' }}
-        initial={{ x: '-80px', y: 0 }}
-        animate={{
-          x: ['-80px', '25vw', '50vw', '75vw', 'calc(100vw + 80px)'],
-          y: [0, -120, -180, -120, 0],
-        }}
+        style={{ top: '18%' }}
+        initial={{ x: '-80px' }}
+        animate={{ x: ['-80px', 'calc(100vw + 80px)'] }}
         transition={{
           duration: 25,
           repeat: Infinity,
