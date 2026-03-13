@@ -1,26 +1,13 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@/hooks/useAuth';
 import { Bus } from 'lucide-react';
 
 export default function Index() {
-  const { user, role, loading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (loading) return;
-    if (!user) {
-      navigate('/login');
-      return;
-    }
-    switch (role) {
-      case 'admin':
-        navigate('/admin');
-        break;
-      default:
-        navigate('/map');
-    }
-  }, [user, role, loading, navigate]);
+    navigate('/login', { replace: true });
+  }, [navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
@@ -33,3 +20,4 @@ export default function Index() {
     </div>
   );
 }
+
