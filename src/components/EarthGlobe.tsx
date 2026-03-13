@@ -1,5 +1,6 @@
 import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
+import { MapPin } from 'lucide-react';
 import earthImg from '@/assets/earth.png';
 import cloudsImg from '@/assets/earth-clouds.png';
 
