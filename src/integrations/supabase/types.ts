@@ -93,6 +93,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "bus_locations_bus_id_fkey"
+            columns: ["bus_id"]
+            isOneToOne: false
+            referencedRelation: "buses_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "bus_locations_route_id_fkey"
             columns: ["route_id"]
             isOneToOne: false
@@ -176,6 +183,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "driver_assignments_bus_id_fkey"
+            columns: ["bus_id"]
+            isOneToOne: false
+            referencedRelation: "buses_public"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "driver_assignments_route_id_fkey"
             columns: ["route_id"]
             isOneToOne: false
@@ -224,6 +238,13 @@ export type Database = {
             columns: ["bus_id"]
             isOneToOne: false
             referencedRelation: "buses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drivers_bus_id_fkey"
+            columns: ["bus_id"]
+            isOneToOne: false
+            referencedRelation: "buses_public"
             referencedColumns: ["id"]
           },
         ]
@@ -365,6 +386,13 @@ export type Database = {
             referencedRelation: "buses"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "tracking_logs_bus_id_fkey"
+            columns: ["bus_id"]
+            isOneToOne: false
+            referencedRelation: "buses_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
@@ -390,7 +418,44 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      buses_public: {
+        Row: {
+          bus_number: string | null
+          capacity: number | null
+          created_at: string | null
+          id: string | null
+          is_active: boolean | null
+          route_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          bus_number?: string | null
+          capacity?: number | null
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          route_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          bus_number?: string | null
+          capacity?: number | null
+          created_at?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          route_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "buses_route_id_fkey"
+            columns: ["route_id"]
+            isOneToOne: false
+            referencedRelation: "routes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       has_role: {

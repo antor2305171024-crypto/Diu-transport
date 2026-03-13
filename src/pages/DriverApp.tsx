@@ -77,7 +77,7 @@ export default function DriverApp() {
 
   const fetchOptions = async () => {
     const [{ data: busData }, { data: routeData }] = await Promise.all([
-      supabase.from('buses').select('id, bus_number, capacity, password').eq('is_active', true).order('bus_number'),
+      supabase.from('buses_public').select('id, bus_number, capacity').eq('is_active', true).order('bus_number'),
       supabase.from('routes').select('id, name, color').eq('is_active', true),
     ]);
     if (busData) setBuses(busData as any);
@@ -417,9 +417,11 @@ export default function DriverApp() {
       setBuses(prev => [...prev, data]);
     }
 
-    // Verify bus password
-    const busWithPassword = matchedBus as any;
-    if (busWithPassword.password && busWithPassword.password !== busPasswordInput.trim()) {
+    // Verify bus password server-side
+    const { data: verifyResult, error: verifyError } = await supabase.functions.invoke('verify-bus-password', {
+      body: { bus_id: matchedBus.id, password: busPasswordInput.trim() },
+    });
+    if (verifyError || !verifyResult?.verified) {
       toast.error('❌ ভুল পাসওয়ার্ড! সঠিক পাসওয়ার্ড দিন।');
       return;
     }

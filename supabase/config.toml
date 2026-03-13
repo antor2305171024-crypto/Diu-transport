@@ -2,3 +2,6 @@ project_id = "eimpzdveefiunrzjibli"
 
 [functions.create-driver]
 verify_jwt = false
+
+[functions.verify-bus-password]
+verify_jwt = false
