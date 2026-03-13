@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { MapPin } from 'lucide-react';
 import earthImg from '@/assets/earth.png';
@@ -30,7 +31,7 @@ function BangladeshPin() {
   );
 }
 
-export default function EarthGlobe({ size = 'normal' }: { size?: 'normal' | 'tiny' }) {
+const EarthGlobe = forwardRef<HTMLDivElement, { size?: 'normal' | 'tiny' }>(function EarthGlobe({ size = 'normal' }, ref) {
   const isTiny = size === 'tiny';
   const sizeClass = isTiny
     ? 'w-[38px] h-[38px]'
@@ -84,4 +85,6 @@ export default function EarthGlobe({ size = 'normal' }: { size?: 'normal' | 'tin
       {!isTiny && <BangladeshPin />}
     </motion.div>
   );
-}
+});
+
+export default EarthGlobe;
