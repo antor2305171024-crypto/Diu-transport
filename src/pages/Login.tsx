@@ -120,12 +120,6 @@ export default function Login() {
         </motion.div>
       </div>
 
-      {/* Center - Earth Globe (desktop, between branding & form) */}
-      <div className="hidden lg:flex items-center justify-center w-0 relative z-10">
-        <div className="absolute">
-          <EarthGlobe />
-        </div>
-      </div>
 
       {/* Right - Form */}
       <div className="flex-1 flex items-center justify-center p-6 sm:p-8">
