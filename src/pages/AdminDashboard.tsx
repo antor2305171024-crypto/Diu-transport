@@ -918,8 +918,17 @@ export default function AdminDashboard() {
                           ) : (
                             <div className="flex items-center gap-1 flex-1">
                               <span className="text-xs font-mono text-foreground/80">
-                                {busPassword ? '🔒 হ্যাশড' : '—'}
+                                {busPassword || '—'}
                               </span>
+                              {busPassword && (
+                                <button
+                                  onClick={() => { navigator.clipboard.writeText(busPassword); toast.success('পাসওয়ার্ড কপি হয়েছে'); }}
+                                  className="text-muted-foreground hover:text-primary ml-0.5"
+                                  title="Copy password"
+                                >
+                                  <Copy className="w-3 h-3" />
+                                </button>
+                              )}
                               <button
                                 onClick={() => { setEditingBusId(bus.id); setEditingBusPassword(''); }}
                                 className="text-muted-foreground hover:text-primary ml-0.5"
