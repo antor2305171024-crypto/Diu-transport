@@ -308,14 +308,14 @@
 /* User location animations (Google Maps style - bold) */
 @keyframes user-loc-wave {
   0% {
-    transform: scale(0.6);
-    opacity: 0.7;
+    transform: scale(0.5);
+    opacity: 0.9;
   }
-  50% {
-    opacity: 0.3;
+  40% {
+    opacity: 0.5;
   }
   100% {
-    transform: scale(2.2);
+    transform: scale(3);
     opacity: 0;
   }
 }
@@ -323,13 +323,13 @@
 @keyframes user-loc-glow {
   0%, 100% {
     transform: scale(1);
-    opacity: 0.5;
-    box-shadow: 0 0 8px rgba(220, 38, 38, 0.3);
+    opacity: 0.6;
+    box-shadow: 0 0 14px rgba(185, 28, 28, 0.5);
   }
   50% {
-    transform: scale(1.15);
-    opacity: 0.8;
-    box-shadow: 0 0 20px rgba(220, 38, 38, 0.5);
+    transform: scale(1.2);
+    opacity: 0.9;
+    box-shadow: 0 0 30px rgba(185, 28, 28, 0.7);
   }
 }
 

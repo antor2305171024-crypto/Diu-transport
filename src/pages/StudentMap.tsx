@@ -248,10 +248,11 @@ export default function StudentMap() {
     el.style.zIndex = '999';
     el.innerHTML = `
       <div style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;">
-        <div style="position:absolute;inset:0;border-radius:50%;background:rgba(220,38,38,0.12);animation:user-loc-wave 3s ease-out infinite;"></div>
-        <div style="position:absolute;inset:10px;border-radius:50%;background:rgba(220,38,38,0.10);animation:user-loc-wave 3s ease-out 0.8s infinite;"></div>
-        <div style="position:absolute;inset:20px;border-radius:50%;background:rgba(220,38,38,0.08);animation:user-loc-glow 2s ease-in-out infinite;"></div>
-        <div style="width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#dc2626,#991b1b);border:3.5px solid white;box-shadow:0 0 12px rgba(220,38,38,0.6),0 0 24px rgba(220,38,38,0.3),0 2px 6px rgba(0,0,0,0.15);position:relative;z-index:2;"></div>
+        <div style="position:absolute;inset:-10px;border-radius:50%;background:rgba(185,28,28,0.18);animation:user-loc-wave 2.5s ease-out infinite;"></div>
+        <div style="position:absolute;inset:0;border-radius:50%;background:rgba(185,28,28,0.15);animation:user-loc-wave 2.5s ease-out 0.7s infinite;"></div>
+        <div style="position:absolute;inset:12px;border-radius:50%;background:rgba(185,28,28,0.12);animation:user-loc-wave 2.5s ease-out 1.4s infinite;"></div>
+        <div style="position:absolute;inset:22px;border-radius:50%;background:rgba(153,27,27,0.14);animation:user-loc-glow 2s ease-in-out infinite;"></div>
+        <div style="width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#b91c1c,#7f1d1d);border:3.5px solid white;box-shadow:0 0 16px rgba(185,28,28,0.7),0 0 32px rgba(153,27,27,0.4),0 2px 6px rgba(0,0,0,0.2);position:relative;z-index:2;"></div>
       </div>
     `;
 
