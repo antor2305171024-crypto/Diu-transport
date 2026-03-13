@@ -111,7 +111,7 @@ export default function SpaceBackground() {
           duration: 30,
           repeat: Infinity,
           ease: 'linear',
-          delay: 15,
+          delay: 25,
         }}
       >
         <EarthGlobe size="tiny" />
