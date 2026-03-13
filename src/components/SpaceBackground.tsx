@@ -88,9 +88,10 @@ export default function SpaceBackground() {
 
       {/* Single globe — loops left to right seamlessly */}
       <motion.div
-        className="absolute"
+        className="absolute left-0"
         style={{ top: '18%' }}
-        animate={{ x: ['-50px', 'calc(100vw + 50px)'] }}
+        initial={{ x: '-80px' }}
+        animate={{ x: ['-80px', 'calc(100vw + 80px)'] }}
         transition={{
           duration: 25,
           repeat: Infinity,
