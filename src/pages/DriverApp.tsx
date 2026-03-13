@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound, Locate } from 'lucide-react';
+import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound, Locate, Layers, LogOut } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
 import { toast } from 'sonner';
 import {
@@ -43,6 +43,7 @@ export default function DriverApp() {
   const [busPasswordInput, setBusPasswordInput] = useState<string>('');
   const [busDropdownOpen, setBusDropdownOpen] = useState(false);
   const [showDriverWelcome, setShowDriverWelcome] = useState(false);
+  const [isSatellite, setIsSatellite] = useState(false);
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -136,6 +137,20 @@ export default function DriverApp() {
     });
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
     map.on('load', () => setMapLoaded(true));
+    // Re-render layers after style toggle (satellite/streets)
+    map.on('style.load', () => {
+      if (routeSourceIdRef.current) {
+        if (map.getLayer(routeSourceIdRef.current + '-border')) map.removeLayer(routeSourceIdRef.current + '-border');
+        if (map.getLayer(routeSourceIdRef.current)) map.removeLayer(routeSourceIdRef.current);
+        if (map.getSource(routeSourceIdRef.current)) map.removeSource(routeSourceIdRef.current);
+        routeSourceIdRef.current = null;
+      }
+      stopMarkersRef.current.forEach(m => m.remove());
+      stopMarkersRef.current = [];
+      if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
+      setMapLoaded(false);
+      setTimeout(() => setMapLoaded(true), 100);
+    });
     mapRef.current = map;
 
     return () => {
@@ -854,14 +869,25 @@ export default function DriverApp() {
               </p>
             </div>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl text-xs"
-            onClick={handleBack}
-          >
-            বাস পরিবর্তন
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl text-xs"
+              onClick={handleBack}
+            >
+              বাস পরিবর্তন
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl w-9 h-9"
+              onClick={() => window.location.href = '/'}
+              title="বের হয়ে যান"
+            >
+              <LogOut className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Status */}
@@ -891,6 +917,21 @@ export default function DriverApp() {
             className="w-full rounded-xl overflow-hidden"
             style={{ height: 280 }}
           />
+          {/* Satellite toggle */}
+          <button
+            onClick={() => {
+              const map = mapRef.current;
+              if (!map) return;
+              const newSat = !isSatellite;
+              setIsSatellite(newSat);
+              map.setStyle(newSat ? 'mapbox://styles/mapbox/satellite-streets-v12' : MAPBOX_STYLE);
+            }}
+            className="absolute top-5 left-5 w-10 h-10 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all z-10"
+            title={isSatellite ? 'Map View' : 'Satellite View'}
+          >
+            <Layers className={`w-4 h-4 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
+          </button>
+          {/* My Location */}
           {currentLocation && (
             <button
               onClick={centerOnMe}
