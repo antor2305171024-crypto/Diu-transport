@@ -86,23 +86,36 @@ export default function SpaceBackground() {
 
       </motion.div>
 
-      {/* Two tiny globes for seamless wrap-around — staggered so only one is visible */}
-      {[0, 1].map((i) => (
-        <motion.div
-          key={i}
-          className="absolute"
-          style={{ top: '18%' }}
-          animate={{ x: ['-50px', 'calc(100vw + 50px)'] }}
-          transition={{
-            duration: 30,
-            repeat: Infinity,
-            ease: 'linear',
-            delay: i * 15,
-          }}
-        >
-          <EarthGlobe size="tiny" />
-        </motion.div>
-      ))}
+      {/* Globe A — starts immediately */}
+      <motion.div
+        className="absolute"
+        style={{ top: '18%' }}
+        initial={{ x: '-50px' }}
+        animate={{ x: 'calc(100vw + 50px)' }}
+        transition={{
+          duration: 30,
+          repeat: Infinity,
+          ease: 'linear',
+        }}
+      >
+        <EarthGlobe size="tiny" />
+      </motion.div>
+
+      {/* Globe B — starts after half cycle from left edge */}
+      <motion.div
+        className="absolute"
+        style={{ top: '18%' }}
+        initial={{ x: '-50px' }}
+        animate={{ x: 'calc(100vw + 50px)' }}
+        transition={{
+          duration: 30,
+          repeat: Infinity,
+          ease: 'linear',
+          delay: 15,
+        }}
+      >
+        <EarthGlobe size="tiny" />
+      </motion.div>
 
     </div>
   );
