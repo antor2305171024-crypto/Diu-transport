@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.verify-bus-password]
 verify_jwt = false
+
+[functions.update-bus-location]
+verify_jwt = false
