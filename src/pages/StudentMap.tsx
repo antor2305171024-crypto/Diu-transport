@@ -77,7 +77,7 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   // University bus image (no background)
   const busImg = document.createElement('img');
   busImg.src = '/university-bus.png';
-  busImg.style.cssText = `position:absolute;top:22px;left:50%;transform:translateX(-50%);width:70px;height:auto;z-index:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.4));`;
+  busImg.style.cssText = `position:absolute;top:38px;left:50%;transform:translateX(-50%);width:70px;height:auto;z-index:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.4));`;
   
   // Speed badge at bottom
   const speedBadge = document.createElement('div');
