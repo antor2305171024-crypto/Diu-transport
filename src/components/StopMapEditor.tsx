@@ -458,8 +458,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
         }
         return next;
       });
-      setSelectedStop(null);
-      onStopsUpdated();
+      // Fetch fresh data first, then clear selection so markers rebuild with updated names
+      await onStopsUpdated();
+      // Small delay to let parent state update before triggering marker rebuild
+      setTimeout(() => setSelectedStop(null), 300);
     }
   };
 
