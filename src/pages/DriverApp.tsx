@@ -136,9 +136,14 @@ export default function DriverApp() {
       zoom: currentLocation ? 15 : DEFAULT_ZOOM,
     });
     map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    map.on('load', () => setMapLoaded(true));
-    // Re-render layers after style toggle (satellite/streets)
+    let initialLoadDone = false;
+    map.on('load', () => {
+      initialLoadDone = true;
+      setMapLoaded(true);
+    });
+    // Re-render layers after style toggle (satellite/streets) — skip initial load
     map.on('style.load', () => {
+      if (!initialLoadDone) return;
       if (routeSourceIdRef.current) {
         if (map.getLayer(routeSourceIdRef.current + '-border')) map.removeLayer(routeSourceIdRef.current + '-border');
         if (map.getLayer(routeSourceIdRef.current)) map.removeLayer(routeSourceIdRef.current);
