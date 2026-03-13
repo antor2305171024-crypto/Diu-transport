@@ -84,11 +84,25 @@ export default function SpaceBackground() {
         <div className="absolute top-[10%] right-[5%] w-[300px] h-[300px] rounded-full bg-[hsl(262,70%,30%/0.05)] blur-[80px]" />
         <div className="absolute bottom-[20%] left-[10%] w-[250px] h-[250px] rounded-full bg-[hsl(217,80%,40%/0.04)] blur-[60px]" />
 
-        {/* Earth globe orbiting with stars in circular path */}
-        <div className="absolute top-[15%] left-[65%]">
-          <EarthGlobe size="tiny" />
-        </div>
       </motion.div>
+
+      {/* Two tiny globes for seamless wrap-around effect */}
+      {[0, 1].map((i) => (
+        <motion.div
+          key={i}
+          className="absolute"
+          style={{ top: '18%' }}
+          animate={{ x: ['-10vw', '110vw'] }}
+          transition={{
+            duration: 20,
+            repeat: Infinity,
+            ease: 'linear',
+            delay: i * 10,
+          }}
+        >
+          <EarthGlobe size="tiny" />
+        </motion.div>
+      ))}
 
     </div>
   );
