@@ -69,10 +69,15 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   badge.style.cssText = `position:absolute;top:0;left:50%;transform:translateX(-50%);background:${seatC};color:white;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);line-height:15px;letter-spacing:0.3px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
   badge.textContent = displayId;
   
+  // Glowing location pin on top of bus
+  const pinEl = document.createElement('div');
+  pinEl.innerHTML = `<svg width="20" height="24" viewBox="0 0 20 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 0 6px rgba(0,210,255,0.8)) drop-shadow(0 0 12px rgba(0,210,255,0.4));"><path d="M10 0C4.48 0 0 4.48 0 10c0 7.5 10 14 10 14s10-6.5 10-14c0-5.52-4.48-10-10-10zm0 13.5c-1.93 0-3.5-1.57-3.5-3.5S8.07 6.5 10 6.5s3.5 1.57 3.5 3.5-1.57 3.5-3.5 3.5z" fill="#00D4FF"/><circle cx="10" cy="10" r="3" fill="white"/></svg>`;
+  pinEl.style.cssText = 'position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:3;';
+
   // University bus image (no background)
   const busImg = document.createElement('img');
   busImg.src = '/university-bus.png';
-  busImg.style.cssText = `position:absolute;top:16px;left:50%;transform:translateX(-50%);width:70px;height:auto;z-index:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.4));`;
+  busImg.style.cssText = `position:absolute;top:22px;left:50%;transform:translateX(-50%);width:70px;height:auto;z-index:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.4));`;
   
   // Speed badge at bottom
   const speedBadge = document.createElement('div');
