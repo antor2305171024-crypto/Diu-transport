@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound } from 'lucide-react';
+import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound, Locate } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
 import { toast } from 'sonner';
 import {
@@ -273,11 +273,14 @@ export default function DriverApp() {
     }
 
     const el = document.createElement('div');
+    el.style.zIndex = '999';
     el.innerHTML = `
-      <div style="position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;">
-        <div style="position:absolute;inset:0;border-radius:50%;background:rgba(66,133,244,0.15);animation:user-loc-pulse 2s ease-out infinite;"></div>
-        <div style="position:absolute;inset:6px;border-radius:50%;background:rgba(66,133,244,0.08);"></div>
-        <div style="width:18px;height:18px;border-radius:50%;background:#4285F4;border:3.5px solid white;box-shadow:0 2px 10px rgba(66,133,244,0.5),0 0 0 1px rgba(66,133,244,0.3);position:relative;z-index:2;"></div>
+      <div style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;">
+        <div style="position:absolute;inset:-10px;border-radius:50%;background:rgba(185,28,28,0.18);animation:user-loc-wave 2.5s ease-out infinite;"></div>
+        <div style="position:absolute;inset:0;border-radius:50%;background:rgba(185,28,28,0.15);animation:user-loc-wave 2.5s ease-out 0.7s infinite;"></div>
+        <div style="position:absolute;inset:12px;border-radius:50%;background:rgba(185,28,28,0.12);animation:user-loc-wave 2.5s ease-out 1.4s infinite;"></div>
+        <div style="position:absolute;inset:22px;border-radius:50%;background:rgba(153,27,27,0.14);animation:user-loc-glow 2s ease-in-out infinite;"></div>
+        <div style="width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#b91c1c,#7f1d1d);border:3.5px solid white;box-shadow:0 0 16px rgba(185,28,28,0.7),0 0 32px rgba(153,27,27,0.4),0 2px 6px rgba(0,0,0,0.2);position:relative;z-index:2;"></div>
       </div>
     `;
 
@@ -891,10 +894,10 @@ export default function DriverApp() {
           {currentLocation && (
             <button
               onClick={centerOnMe}
-              className="absolute bottom-5 right-5 w-10 h-10 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted transition-colors z-10"
-              title="আমার অবস্থানে যান"
+              className="absolute bottom-5 right-5 w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all z-10"
+              title="আমার অবস্থান"
             >
-              <Navigation className="w-4 h-4 text-primary" />
+              <Locate className="w-5 h-5 text-primary" />
             </button>
           )}
         </motion.div>
