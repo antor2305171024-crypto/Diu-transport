@@ -43,6 +43,7 @@ export default function DriverApp() {
   const [busPasswordInput, setBusPasswordInput] = useState<string>('');
   const [busDropdownOpen, setBusDropdownOpen] = useState(false);
   const [showDriverWelcome, setShowDriverWelcome] = useState(false);
+  const [isSatellite, setIsSatellite] = useState(false);
   // Tracking state
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
