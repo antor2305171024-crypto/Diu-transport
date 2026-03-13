@@ -5,7 +5,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Generate password based on bus number: Bus-01 -> 1111, Bus-10 -> 1010, Bus-100 -> 1000
+// Generate password based on bus number: Bus-01 -> 1111, Bus-10 -> 1010
+// Note: the DB trigger will auto-hash this before storing
 function generateBusPassword(busNumber: string): string {
   const numMatch = busNumber.match(/\d+/);
   if (!numMatch) return '1234';

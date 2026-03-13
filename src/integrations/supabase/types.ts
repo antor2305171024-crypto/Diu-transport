@@ -465,6 +465,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      verify_bus_password: {
+        Args: { p_bus_id: string; p_password: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "driver" | "student"
