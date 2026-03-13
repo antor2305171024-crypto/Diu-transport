@@ -118,6 +118,16 @@ export default function Login() {
           </div>
 
         </motion.div>
+
+        {/* Earth Globe - desktop/tablet only */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.5 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1, delay: 0.6 }}
+          className="absolute bottom-12 right-12"
+        >
+          <EarthGlobe />
+        </motion.div>
       </div>
 
 
