@@ -34,8 +34,8 @@ const App = () => {
               <Route path="/login" element={<Login />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/map" element={<StudentMap />} />
-              <Route path="/driver" element={<DriverApp />} />
-              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/driver" element={<ProtectedRoute requiredRole="driver"><DriverApp /></ProtectedRoute>} />
+              <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             </LocationProvider>
