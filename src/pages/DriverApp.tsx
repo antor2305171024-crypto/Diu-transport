@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound, Locate, Layers, LogOut } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
 import { toast } from 'sonner';
+import SpaceBackground from '@/components/SpaceBackground';
 import {
   MAPBOX_TOKEN,
   MAPBOX_STYLE,
