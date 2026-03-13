@@ -12,7 +12,7 @@ import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
   Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound,
-  Eye, EyeOff, Search, Save, Wifi, WifiOff, Phone, Car, User, AlertTriangle, ArrowLeft
+  Eye, EyeOff, Search, Save, Wifi, WifiOff, Phone, Car, User, AlertTriangle, ArrowLeft, Shield
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -27,6 +27,10 @@ export default function AdminDashboard() {
   const [assignments, setAssignments] = useState<any[]>([]);
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [busLocations, setBusLocations] = useState<any[]>([]);
+  const [adminAccounts, setAdminAccounts] = useState<any[]>([]);
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [newAdminPassword, setNewAdminPassword] = useState('');
+  const [newAdminName, setNewAdminName] = useState('');
 
   // Form states
   const [newBusNumber, setNewBusNumber] = useState('');
@@ -92,6 +96,7 @@ export default function AdminDashboard() {
     fetchAssignments();
     fetchAnnouncements();
     fetchBusLocations();
+    fetchAdminAccounts();
   };
 
   const fetchBuses = async () => {
@@ -179,6 +184,54 @@ export default function AdminDashboard() {
       .select('*, buses:bus_id(bus_number), routes:route_id(name)')
       .eq('is_tracking', true);
     if (data) setBusLocations(data);
+  };
+
+  const fetchAdminAccounts = async () => {
+    const { data: roleData } = await supabase
+      .from('user_roles')
+      .select('user_id')
+      .eq('role', 'admin');
+    if (!roleData || roleData.length === 0) { setAdminAccounts([]); return; }
+    const userIds = roleData.map(r => r.user_id);
+    const { data: profileData } = await supabase
+      .from('profiles')
+      .select('user_id, full_name, email')
+      .in('user_id', userIds);
+    const merged = roleData.map(r => ({
+      user_id: r.user_id,
+      full_name: profileData?.find(p => p.user_id === r.user_id)?.full_name || '—',
+      email: profileData?.find(p => p.user_id === r.user_id)?.email || '—',
+    }));
+    setAdminAccounts(merged);
+  };
+
+  const createAdminAccount = async () => {
+    if (!newAdminEmail || !newAdminPassword) { toast.error('ইমেইল ও পাসওয়ার্ড দিন'); return; }
+    if (newAdminPassword.length < 6) { toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'); return; }
+    try {
+      const { data, error } = await supabase.functions.invoke('create-driver', {
+        body: { email: newAdminEmail, password: newAdminPassword, fullName: newAdminName || newAdminEmail },
+      });
+      if (error) { toast.error(error.message); return; }
+      if (data?.error) { toast.error(data.error); return; }
+      // Update role from student/driver to admin
+      const userId = data?.userId || data?.user_id;
+      if (userId) {
+        await supabase.from('user_roles').update({ role: 'admin' as any }).eq('user_id', userId);
+      }
+      toast.success('নতুন অ্যাডমিন তৈরি হয়েছে!');
+      setNewAdminEmail(''); setNewAdminPassword(''); setNewAdminName('');
+      fetchAdminAccounts();
+    } catch (err: any) {
+      toast.error(err.message || 'অ্যাডমিন তৈরি করতে সমস্যা হয়েছে');
+    }
+  };
+
+  const removeAdminRole = async (userId: string) => {
+    if (userId === user?.id) { toast.error('আপনি নিজেকে সরাতে পারবেন না!'); return; }
+    const { error } = await supabase.from('user_roles').update({ role: 'student' as any }).eq('user_id', userId);
+    if (error) toast.error(error.message);
+    else { toast.success('অ্যাডমিন রোল সরানো হয়েছে'); fetchAdminAccounts(); }
   };
 
   // CRUD operations
@@ -621,6 +674,9 @@ export default function AdminDashboard() {
               </TabsTrigger>
               <TabsTrigger value="live" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(0_84%_60%/0.15)] text-destructive shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
                 <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Live
+              </TabsTrigger>
+              <TabsTrigger value="admins" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(200_80%_50%/0.15)] text-sky-500 shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-sky-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Shield className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Admins
               </TabsTrigger>
             </TabsList>
           </div>
@@ -1554,6 +1610,55 @@ export default function AdminDashboard() {
                   ))}
                 </div>
               )}
+            </motion.div>
+          </TabsContent>
+
+          {/* ADMINS TAB */}
+          <TabsContent value="admins">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <h3 className="font-bold text-foreground text-sm sm:text-base mb-1">অ্যাডমিন ম্যানেজমেন্ট</h3>
+              <p className="text-[10px] text-muted-foreground mb-4">{adminAccounts.length} জন অ্যাডমিন</p>
+
+              {/* Create new admin */}
+              <div className="rounded-xl border border-border bg-muted/30 p-3 mb-4">
+                <p className="text-xs font-semibold text-foreground mb-2 flex items-center gap-1.5"><UserPlus className="w-3.5 h-3.5" /> নতুন অ্যাডমিন তৈরি করুন</p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-2">
+                  <Input placeholder="নাম" value={newAdminName} onChange={e => setNewAdminName(e.target.value)} className="h-8 text-xs rounded-xl" />
+                  <Input placeholder="ইমেইল" type="email" value={newAdminEmail} onChange={e => setNewAdminEmail(e.target.value)} className="h-8 text-xs rounded-xl" />
+                  <Input placeholder="পাসওয়ার্ড" type="password" value={newAdminPassword} onChange={e => setNewAdminPassword(e.target.value)} className="h-8 text-xs rounded-xl" />
+                </div>
+                <Button size="sm" onClick={createAdminAccount} className="h-7 text-xs rounded-xl">
+                  <Plus className="w-3 h-3 mr-1" /> অ্যাডমিন তৈরি করুন
+                </Button>
+              </div>
+
+              {/* Admin list */}
+              <div className="space-y-2">
+                {adminAccounts.map((admin: any) => (
+                  <div key={admin.user_id} className="flex items-center justify-between rounded-xl border border-border bg-muted/20 p-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-lg bg-sky-500/15 flex items-center justify-center">
+                        <Shield className="w-4 h-4 text-sky-500" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{admin.full_name}</p>
+                        <p className="text-[10px] text-muted-foreground">{admin.email}</p>
+                      </div>
+                    </div>
+                    {admin.user_id !== user?.id ? (
+                      <button
+                        onClick={() => removeAdminRole(admin.user_id)}
+                        className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-lg hover:bg-destructive/10"
+                        title="অ্যাডমিন রোল সরান"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">আপনি</span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </motion.div>
           </TabsContent>
         </Tabs>
