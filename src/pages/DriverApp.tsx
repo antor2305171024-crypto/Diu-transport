@@ -638,7 +638,7 @@ export default function DriverApp() {
           >
             {/* Compact Logo header */}
             <div className="flex items-center gap-3 mb-4">
-            <div className="flex items-center gap-3 relative">
+            <div className="flex items-center justify-between">
               <div>
                 <h1 className="text-2xl font-extrabold text-white tracking-tight leading-none">
                   Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
@@ -649,9 +649,10 @@ export default function DriverApp() {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-                className="absolute -right-2 -top-4 opacity-15 pointer-events-none"
               >
-                <img src="/university-bus.png" alt="" className="w-20 h-20 object-contain" />
+                <div className="w-12 h-12 rounded-xl bg-[#0a1628] flex items-center justify-center shadow-lg">
+                  <img src="/university-bus.png" alt="UniTrack" className="w-8 h-8 object-contain" />
+                </div>
               </motion.div>
             </div>
             </div>
