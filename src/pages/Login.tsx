@@ -105,7 +105,7 @@ export default function Login() {
             </motion.div>
             <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-xl animate-pulse" />
             <div className="relative w-24 h-24 rounded-3xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-2xl">
-              <Bus className="w-12 h-12 text-white" />
+              <img src="/university-bus.png" alt="UniTrack" className="w-14 h-14 object-contain" />
             </div>
           </motion.div>
 
@@ -164,7 +164,7 @@ export default function Login() {
               </motion.div>
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] opacity-20 blur-xl animate-pulse" />
               <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary))] to-[hsl(var(--accent))] flex items-center justify-center shadow-xl">
-                <Bus className="w-8 h-8 text-white" />
+                <img src="/university-bus.png" alt="UniTrack" className="w-10 h-10 object-contain" />
               </div>
             </motion.div>
             <motion.h1
