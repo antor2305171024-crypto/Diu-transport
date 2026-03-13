@@ -71,7 +71,7 @@ export default function SpaceBackground() {
       {/* Rotating space layer */}
       <motion.div
         className="absolute inset-[-20%]"
-        animate={{ rotate: -360 }}
+        animate={{ rotate: 360 }}
         transition={{ duration: 180, repeat: Infinity, ease: 'linear' }}
       >
         {/* Stars */}
