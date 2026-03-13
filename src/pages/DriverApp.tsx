@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound } from 'lucide-react';
+import { Bus, Power, PowerOff, Navigation, Wifi, WifiOff, ChevronRight, KeyRound, Locate } from 'lucide-react';
 import { SEAT_STATUSES } from '@/lib/types';
 import { toast } from 'sonner';
 import {
