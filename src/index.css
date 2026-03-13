@@ -337,12 +337,3 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-
-@keyframes orbit {
-  0% {
-    transform: rotate(0deg) translateX(min(42vw, 300px)) rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg) translateX(min(42vw, 300px)) rotate(-360deg);
-  }
-}

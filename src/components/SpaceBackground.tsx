@@ -86,24 +86,21 @@ export default function SpaceBackground() {
 
       </motion.div>
 
-      {/* Orbiting globe — elliptical path */}
-      <div
-        className="absolute"
-        style={{
-          top: '50%',
-          left: '50%',
-          width: 0,
-          height: 0,
+      {/* Single globe — loops left to right seamlessly */}
+      <motion.div
+        className="absolute left-0"
+        style={{ top: '18%' }}
+        initial={{ x: '-80px' }}
+        animate={{ x: ['-80px', 'calc(100vw + 80px)'] }}
+        transition={{
+          duration: 25,
+          repeat: Infinity,
+          ease: 'linear',
+          repeatDelay: 0,
         }}
       >
-        <div
-          style={{
-            animation: 'orbit 30s linear infinite',
-          }}
-        >
-          <EarthGlobe size="tiny" />
-        </div>
-      </div>
+        <EarthGlobe size="tiny" />
+      </motion.div>
 
     </div>
   );
