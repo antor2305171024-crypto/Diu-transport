@@ -1193,7 +1193,7 @@ export default function StudentMap() {
       <div className="absolute top-0 left-0 right-0 z-[1000] p-4">
         <div className="bg-background/40 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-2xl shadow-lg p-3 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#0a1628] flex items-center justify-center">
               <img src="/university-bus.png" alt="UniTrack" className="w-6 h-6 object-contain" />
             </div>
             <div>
