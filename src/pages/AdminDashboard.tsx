@@ -675,6 +675,9 @@ export default function AdminDashboard() {
               <TabsTrigger value="live" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(0_84%_60%/0.15)] text-destructive shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-destructive data-[state=active]:text-destructive-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
                 <Activity className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Live
               </TabsTrigger>
+              <TabsTrigger value="admins" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(200_80%_50%/0.15)] text-sky-500 shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-sky-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105">
+                <Shield className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Admins
+              </TabsTrigger>
             </TabsList>
           </div>
 
