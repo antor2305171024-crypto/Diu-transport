@@ -788,9 +788,10 @@ export default function StudentMap() {
         const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(searchQuery)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=en,bn&addressdetails=1`;
         const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(searchQuery)}&bbox=88.0,20.0,93.0,27.0&limit=5&lang=en&lat=${userLocation?.lat ?? 23.8103}&lon=${userLocation?.lng ?? 90.4125}`;
 
-        const [mapboxRes, nominatimRes] = await Promise.allSettled([
+        const [mapboxRes, nominatimRes, photonRes] = await Promise.allSettled([
           fetch(mapboxUrl),
           fetch(nominatimUrl),
+          fetch(photonUrl),
         ]);
 
         const results: Array<{ name: string; latitude: number; longitude: number; place_name: string }> = [];
@@ -825,6 +826,30 @@ export default function StudentMap() {
               results.push({
                 name: item.display_name.split(',')[0],
                 place_name: item.display_name,
+                latitude: lat,
+                longitude: lng,
+              });
+            }
+          }
+        }
+
+        // Parse Photon (Komoot) results — excellent for English place names
+        if (photonRes.status === 'fulfilled' && photonRes.value.ok) {
+          const data = await photonRes.value.json();
+          for (const f of (data.features || [])) {
+            const coords = f.geometry?.coordinates;
+            if (!coords) continue;
+            const lat = coords[1];
+            const lng = coords[0];
+            const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              const props = f.properties || {};
+              const name = props.name || props.street || props.city || '';
+              const parts = [name, props.city, props.district, props.state].filter(Boolean);
+              results.push({
+                name,
+                place_name: parts.join(', '),
                 latitude: lat,
                 longitude: lng,
               });
