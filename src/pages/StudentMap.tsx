@@ -859,7 +859,26 @@ export default function StudentMap() {
           }
         }
 
-        setGeocodeResults(results.slice(0, 8));
+        // Parse LocationIQ results — Google-like coverage for Bangladesh
+        if (locationIqRes.status === 'fulfilled' && locationIqRes.value.ok) {
+          const data = await locationIqRes.value.json();
+          for (const item of (Array.isArray(data) ? data : [])) {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                name: item.display_name?.split(',')[0] || '',
+                place_name: item.display_name || '',
+                latitude: lat,
+                longitude: lng,
+              });
+            }
+          }
+        }
+
+        setGeocodeResults(results.slice(0, 10));
       } catch (e) {
         console.warn('Geocoding failed:', e);
       }

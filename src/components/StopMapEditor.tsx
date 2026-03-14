@@ -593,7 +593,26 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
           }
         }
 
-        setSearchResults(results.slice(0, 8));
+        // Parse LocationIQ results — Google-like coverage for Bangladesh
+        if (locationIqRes.status === 'fulfilled' && locationIqRes.value.ok) {
+          const data = await locationIqRes.value.json();
+          for (const item of (Array.isArray(data) ? data : [])) {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                id: `liq-${item.place_id}`,
+                place_name: item.display_name || '',
+                text: item.display_name?.split(',')[0] || '',
+                center: [lng, lat],
+              });
+            }
+          }
+        }
+
+        setSearchResults(results.slice(0, 10));
         setShowSearchResults(results.length > 0);
       } catch {
         setSearchResults([]);
