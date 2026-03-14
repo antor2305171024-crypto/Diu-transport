@@ -31,6 +31,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error || !data?.length) return 'student';
 
     const roles = data.map((row) => row.role as AppRole);
+    if (roles.includes('super_admin')) return 'super_admin';
     if (roles.includes('admin')) return 'admin';
     if (roles.includes('driver')) return 'driver';
     return 'student';

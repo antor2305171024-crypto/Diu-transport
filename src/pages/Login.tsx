@@ -33,7 +33,7 @@ export default function Login() {
       .eq('user_id', userId)
       .maybeSingle();
 
-    if (data?.role === 'admin') return '/admin';
+    if (data?.role === 'super_admin' || data?.role === 'admin') return '/admin';
     if (data?.role === 'driver') return '/driver';
     return '/map';
   };

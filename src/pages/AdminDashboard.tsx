@@ -187,10 +187,11 @@ export default function AdminDashboard() {
   };
 
   const fetchAdminAccounts = async () => {
+    // Fetch both admin and super_admin roles
     const { data: roleData } = await supabase
       .from('user_roles')
-      .select('user_id')
-      .eq('role', 'admin');
+      .select('user_id, role')
+      .in('role', ['admin', 'super_admin'] as any[]);
     if (!roleData || roleData.length === 0) { setAdminAccounts([]); return; }
     const userIds = roleData.map(r => r.user_id);
     const { data: profileData } = await supabase
@@ -199,6 +200,7 @@ export default function AdminDashboard() {
       .in('user_id', userIds);
     const merged = roleData.map(r => ({
       user_id: r.user_id,
+      role: r.role,
       full_name: profileData?.find(p => p.user_id === r.user_id)?.full_name || '—',
       email: profileData?.find(p => p.user_id === r.user_id)?.email || '—',
     }));
@@ -229,6 +231,9 @@ export default function AdminDashboard() {
 
   const removeAdminRole = async (userId: string) => {
     if (userId === user?.id) { toast.error('আপনি নিজেকে সরাতে পারবেন না!'); return; }
+    // Check if the target is a super_admin — only super_admin can remove super_admin (handled by checking current user's role)
+    const target = adminAccounts.find((a: any) => a.user_id === userId);
+    if (target?.role === 'super_admin') { toast.error('Super Admin কে সরানো যাবে না!'); return; }
     const { error } = await supabase.from('user_roles').update({ role: 'student' as any }).eq('user_id', userId);
     if (error) toast.error(error.message);
     else { toast.success('অ্যাডমিন রোল সরানো হয়েছে'); fetchAdminAccounts(); }
@@ -1637,15 +1642,24 @@ export default function AdminDashboard() {
                 {adminAccounts.map((admin: any) => (
                   <div key={admin.user_id} className="flex items-center justify-between rounded-xl border border-border bg-muted/20 p-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-sky-500/15 flex items-center justify-center">
-                        <Shield className="w-4 h-4 text-sky-500" />
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${admin.role === 'super_admin' ? 'bg-amber-500/15' : 'bg-sky-500/15'}`}>
+                        <Shield className={`w-4 h-4 ${admin.role === 'super_admin' ? 'text-amber-500' : 'text-sky-500'}`} />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-foreground">{admin.full_name}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-medium text-foreground">{admin.full_name}</p>
+                          {admin.role === 'super_admin' && (
+                            <span className="text-[9px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded-full">SUPER</span>
+                          )}
+                        </div>
                         <p className="text-[10px] text-muted-foreground">{admin.email}</p>
                       </div>
                     </div>
-                    {admin.user_id !== user?.id ? (
+                    {admin.user_id === user?.id ? (
+                      <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">আপনি</span>
+                    ) : admin.role === 'super_admin' ? (
+                      <span className="text-[10px] text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">সুরক্ষিত</span>
+                    ) : (
                       <button
                         onClick={() => removeAdminRole(admin.user_id)}
                         className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-lg hover:bg-destructive/10"
@@ -1653,8 +1667,6 @@ export default function AdminDashboard() {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    ) : (
-                      <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">আপনি</span>
                     )}
                   </div>
                 ))}

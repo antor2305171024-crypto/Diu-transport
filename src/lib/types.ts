@@ -1,4 +1,4 @@
-export type AppRole = 'admin' | 'driver' | 'student';
+export type AppRole = 'super_admin' | 'admin' | 'driver' | 'student';
 
 export interface Profile {
   id: string;

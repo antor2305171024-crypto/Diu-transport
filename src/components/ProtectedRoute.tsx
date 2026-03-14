@@ -23,7 +23,7 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (requiredRole && role !== requiredRole && role !== 'admin') {
+  if (requiredRole && role !== requiredRole && role !== 'admin' && role !== 'super_admin') {
     return <Navigate to="/login" replace />;
   }
 
