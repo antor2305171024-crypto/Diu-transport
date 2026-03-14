@@ -31,6 +31,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [filterRouteId, setFilterRouteId] = useState<string>('all');
   const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number; autoName?: string }>>(new Map());
+  const [undoStack, setUndoStack] = useState<Map<string, { lat: number; lng: number; autoName?: string }>[]>([]);
+  const [redoStack, setRedoStack] = useState<Map<string, { lat: number; lng: number; autoName?: string }>[]>([]);
   const [saving, setSaving] = useState(false);
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [editName, setEditName] = useState('');
@@ -38,6 +40,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [deleting, setDeleting] = useState(false);
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
+  const stopsRef = useRef<RouteStop[]>(stops);
 
 
   // Search state
