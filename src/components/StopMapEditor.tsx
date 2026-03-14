@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, Plus, MapPin, Trash2, Loader2, Search, X } from 'lucide-react';
+import { Save, RotateCcw, Plus, MapPin, Trash2, Loader2, Search, X, Undo2, Redo2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import type { Route as RouteType, RouteStop } from '@/lib/types';
 import { MAPBOX_TOKEN, MAPBOX_STYLE, fetchRoadRoute, clearRouteCache } from '@/lib/routeService';
@@ -31,6 +31,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [mapLoaded, setMapLoaded] = useState(false);
   const [filterRouteId, setFilterRouteId] = useState<string>('all');
   const [pendingChanges, setPendingChanges] = useState<Map<string, { lat: number; lng: number; autoName?: string }>>(new Map());
+  const [undoStack, setUndoStack] = useState<Map<string, { lat: number; lng: number; autoName?: string }>[]>([]);
+  const [redoStack, setRedoStack] = useState<Map<string, { lat: number; lng: number; autoName?: string }>[]>([]);
   const [saving, setSaving] = useState(false);
   const [selectedStop, setSelectedStop] = useState<RouteStop | null>(null);
   const [editName, setEditName] = useState('');
@@ -38,6 +40,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [deleting, setDeleting] = useState(false);
   const prevFilterRef = useRef<string>(filterRouteId);
   const routeLinesRef = useRef<string[]>([]);
+  const stopsRef = useRef<RouteStop[]>(stops);
 
 
   // Search state
@@ -47,6 +50,44 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const [showSearchResults, setShowSearchResults] = useState(false);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchPreviewMarkerRef = useRef<mapboxgl.Marker | null>(null);
+
+  // Keep stopsRef in sync
+  useEffect(() => { stopsRef.current = stops; }, [stops]);
+
+  // Undo/Redo helpers
+  const pushPendingChange = useCallback((newChanges: Map<string, { lat: number; lng: number; autoName?: string }>) => {
+    setPendingChanges(prev => {
+      setUndoStack(stack => [...stack, prev]);
+      setRedoStack([]);
+      return newChanges;
+    });
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setUndoStack(stack => {
+      if (stack.length === 0) return stack;
+      const newStack = [...stack];
+      const prev = newStack.pop()!;
+      setPendingChanges(current => {
+        setRedoStack(rs => [...rs, current]);
+        return prev;
+      });
+      return newStack;
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setRedoStack(stack => {
+      if (stack.length === 0) return stack;
+      const newStack = [...stack];
+      const next = newStack.pop()!;
+      setPendingChanges(current => {
+        setUndoStack(us => [...us, current]);
+        return next;
+      });
+      return newStack;
+    });
+  }, []);
 
   const filteredStops = filterRouteId === 'all'
     ? stops
@@ -196,14 +237,15 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
 
   // Insert a new stop between existing ones
   const handleInsertStop = async (routeId: string, afterOrder: number, lat: number, lng: number) => {
-    const routeStops = stops.filter(s => s.route_id === routeId);
+    const currentStops = stopsRef.current;
+    const routeStops = currentStops.filter(s => s.route_id === routeId);
     const newOrder = afterOrder + 1;
 
     // Reverse geocode for auto-naming
     const autoName = await reverseGeocode(lat, lng);
     const stopName = autoName || `Stop ${newOrder}`;
 
-    // Shift all stops with order >= newOrder
+    // Shift all stops with order >= newOrder (descending to avoid conflicts)
     const toShift = routeStops.filter(s => s.stop_order >= newOrder).sort((a, b) => b.stop_order - a.stop_order);
     for (const s of toShift) {
       await supabase.from('route_stops').update({ stop_order: s.stop_order + 1 }).eq('id', s.id);
@@ -221,7 +263,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     if (error) {
       toast.error('Failed to add stop: ' + error.message);
     } else {
-      toast.success(`New stop added at position #${newOrder}. You can rename it in the stops list.`);
+      toast.success(`Stop #${newOrder} এ "${stopName}" যোগ হয়েছে, পরের stop গুলো auto-resequence হয়েছে ✓`);
       onStopsUpdated();
     }
   };
@@ -353,7 +395,10 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       marker.on('dragend', async () => {
         const lngLat = marker.getLngLat();
         const autoName = await reverseGeocode(lngLat.lat, lngLat.lng);
+        // Use pushPendingChange for undo/redo support
         setPendingChanges(prev => {
+          setUndoStack(stack => [...stack, prev]);
+          setRedoStack([]);
           const next = new Map(prev);
           next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng, autoName: autoName || undefined });
           return next;
@@ -510,6 +555,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
 
   const resetChanges = () => {
     setPendingChanges(new Map());
+    setUndoStack([]);
+    setRedoStack([]);
   };
 
   // === Place Search Logic (Hybrid: Mapbox + Nominatim like landing page) ===
@@ -709,11 +756,36 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   return (
     <div className="glass-card p-5">
       <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="font-bold text-foreground">Drag Stops to Adjust Positions</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Drag <span className="inline-block w-2.5 h-2.5 rounded-full border-2 border-dashed border-primary/70 bg-primary/30 align-middle mx-0.5" /> midpoints to add new stops
-          </p>
+        <div className="flex items-center gap-3">
+          <div>
+            <h3 className="font-bold text-foreground">Drag Stops to Adjust Positions</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Drag <span className="inline-block w-2.5 h-2.5 rounded-full border-2 border-dashed border-primary/70 bg-primary/30 align-middle mx-0.5" /> midpoints to add new stops
+            </p>
+          </div>
+          {/* Undo / Redo */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-lg"
+              onClick={handleUndo}
+              disabled={undoStack.length === 0}
+              title="Undo"
+            >
+              <Undo2 className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-lg"
+              onClick={handleRedo}
+              disabled={redoStack.length === 0}
+              title="Redo"
+            >
+              <Redo2 className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
         {pendingChanges.size > 0 && (
           <div className="flex items-center gap-2">
