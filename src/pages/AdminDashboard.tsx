@@ -187,10 +187,11 @@ export default function AdminDashboard() {
   };
 
   const fetchAdminAccounts = async () => {
+    // Fetch both admin and super_admin roles
     const { data: roleData } = await supabase
       .from('user_roles')
-      .select('user_id')
-      .eq('role', 'admin');
+      .select('user_id, role')
+      .in('role', ['admin', 'super_admin'] as any[]);
     if (!roleData || roleData.length === 0) { setAdminAccounts([]); return; }
     const userIds = roleData.map(r => r.user_id);
     const { data: profileData } = await supabase
@@ -199,6 +200,7 @@ export default function AdminDashboard() {
       .in('user_id', userIds);
     const merged = roleData.map(r => ({
       user_id: r.user_id,
+      role: r.role,
       full_name: profileData?.find(p => p.user_id === r.user_id)?.full_name || '—',
       email: profileData?.find(p => p.user_id === r.user_id)?.email || '—',
     }));
