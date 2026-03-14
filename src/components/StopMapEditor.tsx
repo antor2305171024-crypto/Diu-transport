@@ -526,15 +526,19 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       try {
         const bbox = '88.0,20.0,93.0,27.0';
         const mapboxUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=5&language=en,bn&types=poi,address,place,locality,neighborhood,district&proximity=90.4125,23.8103`;
-        const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=en,bn&addressdetails=1`;
+        const nominatimEnUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=en&addressdetails=1`;
+        const nominatimBnUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=bn&addressdetails=1`;
         const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&bbox=88.0,20.0,93.0,27.0&limit=5&lang=en&lat=23.8103&lon=90.4125`;
-        const locationIqUrl = `https://us1.locationiq.com/v1/search?key=pk.0f67c6fc0e06923afe87041b21343043&q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&accept-language=en,bn&viewbox=88.0,27.0,93.0,20.0&bounded=0&addressdetails=1`;
+        const locationIqEnUrl = `https://us1.locationiq.com/v1/search?key=pk.0f67c6fc0e06923afe87041b21343043&q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&accept-language=en&viewbox=88.0,27.0,93.0,20.0&bounded=0&addressdetails=1`;
+        const locationIqBnUrl = `https://us1.locationiq.com/v1/search?key=pk.0f67c6fc0e06923afe87041b21343043&q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&accept-language=bn&viewbox=88.0,27.0,93.0,20.0&bounded=0&addressdetails=1`;
 
-        const [mapboxRes, nominatimRes, photonRes, locationIqRes] = await Promise.allSettled([
+        const [mapboxRes, nominatimEnRes, nominatimBnRes, photonRes, locationIqEnRes, locationIqBnRes] = await Promise.allSettled([
           fetch(mapboxUrl),
-          fetch(nominatimUrl),
+          fetch(nominatimEnUrl),
+          fetch(nominatimBnUrl),
           fetch(photonUrl),
-          fetch(locationIqUrl),
+          fetch(locationIqEnUrl),
+          fetch(locationIqBnUrl),
         ]);
 
         const results: SearchResult[] = [];
