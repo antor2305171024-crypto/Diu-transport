@@ -237,14 +237,15 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
 
   // Insert a new stop between existing ones
   const handleInsertStop = async (routeId: string, afterOrder: number, lat: number, lng: number) => {
-    const routeStops = stops.filter(s => s.route_id === routeId);
+    const currentStops = stopsRef.current;
+    const routeStops = currentStops.filter(s => s.route_id === routeId);
     const newOrder = afterOrder + 1;
 
     // Reverse geocode for auto-naming
     const autoName = await reverseGeocode(lat, lng);
     const stopName = autoName || `Stop ${newOrder}`;
 
-    // Shift all stops with order >= newOrder
+    // Shift all stops with order >= newOrder (descending to avoid conflicts)
     const toShift = routeStops.filter(s => s.stop_order >= newOrder).sort((a, b) => b.stop_order - a.stop_order);
     for (const s of toShift) {
       await supabase.from('route_stops').update({ stop_order: s.stop_order + 1 }).eq('id', s.id);
@@ -262,7 +263,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
     if (error) {
       toast.error('Failed to add stop: ' + error.message);
     } else {
-      toast.success(`New stop added at position #${newOrder}. You can rename it in the stops list.`);
+      toast.success(`Stop #${newOrder} এ "${stopName}" যোগ হয়েছে, পরের stop গুলো auto-resequence হয়েছে ✓`);
       onStopsUpdated();
     }
   };
