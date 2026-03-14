@@ -525,12 +525,14 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       setIsSearching(true);
       try {
         const bbox = '88.0,20.0,93.0,27.0';
-        const mapboxUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=3&language=bn,en`;
-        const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=5&viewbox=88.0,27.0,93.0,20.0&bounded=1&accept-language=bn,en`;
+        const mapboxUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=5&language=en,bn&types=poi,address,place,locality,neighborhood,district&proximity=90.4125,23.8103`;
+        const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=en,bn&addressdetails=1`;
+        const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&bbox=88.0,20.0,93.0,27.0&limit=5&lang=en&lat=23.8103&lon=90.4125`;
 
-        const [mapboxRes, nominatimRes] = await Promise.allSettled([
+        const [mapboxRes, nominatimRes, photonRes] = await Promise.allSettled([
           fetch(mapboxUrl),
           fetch(nominatimUrl),
+          fetch(photonUrl),
         ]);
 
         const results: SearchResult[] = [];
@@ -562,6 +564,28 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
                 place_name: item.display_name,
                 text: item.display_name?.split(',')[0] || item.name || '',
                 center: [lng, lat],
+              });
+            }
+          }
+        }
+
+        // Parse Photon (Komoot) results — great for English place names
+        if (photonRes.status === 'fulfilled' && photonRes.value.ok) {
+          const data = await photonRes.value.json();
+          for (const f of (data.features || [])) {
+            const coords = f.geometry?.coordinates;
+            if (!coords) continue;
+            const key = `${coords[0].toFixed(4)},${coords[1].toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              const props = f.properties || {};
+              const name = props.name || props.street || props.city || '';
+              const parts = [name, props.city, props.district, props.state].filter(Boolean);
+              results.push({
+                id: `photon-${coords[0]}-${coords[1]}`,
+                place_name: parts.join(', '),
+                text: name,
+                center: [coords[0], coords[1]],
               });
             }
           }
