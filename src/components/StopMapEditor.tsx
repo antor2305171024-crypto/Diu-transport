@@ -394,18 +394,15 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
 
       marker.on('dragend', async () => {
         const lngLat = marker.getLngLat();
-        const autoName = await reverseGeocode(lngLat.lat, lngLat.lng);
-        // Use pushPendingChange for undo/redo support
+        // Keep existing stop name — don't auto-rename on drag
         setPendingChanges(prev => {
           setUndoStack(stack => [...stack, prev]);
           setRedoStack([]);
           const next = new Map(prev);
-          next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng, autoName: autoName || undefined });
+          next.set(stop.id, { lat: lngLat.lat, lng: lngLat.lng });
           return next;
         });
-        if (autoName) {
-          toast.info(`📍 "${autoName}" detected — will update name on Save`);
-        }
+        toast.info(`📍 Stop "${stop.name}" moved — Save to apply`);
       });
 
       markersRef.current.set(stop.id, marker);
