@@ -787,11 +787,13 @@ export default function StudentMap() {
         const mapboxUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(searchQuery)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=5&language=en,bn&types=poi,address,place,locality,neighborhood,district${proximity}`;
         const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(searchQuery)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=en,bn&addressdetails=1`;
         const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(searchQuery)}&bbox=88.0,20.0,93.0,27.0&limit=5&lang=en&lat=${userLocation?.lat ?? 23.8103}&lon=${userLocation?.lng ?? 90.4125}`;
+        const locationIqUrl = `https://us1.locationiq.com/v1/search?key=pk.0f67c6fc0e06923afe87041b21343043&q=${encodeURIComponent(searchQuery)}&format=json&countrycodes=bd&limit=8&accept-language=en,bn&viewbox=88.0,27.0,93.0,20.0&bounded=0&addressdetails=1`;
 
-        const [mapboxRes, nominatimRes, photonRes] = await Promise.allSettled([
+        const [mapboxRes, nominatimRes, photonRes, locationIqRes] = await Promise.allSettled([
           fetch(mapboxUrl),
           fetch(nominatimUrl),
           fetch(photonUrl),
+          fetch(locationIqUrl),
         ]);
 
         const results: Array<{ name: string; latitude: number; longitude: number; place_name: string }> = [];
@@ -857,7 +859,26 @@ export default function StudentMap() {
           }
         }
 
-        setGeocodeResults(results.slice(0, 8));
+        // Parse LocationIQ results — Google-like coverage for Bangladesh
+        if (locationIqRes.status === 'fulfilled' && locationIqRes.value.ok) {
+          const data = await locationIqRes.value.json();
+          for (const item of (Array.isArray(data) ? data : [])) {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            const key = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+            if (!seen.has(key)) {
+              seen.add(key);
+              results.push({
+                name: item.display_name?.split(',')[0] || '',
+                place_name: item.display_name || '',
+                latitude: lat,
+                longitude: lng,
+              });
+            }
+          }
+        }
+
+        setGeocodeResults(results.slice(0, 10));
       } catch (e) {
         console.warn('Geocoding failed:', e);
       }
