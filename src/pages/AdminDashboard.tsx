@@ -1642,15 +1642,24 @@ export default function AdminDashboard() {
                 {adminAccounts.map((admin: any) => (
                   <div key={admin.user_id} className="flex items-center justify-between rounded-xl border border-border bg-muted/20 p-3">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-sky-500/15 flex items-center justify-center">
-                        <Shield className="w-4 h-4 text-sky-500" />
+                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${admin.role === 'super_admin' ? 'bg-amber-500/15' : 'bg-sky-500/15'}`}>
+                        <Shield className={`w-4 h-4 ${admin.role === 'super_admin' ? 'text-amber-500' : 'text-sky-500'}`} />
                       </div>
                       <div>
-                        <p className="text-sm font-medium text-foreground">{admin.full_name}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-medium text-foreground">{admin.full_name}</p>
+                          {admin.role === 'super_admin' && (
+                            <span className="text-[9px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded-full">SUPER</span>
+                          )}
+                        </div>
                         <p className="text-[10px] text-muted-foreground">{admin.email}</p>
                       </div>
                     </div>
-                    {admin.user_id !== user?.id ? (
+                    {admin.user_id === user?.id ? (
+                      <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">আপনি</span>
+                    ) : admin.role === 'super_admin' ? (
+                      <span className="text-[10px] text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full">সুরক্ষিত</span>
+                    ) : (
                       <button
                         onClick={() => removeAdminRole(admin.user_id)}
                         className="text-muted-foreground hover:text-destructive transition-colors p-1.5 rounded-lg hover:bg-destructive/10"
@@ -1658,8 +1667,6 @@ export default function AdminDashboard() {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    ) : (
-                      <span className="text-[10px] text-muted-foreground bg-muted px-2 py-0.5 rounded-full">আপনি</span>
                     )}
                   </div>
                 ))}
