@@ -555,6 +555,8 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
 
   const resetChanges = () => {
     setPendingChanges(new Map());
+    setUndoStack([]);
+    setRedoStack([]);
   };
 
   // === Place Search Logic (Hybrid: Mapbox + Nominatim like landing page) ===
