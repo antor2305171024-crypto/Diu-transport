@@ -756,11 +756,36 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   return (
     <div className="glass-card p-5">
       <div className="flex items-center justify-between mb-4">
-        <div>
-          <h3 className="font-bold text-foreground">Drag Stops to Adjust Positions</h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Drag <span className="inline-block w-2.5 h-2.5 rounded-full border-2 border-dashed border-primary/70 bg-primary/30 align-middle mx-0.5" /> midpoints to add new stops
-          </p>
+        <div className="flex items-center gap-3">
+          <div>
+            <h3 className="font-bold text-foreground">Drag Stops to Adjust Positions</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Drag <span className="inline-block w-2.5 h-2.5 rounded-full border-2 border-dashed border-primary/70 bg-primary/30 align-middle mx-0.5" /> midpoints to add new stops
+            </p>
+          </div>
+          {/* Undo / Redo */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-lg"
+              onClick={handleUndo}
+              disabled={undoStack.length === 0}
+              title="Undo"
+            >
+              <Undo2 className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 rounded-lg"
+              onClick={handleRedo}
+              disabled={redoStack.length === 0}
+              title="Redo"
+            >
+              <Redo2 className="w-4 h-4" />
+            </Button>
+          </div>
         </div>
         {pendingChanges.size > 0 && (
           <div className="flex items-center gap-2">
