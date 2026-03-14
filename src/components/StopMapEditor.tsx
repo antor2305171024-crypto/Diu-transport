@@ -526,93 +526,127 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       try {
         const bbox = '88.0,20.0,93.0,27.0';
         const mapboxUrl = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&country=bd&bbox=${bbox}&limit=5&language=en,bn&types=poi,address,place,locality,neighborhood,district&proximity=90.4125,23.8103`;
-        const nominatimUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=en,bn&addressdetails=1`;
+        const nominatimEnUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=en&addressdetails=1`;
+        const nominatimBnUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&viewbox=88.0,27.0,93.0,20.0&accept-language=bn&addressdetails=1`;
         const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&bbox=88.0,20.0,93.0,27.0&limit=5&lang=en&lat=23.8103&lon=90.4125`;
-        const locationIqUrl = `https://us1.locationiq.com/v1/search?key=pk.0f67c6fc0e06923afe87041b21343043&q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&accept-language=en,bn&viewbox=88.0,27.0,93.0,20.0&bounded=0&addressdetails=1`;
+        const locationIqEnUrl = `https://us1.locationiq.com/v1/search?key=pk.0f67c6fc0e06923afe87041b21343043&q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&accept-language=en&viewbox=88.0,27.0,93.0,20.0&bounded=0&addressdetails=1`;
+        const locationIqBnUrl = `https://us1.locationiq.com/v1/search?key=pk.0f67c6fc0e06923afe87041b21343043&q=${encodeURIComponent(query)}&format=json&countrycodes=bd&limit=8&accept-language=bn&viewbox=88.0,27.0,93.0,20.0&bounded=0&addressdetails=1`;
 
-        const [mapboxRes, nominatimRes, photonRes, locationIqRes] = await Promise.allSettled([
+        const [mapboxRes, nominatimEnRes, nominatimBnRes, photonRes, locationIqEnRes, locationIqBnRes] = await Promise.allSettled([
           fetch(mapboxUrl),
-          fetch(nominatimUrl),
+          fetch(nominatimEnUrl),
+          fetch(nominatimBnUrl),
           fetch(photonUrl),
-          fetch(locationIqUrl),
+          fetch(locationIqEnUrl),
+          fetch(locationIqBnUrl),
         ]);
 
         const results: SearchResult[] = [];
-        const seen = new Set<string>();
+        const seen = new Map<string, number>();
+
+        const addResult = (result: SearchResult, isBn = false) => {
+          const key = `${result.center[0].toFixed(4)},${result.center[1].toFixed(4)}`;
+          if (seen.has(key)) {
+            if (isBn) {
+              const idx = seen.get(key)!;
+              const existing = results[idx];
+              if (existing.text && result.text && existing.text !== result.text && !existing.text.includes(result.text)) {
+                existing.text = `${existing.text} / ${result.text}`;
+              }
+            }
+            return;
+          }
+          seen.set(key, results.length);
+          results.push(result);
+        };
 
         // Parse Mapbox results
         if (mapboxRes.status === 'fulfilled' && mapboxRes.value.ok) {
           const data = await mapboxRes.value.json();
           for (const f of data.features || []) {
-            const key = `${f.center[0].toFixed(4)},${f.center[1].toFixed(4)}`;
-            if (!seen.has(key)) {
-              seen.add(key);
-              results.push({ id: f.id, place_name: f.place_name, text: f.text, center: f.center });
-            }
+            addResult({ id: f.id, place_name: f.place_name, text: f.text, center: f.center });
           }
         }
 
-        // Parse Nominatim results
-        if (nominatimRes.status === 'fulfilled' && nominatimRes.value.ok) {
-          const data = await nominatimRes.value.json();
+        // Parse Nominatim EN results
+        if (nominatimEnRes.status === 'fulfilled' && nominatimEnRes.value.ok) {
+          const data = await nominatimEnRes.value.json();
           for (const item of data) {
             const lat = parseFloat(item.lat);
             const lng = parseFloat(item.lon);
-            const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
-            if (!seen.has(key)) {
-              seen.add(key);
-              results.push({
-                id: `nom-${item.place_id}`,
-                place_name: item.display_name,
-                text: item.display_name?.split(',')[0] || item.name || '',
-                center: [lng, lat],
-              });
-            }
+            addResult({
+              id: `nom-${item.place_id}`,
+              place_name: item.display_name,
+              text: item.display_name?.split(',')[0] || item.name || '',
+              center: [lng, lat],
+            });
           }
         }
 
-        // Parse Photon (Komoot) results — great for English place names
+        // Parse Nominatim BN results — merge Bengali names
+        if (nominatimBnRes.status === 'fulfilled' && nominatimBnRes.value.ok) {
+          const data = await nominatimBnRes.value.json();
+          for (const item of data) {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            addResult({
+              id: `nom-bn-${item.place_id}`,
+              place_name: item.display_name,
+              text: item.display_name?.split(',')[0] || item.name || '',
+              center: [lng, lat],
+            }, true);
+          }
+        }
+
+        // Parse Photon results
         if (photonRes.status === 'fulfilled' && photonRes.value.ok) {
           const data = await photonRes.value.json();
           for (const f of (data.features || [])) {
             const coords = f.geometry?.coordinates;
             if (!coords) continue;
-            const key = `${coords[0].toFixed(4)},${coords[1].toFixed(4)}`;
-            if (!seen.has(key)) {
-              seen.add(key);
-              const props = f.properties || {};
-              const name = props.name || props.street || props.city || '';
-              const parts = [name, props.city, props.district, props.state].filter(Boolean);
-              results.push({
-                id: `photon-${coords[0]}-${coords[1]}`,
-                place_name: parts.join(', '),
-                text: name,
-                center: [coords[0], coords[1]],
-              });
-            }
+            const props = f.properties || {};
+            const name = props.name || props.street || props.city || '';
+            const parts = [name, props.city, props.district, props.state].filter(Boolean);
+            addResult({
+              id: `photon-${coords[0]}-${coords[1]}`,
+              place_name: parts.join(', '),
+              text: name,
+              center: [coords[0], coords[1]],
+            });
           }
         }
 
-        // Parse LocationIQ results — Google-like coverage for Bangladesh
-        if (locationIqRes.status === 'fulfilled' && locationIqRes.value.ok) {
-          const data = await locationIqRes.value.json();
+        // Parse LocationIQ EN results
+        if (locationIqEnRes.status === 'fulfilled' && locationIqEnRes.value.ok) {
+          const data = await locationIqEnRes.value.json();
           for (const item of (Array.isArray(data) ? data : [])) {
             const lat = parseFloat(item.lat);
             const lng = parseFloat(item.lon);
-            const key = `${lng.toFixed(4)},${lat.toFixed(4)}`;
-            if (!seen.has(key)) {
-              seen.add(key);
-              results.push({
-                id: `liq-${item.place_id}`,
-                place_name: item.display_name || '',
-                text: item.display_name?.split(',')[0] || '',
-                center: [lng, lat],
-              });
-            }
+            addResult({
+              id: `liq-${item.place_id}`,
+              place_name: item.display_name || '',
+              text: item.display_name?.split(',')[0] || '',
+              center: [lng, lat],
+            });
           }
         }
 
-        setSearchResults(results.slice(0, 10));
+        // Parse LocationIQ BN results — merge Bengali names
+        if (locationIqBnRes.status === 'fulfilled' && locationIqBnRes.value.ok) {
+          const data = await locationIqBnRes.value.json();
+          for (const item of (Array.isArray(data) ? data : [])) {
+            const lat = parseFloat(item.lat);
+            const lng = parseFloat(item.lon);
+            addResult({
+              id: `liq-bn-${item.place_id}`,
+              place_name: item.display_name || '',
+              text: item.display_name?.split(',')[0] || '',
+              center: [lng, lat],
+            }, true);
+          }
+        }
+
+        setSearchResults(results.slice(0, 12));
         setShowSearchResults(results.length > 0);
       } catch {
         setSearchResults([]);
