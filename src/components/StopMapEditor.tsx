@@ -51,6 +51,44 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchPreviewMarkerRef = useRef<mapboxgl.Marker | null>(null);
 
+  // Keep stopsRef in sync
+  useEffect(() => { stopsRef.current = stops; }, [stops]);
+
+  // Undo/Redo helpers
+  const pushPendingChange = useCallback((newChanges: Map<string, { lat: number; lng: number; autoName?: string }>) => {
+    setPendingChanges(prev => {
+      setUndoStack(stack => [...stack, prev]);
+      setRedoStack([]);
+      return newChanges;
+    });
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    setUndoStack(stack => {
+      if (stack.length === 0) return stack;
+      const newStack = [...stack];
+      const prev = newStack.pop()!;
+      setPendingChanges(current => {
+        setRedoStack(rs => [...rs, current]);
+        return prev;
+      });
+      return newStack;
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setRedoStack(stack => {
+      if (stack.length === 0) return stack;
+      const newStack = [...stack];
+      const next = newStack.pop()!;
+      setPendingChanges(current => {
+        setUndoStack(us => [...us, current]);
+        return next;
+      });
+      return newStack;
+    });
+  }, []);
+
   const filteredStops = filterRouteId === 'all'
     ? stops
     : stops.filter(s => s.route_id === filterRouteId);
