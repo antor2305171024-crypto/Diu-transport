@@ -433,8 +433,7 @@ export default function StopMapEditor({ routes, stops, onStopsUpdated }: Props) 
       const stop = stops.find(s => s.id === stopId);
       if (stop) affectedRouteIds.add(stop.route_id);
       const updateData: any = { latitude: pos.lat, longitude: pos.lng };
-      // Auto-rename if reverse geocoding found a name
-      if (pos.autoName) updateData.name = pos.autoName;
+      // Don't auto-rename existing stops — keep user-set names
       const { error } = await supabase
         .from('route_stops')
         .update(updateData)
