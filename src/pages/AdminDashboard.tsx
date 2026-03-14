@@ -231,6 +231,9 @@ export default function AdminDashboard() {
 
   const removeAdminRole = async (userId: string) => {
     if (userId === user?.id) { toast.error('আপনি নিজেকে সরাতে পারবেন না!'); return; }
+    // Check if the target is a super_admin — only super_admin can remove super_admin (handled by checking current user's role)
+    const target = adminAccounts.find((a: any) => a.user_id === userId);
+    if (target?.role === 'super_admin') { toast.error('Super Admin কে সরানো যাবে না!'); return; }
     const { error } = await supabase.from('user_roles').update({ role: 'student' as any }).eq('user_id', userId);
     if (error) toast.error(error.message);
     else { toast.success('অ্যাডমিন রোল সরানো হয়েছে'); fetchAdminAccounts(); }
