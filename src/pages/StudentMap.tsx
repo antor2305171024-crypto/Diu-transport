@@ -353,7 +353,7 @@ export default function StudentMap() {
             curve: 1.5,
           });
         }, 1700);
-      }, 8200); // 3000 + 2500 + 200ms buffer + 2500ms viewing time
+      }, 7200); // 3000 + 2500 + 200ms buffer + 1500ms viewing time
     } else {
       // No stops — fly directly to user location
       map.flyTo({
