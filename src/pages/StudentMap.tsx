@@ -196,17 +196,20 @@ export default function StudentMap() {
       rotationFrame = requestAnimationFrame(spinGlobe);
 
       // After 3 seconds of rotation, smoothly zoom in to Bangladesh
+      // (only if welcome flow hasn't already taken over with user location)
       setTimeout(() => {
         cancelAnimationFrame(rotationFrame);
-        map.flyTo({
-          center: [90.4125, 23.8103],
-          zoom: DEFAULT_ZOOM,
-          bearing: 0,
-          pitch: 0,
-          duration: 4000,
-          essential: true,
-          curve: 1.5,
-        });
+        if (!welcomeTriggeredRef.current) {
+          map.flyTo({
+            center: [90.4125, 23.8103],
+            zoom: DEFAULT_ZOOM,
+            bearing: 0,
+            pitch: 0,
+            duration: 4000,
+            essential: true,
+            curve: 1.5,
+          });
+        }
       }, 3000);
 
       setMapLoaded(true);
