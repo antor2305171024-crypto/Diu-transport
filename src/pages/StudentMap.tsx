@@ -308,26 +308,63 @@ export default function StudentMap() {
     welcomeTriggeredRef.current = true;
     setWelcomeStep('locating');
 
-    // NASA-style zoom: Earth view → user location
-    // First fly to general area at medium zoom
-    mapRef.current.flyTo({ 
-      center: [userLocation.lng, userLocation.lat], 
-      zoom: 5, 
-      duration: 3000,
-      essential: true,
-    });
+    const map = mapRef.current;
 
-    // Then zoom in closer after first animation
-    setTimeout(() => {
-      mapRef.current?.flyTo({ 
-        center: [userLocation.lng, userLocation.lat], 
-        zoom: 16, 
-        duration: 2500,
+    // Step 1: Zoom in from globe to show ALL routes (fitBounds to all stops)
+    const allStops = routesWithStops.flatMap(r => r.stops);
+    if (allStops.length > 0) {
+      const bounds = new mapboxgl.LngLatBounds();
+      allStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+      // First fly to regional view
+      map.flyTo({
+        center: bounds.getCenter(),
+        zoom: 5,
+        duration: 3000,
         essential: true,
       });
-    }, 3200);
 
-    // Step 2: After full zoom completes (~6s), show nearest buses
+      // Then fitBounds to show all route chips
+      setTimeout(() => {
+        map.fitBounds(bounds, {
+          padding: { top: 120, bottom: 200, left: 50, right: 50 },
+          maxZoom: 13,
+          duration: 2500,
+        });
+      }, 3200);
+
+      // Step 2: After showing all routes for 2.5s, slight zoom out then fly to user location
+      setTimeout(() => {
+        // Slight zoom out for dramatic effect
+        const currentZoom = map.getZoom();
+        map.flyTo({
+          center: map.getCenter(),
+          zoom: Math.max(currentZoom - 2, 8),
+          duration: 1500,
+          essential: true,
+        });
+
+        // Then zoom into user's live location
+        setTimeout(() => {
+          map.flyTo({
+            center: [userLocation.lng, userLocation.lat],
+            zoom: 16,
+            duration: 3000,
+            essential: true,
+            curve: 1.5,
+          });
+        }, 1700);
+      }, 8200); // 3000 + 2500 + 200ms buffer + 2500ms viewing time
+    } else {
+      // No stops — fly directly to user location
+      map.flyTo({
+        center: [userLocation.lng, userLocation.lat],
+        zoom: 16,
+        duration: 4000,
+        essential: true,
+      });
+    }
+
+    // Step 3: After full animation (~13s), show nearest buses
     setTimeout(() => {
       if (buses.length > 0 && userLocation) {
         const busesWithDist = buses.map(bus => {
@@ -350,11 +387,11 @@ export default function StudentMap() {
       }
       setWelcomeStep('show-buses');
 
-      // Step 3: After showing buses, prompt route selection
+      // Step 4: After showing buses, prompt route selection
       setTimeout(() => {
         setWelcomeStep('prompt-route');
       }, 5000);
-    }, 6000);
+    }, 13500);
   }, [userLocation, mapLoaded, buses, routesWithStops]);
 
   // Update nearby buses distances in real-time
