@@ -131,6 +131,7 @@ export default function StudentMap() {
   const [showArrivalTicker, setShowArrivalTicker] = useState(true);
   const [showActiveBuses, setShowActiveBuses] = useState(true);
   const [showBestBusPill, setShowBestBusPill] = useState(true);
+  const [busesLoadedOnce, setBusesLoadedOnce] = useState(false);
 
   // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
@@ -524,32 +525,38 @@ export default function StudentMap() {
   }, [selectedBus?.id, mapLoaded]);
 
   const fetchBuses = async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('bus_locations')
       .select('*, buses_public:bus_id(bus_number, capacity)')
       .eq('is_tracking', true);
 
-    if (data) {
-      const mapped: BusWithDetails[] = data.map((d: any) => {
+    if (error) {
+      setBusesLoadedOnce(true);
+      return;
+    }
+
+    const mapped: BusWithDetails[] = (data ?? []).map((d: any) => {
         const inferredBusNumber =
           d.buses_public?.bus_number ||
           (typeof d.driver_name === 'string' && d.driver_name.trim().length > 0
             ? d.driver_name.trim()
             : `Bus-${String(d.bus_id).slice(0, 4).toUpperCase()}`);
 
-        return {
-          ...d,
-          bus_number: inferredBusNumber,
-          capacity: d.buses_public?.capacity,
-          route_id: d.route_id,
-          driver_name: d.driver_name || undefined,
-        };
-      });
-      setBuses(mapped);
-      if (selectedBus) {
-        const updated = mapped.find(b => b.id === selectedBus.id);
-        if (updated) setSelectedBus(updated);
-      }
+      return {
+        ...d,
+        bus_number: inferredBusNumber,
+        capacity: d.buses_public?.capacity,
+        route_id: d.route_id,
+        driver_name: d.driver_name || undefined,
+      };
+    });
+
+    setBuses(mapped);
+    setBusesLoadedOnce(true);
+
+    if (selectedBus) {
+      const updated = mapped.find(b => b.id === selectedBus.id);
+      if (updated) setSelectedBus(updated);
     }
   };
 
@@ -810,6 +817,12 @@ export default function StudentMap() {
     const interval = setInterval(() => setUnifiedTickerIndex(i => (i + 1) % unifiedTickerItems.length), 3500);
     return () => clearInterval(interval);
   }, [unifiedTickerItems.length]);
+
+  useEffect(() => {
+    if (unifiedTickerIndex >= unifiedTickerItems.length) {
+      setUnifiedTickerIndex(0);
+    }
+  }, [unifiedTickerIndex, unifiedTickerItems.length]);
 
   // Keep legacy state refs
   const [tickerIndex] = useState(0);
@@ -1826,6 +1839,13 @@ export default function StudentMap() {
               </div>
             )}
           </div>
+          ) : !busesLoadedOnce ? (
+            <div className="glass-card px-5 py-3 text-center">
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <span className="text-lg leading-none">🛰️</span>
+                <span className="text-sm font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
+              </div>
+            </div>
           ) : (
             <div className="glass-card px-5 py-3 text-center">
               <div className="flex items-center gap-2 whitespace-nowrap">
