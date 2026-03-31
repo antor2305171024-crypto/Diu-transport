@@ -526,7 +526,7 @@ export default function StudentMap() {
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
-      .select('*, buses:bus_id(bus_number, capacity)')
+      .select('*, buses_public:bus_id(bus_number, capacity)')
       .eq('is_tracking', true);
 
     if (data) {
