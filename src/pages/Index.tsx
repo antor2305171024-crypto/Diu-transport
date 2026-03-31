@@ -76,7 +76,7 @@ export default function Index() {
           </button>
 
           <button
-            onClick={() => navigate('/login?role=driver')}
+            onClick={() => navigate('/driver')}
             className="group flex-1 flex items-center justify-center gap-3 px-6 py-4 rounded-2xl bg-white/[0.06] border border-white/[0.1] text-white font-semibold text-base hover:bg-white/[0.12] hover:border-white/[0.2] transition-all duration-300 backdrop-blur-sm"
           >
             <UserCog className="w-6 h-6" />
