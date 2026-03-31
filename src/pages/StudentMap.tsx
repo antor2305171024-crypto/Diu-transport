@@ -532,8 +532,8 @@ export default function StudentMap() {
     if (data) {
       const mapped: BusWithDetails[] = data.map((d: any) => ({
         ...d,
-        bus_number: d.buses?.bus_number,
-        capacity: d.buses?.capacity,
+        bus_number: d.buses_public?.bus_number,
+        capacity: d.buses_public?.capacity,
         route_id: d.route_id,
         driver_name: d.driver_name || undefined,
       }));
