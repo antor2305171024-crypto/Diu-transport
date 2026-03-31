@@ -1,16 +1,6 @@
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm } from '@/lib/types';
-
-interface BusWithDetails {
-  id: string;
-  latitude: number;
-  longitude: number;
-  speed: number;
-  seat_status: string;
-  bus_number?: string;
-  driver_name?: string;
-  route_id?: string;
-}
+import type { BusWithDetails } from '@/hooks/useBusAndRouteData';
 
 interface TickerItem {
   type: 'bus' | 'prediction';
