@@ -1,72 +1,39 @@
 
 
-## Plan: Enhanced Student Map with Arrival Predictions & Improved Bus Details
+## Plan: /driver Route কে Login ছাড়া Accessible করা
 
-### What exists now
-- OpenStreetMap + Leaflet.js map with OSRM road-following routes (already working)
-- Custom animated bus icons with color-coded seat status
-- Route filter chips, stop markers, route polylines
-- Basic bus detail panel (ETA, distance, capacity)
-- Best bus recommendation
+### সমস্যা
+বর্তমানে `/driver` route এ যেতে হলে Supabase auth login করতে হয়। Driver দের শুধু bus number + password দিয়ে access করা উচিত।
 
-### What needs to be added/improved
+### সমাধান
+Bus password-ই হবে driver authentication — Supabase user login লাগবে না।
 
-#### 1. Enhanced Bus Click Panel — Show more details
-Currently clicking a bus shows: bus number, seat status, ETA, distance, capacity.
-**Add**: driver name, current speed, nearest stop name + distance to it.
+---
 
-- Fetch driver name by joining `bus_locations.driver_id` → `profiles` table
-- Update `fetchBuses` query to include `profiles` via driver_id
-- Calculate nearest stop from `routesWithStops` data for each bus
-- Show speed in km/h from `bus.speed`
+### Changes
 
-#### 2. Bus Arrival Prediction Ticker
-A scrolling/animated notification bar at the bottom showing live predictions like:
-- "Bus-03 arriving in 4 minutes"
-- "Bus-05 arriving in 9 minutes"  
-- "Bus-02 almost full"
+**1. App.tsx — Remove ProtectedRoute from /driver**
+- `/driver` route থেকে `ProtectedRoute` wrapper সরিয়ে সরাসরি `<DriverApp />` render করা হবে।
 
-- Compute ETA from each active bus to the user's location
-- Show seat warnings for buses that are nearly full
-- Auto-rotating banner using framer-motion AnimatePresence
-- Only show when no bus is selected and buses exist
+**2. Edge Functions — Remove JWT requirement, use bus password instead**
 
-#### 3. Stop popups show distance from nearest bus
-When clicking a stop marker, show which bus is closest and how far away.
+- **`verify-bus-password/index.ts`**: JWT auth check সরানো হবে। শুধু bus_id + password verify করবে, কোনো login লাগবে না।
 
-### Technical approach
+- **`update-bus-location/index.ts`**: JWT auth check সরানো হবে। পরিবর্তে request body তে `bus_id` + `bus_password` নেবে এবং `verify_bus_password` RPC দিয়ে verify করবে। Verified হলেই location update হবে। `driver_id` field এ NULL যাবে (কারণ কোনো auth user নেই)।
 
-**File: `src/pages/StudentMap.tsx`**
+**3. DriverApp.tsx — Remove auth dependency**
+- `useAuth()` import ও `signOut` call সরানো হবে।
+- Logout button কে একটি simple "Exit" button এ পরিবর্তন করা হবে যা `/` তে navigate করবে।
+- `sendLocation` ও `stopTracking` calls এ `bus_password` পাঠানো হবে (state এ সংরক্ষিত bus password ব্যবহার করে)।
+- `verify-bus-password` invoke করার সময় anon key header manually set করা হবে (auth token ছাড়া)।
 
-1. Update `BusWithDetails` interface to include `driver_name?: string`
-2. Update `fetchBuses` to join profiles: `.select('*, buses:bus_id(bus_number, capacity), profiles:driver_id(full_name)')`
-3. Add helper `findNearestStop(bus, routesWithStops)` returning stop name + distance
-4. Add arrival prediction ticker component rendered above the bottom panel
-5. Enhance selected bus panel with driver name, speed, nearest stop info
-6. Enhance stop marker popups to show nearest bus distance
+**4. Edge Function config — Set verify_jwt = false**
+- `supabase/config.toml` এ driver-related functions এর জন্য `verify_jwt = false` সেট করা হবে, যাতে unauthenticated calls accept হয়।
 
-No database changes needed — all data already exists.
+---
 
-### UI Layout (bottom of screen, no bus selected)
-```text
-┌─────────────────────────────────┐
-│ 🚌 Bus-03 arriving in 4 min    │  ← auto-rotating ticker
-│ 🔴 Bus-02 almost full          │
-└─────────────────────────────────┘
-```
-
-### Selected bus panel additions
-```text
-┌─────────────────────────────────┐
-│  [Bus Icon]  Bus-03             │
-│              Driver: Rahim      │
-│              Seats Available    │
-├─────────┬──────────┬────────────┤
-│  4 min  │  2.3 km  │  35 km/h  │
-│  ETA    │  away    │  speed    │
-├─────────┴──────────┴────────────┤
-│  📍 Next stop: Shyamoli Square  │
-│     0.8 km away                 │
-└─────────────────────────────────┘
-```
+### Security
+- Bus password verification edge function এ server-side হচ্ছে — client শুধু password পাঠাচ্ছে।
+- প্রতিটি location update এ bus password re-verify হবে, তাই unauthorized update সম্ভব না।
+- Admin dashboard ও student map এ কোনো পরিবর্তন হবে না।
 
