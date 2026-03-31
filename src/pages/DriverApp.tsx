@@ -32,6 +32,14 @@ interface RouteOption {
   color: string | null;
 }
 
+const normalizeBusNumber = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/^bus\s*[- ]?/, '')
+    .replace(/[-\s]/g, '')
+    .replace(/^0+(\d+)$/, '$1');
+
 type DriverStep = 'select' | 'locating' | 'tracking';
 
 export default function DriverApp() {
@@ -429,8 +437,10 @@ export default function DriverApp() {
     if (!busPasswordInput.trim()) { toast.error('বাসের পাসওয়ার্ড দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
 
-    // Find existing bus - only admins can create buses
-    let matchedBus = buses.find((b: any) => b.bus_number.toLowerCase() === trimmed.toLowerCase());
+    const normalizedInput = normalizeBusNumber(trimmed);
+
+    // Find existing bus even if user enters spaces / dashes / Bus prefix differently
+    const matchedBus = buses.find((b) => normalizeBusNumber(b.bus_number) === normalizedInput);
 
     if (!matchedBus) {
       toast.error('এই নম্বরের কোনো বাস পাওয়া যায়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।');

@@ -11,11 +11,11 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { bus_id, password } = await req.json();
+    const { bus_id, bus_number, password } = await req.json();
 
-    if (!bus_id || !password) {
+    if ((!bus_id && !bus_number) || !password) {
       return new Response(
-        JSON.stringify({ verified: false, error: 'bus_id and password are required' }),
+        JSON.stringify({ verified: false, error: 'bus_id or bus_number and password are required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -24,8 +24,49 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    let resolvedBusId = bus_id;
+
+    if (!resolvedBusId && bus_number) {
+      const normalizedBusNumber = String(bus_number)
+        .trim()
+        .toLowerCase()
+        .replace(/^bus\s*[- ]?/, '')
+        .replace(/[-\s]/g, '')
+        .replace(/^0+(\d+)$/, '$1');
+
+      const { data: buses, error: busLookupError } = await adminClient
+        .from('buses')
+        .select('id, bus_number')
+        .eq('is_active', true);
+
+      if (busLookupError) {
+        return new Response(
+          JSON.stringify({ verified: false, error: 'Verification failed' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const matchedBus = buses?.find((bus) =>
+        String(bus.bus_number)
+          .trim()
+          .toLowerCase()
+          .replace(/^bus\s*[- ]?/, '')
+          .replace(/[-\s]/g, '')
+          .replace(/^0+(\d+)$/, '$1') === normalizedBusNumber
+      );
+
+      if (!matchedBus) {
+        return new Response(
+          JSON.stringify({ verified: false, error: 'Bus not found' }),
+          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      resolvedBusId = matchedBus.id;
+    }
+
     const { data: result, error: rpcError } = await adminClient.rpc('verify_bus_password', {
-      p_bus_id: bus_id,
+      p_bus_id: resolvedBusId,
       p_password: password.trim(),
     });
 
