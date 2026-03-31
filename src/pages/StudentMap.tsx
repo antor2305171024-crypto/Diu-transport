@@ -771,14 +771,25 @@ export default function StudentMap() {
           subText: getSeatLabel(bus.seat_status),
           bus,
           seatStatus: bus.seat_status,
-      });
-      items.push({
-        type: 'prediction',
-        icon: '⏱️',
-        text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`,
-        color: 'text-primary',
-        bus,
-      });
+        });
+        items.push({
+          type: 'prediction',
+          icon: '⏱️',
+          text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`,
+          color: 'text-primary',
+          bus,
+        });
+      } else {
+        items.push({
+          type: 'bus',
+          icon: '🚌',
+          text: `${bus.bus_number || 'Bus'} • Active`,
+          color: 'text-foreground',
+          subText: getSeatLabel(bus.seat_status),
+          bus,
+          seatStatus: bus.seat_status,
+        });
+      }
       const seatColor = getSeatColor(bus.seat_status);
       if (seatColor === 'red') {
         items.push({
