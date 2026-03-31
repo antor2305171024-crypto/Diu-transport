@@ -287,30 +287,7 @@ export default function StudentMap() {
     });
   }, [userLocation]);
 
-  // Fetch data
-  useEffect(() => {
-    fetchBuses();
-    fetchAnnouncements();
-    fetchRoutesWithStops();
-    const interval = setInterval(fetchBuses, 5000);
-
-    const routesChannel = supabase
-      .channel('routes-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'routes' }, () => {
-        clearRouteCache();
-        fetchRoutesWithStops();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'route_stops' }, () => {
-        clearRouteCache();
-        fetchRoutesWithStops();
-      })
-      .subscribe();
-
-    return () => {
-      clearInterval(interval);
-      supabase.removeChannel(routesChannel);
-    };
-  }, []);
+  // Data fetching is now handled by useBusAndRouteData hook
 
   // Welcome flow: trigger when map + routes are ready
   useEffect(() => {
