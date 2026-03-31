@@ -80,11 +80,20 @@ export default function DriverApp() {
   };
 
   const fetchOptions = async () => {
-    const [{ data: busData }, { data: routeData }] = await Promise.all([
-      supabase.from('buses_public').select('id, bus_number, capacity').eq('is_active', true).order('bus_number'),
+    const [{ data: busData, error: busError }, { data: routeData }] = await Promise.all([
+      supabase.functions.invoke('list-buses', { body: {} }),
       supabase.from('routes').select('id, name, color').eq('is_active', true),
     ]);
-    if (busData) setBuses(busData as any);
+
+    if (!busError && Array.isArray(busData)) {
+      const sortedBuses = [...busData].sort((a, b) => {
+        const numA = parseInt(String(a.bus_number).replace(/\D/g, '')) || 0;
+        const numB = parseInt(String(b.bus_number).replace(/\D/g, '')) || 0;
+        return numA - numB;
+      });
+      setBuses(sortedBuses as BusOption[]);
+    }
+
     if (routeData) {
       const sorted = routeData.sort((a, b) => {
         const numA = parseInt(a.name.replace(/\D/g, '')) || 0;
@@ -689,14 +698,7 @@ export default function DriverApp() {
                       <SelectValue placeholder="বাস বেছে নিন..." />
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
-                      {buses
-                        .slice()
-                        .sort((a, b) => {
-                          const numA = parseInt(a.bus_number.replace(/\D/g, '')) || 0;
-                          const numB = parseInt(b.bus_number.replace(/\D/g, '')) || 0;
-                          return numA - numB;
-                        })
-                        .map(bus => (
+                      {buses.map(bus => (
                           <SelectItem key={bus.id} value={bus.bus_number}>
                             <span className="flex items-center gap-2">
                               <span>🚌</span>
