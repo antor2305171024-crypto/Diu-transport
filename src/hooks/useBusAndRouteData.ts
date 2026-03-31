@@ -1,6 +1,7 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { clearRouteCache } from '@/lib/routeService';
+import type { BusLocation } from '@/lib/types';
 
 interface RouteWithStops {
   id: string;
@@ -17,20 +18,12 @@ interface RouteWithStops {
   }>;
 }
 
-interface BusWithDetails {
-  id: string;
-  bus_id?: string;
-  latitude: number;
-  longitude: number;
-  speed: number;
-  seat_status: string;
+export interface BusWithDetails extends BusLocation {
   bus_number?: string;
-  driver_name?: string;
+  route_name?: string;
   route_id?: string;
   capacity?: number;
-  heading?: number | null;
-  updated_at: string;
-  is_tracking: boolean;
+  driver_name?: string;
 }
 
 export function useBusAndRouteData() {
