@@ -42,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const applySession = (nextSession: Session | null) => {
       if (!isMounted) return;
+      setLoading(true);
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
     };

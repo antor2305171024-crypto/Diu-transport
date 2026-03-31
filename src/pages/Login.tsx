@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -18,7 +18,7 @@ export default function Login() {
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, user, role, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(window.location.search);
   const loginRole = searchParams.get('role') || 'student';
@@ -33,13 +33,26 @@ export default function Login() {
     const { data } = await supabase
       .from('user_roles')
       .select('role')
-      .eq('user_id', userId)
-      .maybeSingle();
+      .eq('user_id', userId);
 
-    if (data?.role === 'super_admin' || data?.role === 'admin') return '/admin';
-    if (data?.role === 'driver') return '/driver';
+    const roles = data?.map((row) => row.role) ?? [];
+
+    if (roles.includes('super_admin') || roles.includes('admin')) return '/admin';
+    if (roles.includes('driver')) return '/driver';
     return '/map';
   };
+
+  useEffect(() => {
+    if (authLoading || !user || !role) return;
+
+    const redirectPath = role === 'super_admin' || role === 'admin'
+      ? '/admin'
+      : role === 'driver'
+        ? '/driver'
+        : '/map';
+
+    navigate(redirectPath, { replace: true });
+  }, [authLoading, user, role, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
