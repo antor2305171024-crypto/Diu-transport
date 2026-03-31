@@ -114,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch (_) {
       // ignore errors
     }
-    window.location.href = '/login';
+    window.location.replace('/');
   };
 
   return (
