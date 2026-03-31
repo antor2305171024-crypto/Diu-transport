@@ -45,7 +45,7 @@ export default function Index() {
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-2 tracking-tight">
           Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
         </h1>
-        <p className="text-white/50 text-base sm:text-lg leading-relaxed mb-10">
+        <p className="text-white/50 text-sm sm:text-base leading-relaxed mb-6">
           Smart university bus tracking with real-time seat availability and AI-powered arrival predictions
         </p>
 
