@@ -23,21 +23,62 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const watchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocationGranted(true);
+    let watchId: number | null = null;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let mounted = true;
+
+    const startWatch = () => {
+      if (!mounted) return;
+      // Clear previous watch if any
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (!mounted) return;
+          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setLocationGranted(true);
+          setLocationLoading(false);
+        },
+        () => {
+          if (!mounted) return;
+          // On error, retry after 1.5s
+          retryTimer = setTimeout(startWatch, 1500);
+        },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+      );
+    };
+
+    // Listen for permission changes (e.g. user grants after prompt)
+    navigator.permissions?.query({ name: 'geolocation' as PermissionName }).then((perm) => {
+      if (!mounted) return;
+      perm.onchange = () => {
+        if (perm.state === 'granted') {
+          startWatch();
+        }
+      };
+      // Don't start if explicitly denied
+      if (perm.state !== 'denied') {
+        startWatch();
+      } else {
         setLocationLoading(false);
-      },
-      () => {
-        setLocationGranted(false);
-        setLocationLoading(false);
-      },
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
-    );
+      }
+    }).catch(() => {
+      // permissions API not supported, just start directly
+      startWatch();
+    });
+
+    // Also retry on window focus (e.g. user switches back to tab)
+    const onFocus = () => startWatch();
+    window.addEventListener('focus', onFocus);
 
     return () => {
-      navigator.geolocation.clearWatch(watchId);
+      mounted = false;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      if (retryTimer !== null) clearTimeout(retryTimer);
+      window.removeEventListener('focus', onFocus);
     };
   }, []);
 
