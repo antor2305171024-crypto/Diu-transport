@@ -6,6 +6,13 @@ export function useInactivityReload() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const hostname = window.location.hostname;
+    const isLovablePreview = hostname.includes('lovable.app') || hostname.includes('lovableproject.com');
+
+    if (isLovablePreview) {
+      return;
+    }
+
     const resetTimer = () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => {
