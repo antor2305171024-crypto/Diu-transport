@@ -20,6 +20,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+  const searchParams = new URLSearchParams(window.location.search);
+  const loginRole = searchParams.get('role') || 'student';
+  const isDriver = loginRole === 'driver';
 
   const getRedirectPathAfterSignIn = async () => {
     const { data: userData } = await supabase.auth.getUser();
