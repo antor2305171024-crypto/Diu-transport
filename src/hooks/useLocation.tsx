@@ -5,13 +5,15 @@ interface LocationContextType {
   userLocation: { lat: number; lng: number } | null;
   locationGranted: boolean;
   locationLoading: boolean;
+  locationError: 'denied' | 'unavailable' | 'timeout' | null;
   requestLocation: () => void;
 }
 
 const LocationContext = createContext<LocationContextType>({
   userLocation: null,
   locationGranted: false,
-  locationLoading: true,
+  locationLoading: false,
+  locationError: null,
   requestLocation: () => {},
 });
 
@@ -19,36 +21,81 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const routerLocation = useRouterLocation();
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationGranted, setLocationGranted] = useState(false);
-  const [locationLoading, setLocationLoading] = useState(true);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationError, setLocationError] = useState<'denied' | 'unavailable' | 'timeout' | null>(null);
   const resolved = useRef(false);
   const requested = useRef(false);
 
   const watchIdRef = useRef<number | null>(null);
   const lastUpdateRef = useRef<number>(0);
 
+  const clearWatch = useCallback(() => {
+    if (watchIdRef.current !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+  }, []);
+
   const apply = useCallback((p: GeolocationPosition) => {
     resolved.current = true;
+    requested.current = true;
     lastUpdateRef.current = Date.now();
     setUserLocation({ lat: p.coords.latitude, lng: p.coords.longitude });
     setLocationGranted(true);
     setLocationLoading(false);
+    setLocationError(null);
   }, []);
+
+  const syncPermissionState = useCallback((state: PermissionState) => {
+    if (state === 'granted') {
+      setLocationGranted(true);
+      setLocationError(null);
+      return;
+    }
+
+    setLocationGranted(false);
+    setLocationLoading(false);
+
+    if (state === 'prompt') {
+      setLocationError(null);
+      return;
+    }
+
+    clearWatch();
+    setUserLocation(null);
+    setLocationError('denied');
+  }, [clearWatch]);
 
   const handleLocationError = useCallback((err: GeolocationPositionError) => {
     console.warn('[Location] geolocation error:', err.message);
+    setLocationLoading(false);
+
     if (err.code === 1) {
+      clearWatch();
       setLocationGranted(false);
-      setLocationLoading(false);
+      setUserLocation(null);
+      setLocationError('denied');
+      return;
     }
-  }, []);
+
+    if (err.code === 2) {
+      setUserLocation(null);
+      setLocationError('unavailable');
+      return;
+    }
+
+    setLocationError('timeout');
+  }, [clearWatch]);
 
   const doFreshCheck = useCallback((options?: PositionOptions) => {
     if (!navigator.geolocation) {
       setLocationLoading(false);
+      setLocationError('unavailable');
       return;
     }
 
     setLocationLoading(true);
+    setLocationError(null);
     navigator.geolocation.getCurrentPosition(
       apply,
       handleLocationError,
@@ -62,83 +109,95 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   }, [apply, handleLocationError]);
 
   const startLocationTracking = useCallback((forceFresh = false) => {
-    if (!navigator.geolocation) { setLocationLoading(false); return; }
+    if (!navigator.geolocation) {
+      setLocationLoading(false);
+      setLocationError('unavailable');
+      return;
+    }
+
     if (!forceFresh && requested.current && resolved.current) return;
+
     requested.current = true;
     setLocationLoading(true);
+    setLocationError(null);
 
-    // Single getCurrentPosition — triggers browser permission prompt
     navigator.geolocation.getCurrentPosition(apply, handleLocationError, {
       enableHighAccuracy: true,
       maximumAge: forceFresh ? 0 : 30000,
       timeout: 10000,
     });
 
-    // Continuous tracking
-    if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
+    clearWatch();
     watchIdRef.current = navigator.geolocation.watchPosition(apply, handleLocationError, {
       enableHighAccuracy: true,
       maximumAge: forceFresh ? 0 : 10000,
       timeout: 15000,
     });
+  }, [apply, clearWatch, handleLocationError]);
 
-    // Permission changes
-    navigator.permissions?.query({ name: 'geolocation' as PermissionName }).then((perm) => {
-      perm.onchange = () => {
-        if (perm.state === 'granted' || perm.state === 'prompt') {
-          resolved.current = false;
-          doFreshCheck({ maximumAge: 0 });
-        } else {
-          setLocationGranted(false);
-          setLocationLoading(false);
-        }
-      };
-      if (perm.state === 'denied') {
-        setLocationGranted(false);
-        setLocationLoading(false);
-      }
+  useEffect(() => {
+    if (!navigator.geolocation) {
+      setLocationLoading(false);
+      setLocationError('unavailable');
+      return;
+    }
+
+    if (!navigator.permissions?.query) return;
+
+    let cancelled = false;
+    let permissionStatus: PermissionStatus | null = null;
+
+    navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
+      if (cancelled) return;
+
+      permissionStatus = perm;
+      const applyPermissionState = () => syncPermissionState(perm.state);
+      applyPermissionState();
+      perm.onchange = applyPermissionState;
     }).catch(() => {});
-  }, [apply, doFreshCheck, handleLocationError]);
 
-  // On visibility change or returning from inactivity — always do a fresh location check
+    return () => {
+      cancelled = true;
+      if (permissionStatus) permissionStatus.onchange = null;
+    };
+  }, [syncPermissionState]);
+
   useEffect(() => {
     const STALE_THRESHOLD = 2 * 60 * 1000; // 2 minutes
 
     const onVisible = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && locationGranted) {
         const staleDuration = Date.now() - lastUpdateRef.current;
-        // Always do a fresh check when returning
         doFreshCheck();
-        // If location is stale, restart full tracking
         if (staleDuration > STALE_THRESHOLD) {
           requested.current = false;
           resolved.current = false;
           setLocationLoading(true);
-          startLocationTracking();
+          startLocationTracking(true);
         }
       }
     };
+
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
-
-  // Auto-start location tracking when provider mounts
-  useEffect(() => {
-    startLocationTracking();
-    return () => {
-      if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
-    };
-  }, [startLocationTracking]);
+  }, [doFreshCheck, locationGranted, startLocationTracking]);
 
   useEffect(() => {
-    if (routerLocation.pathname !== '/map') return;
+    if (routerLocation.pathname !== '/map') {
+      clearWatch();
+      setLocationLoading(false);
+      return;
+    }
+
+    if (!locationGranted) return;
 
     requested.current = false;
     resolved.current = false;
     startLocationTracking(true);
-  }, [routerLocation.pathname, startLocationTracking]);
+  }, [clearWatch, locationGranted, routerLocation.pathname, startLocationTracking]);
 
-  // Public method — forces a fresh location check regardless of state
+  useEffect(() => () => clearWatch(), [clearWatch]);
+
   const requestLocation = useCallback(() => {
     requested.current = false;
     resolved.current = false;
@@ -146,7 +205,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   }, [startLocationTracking]);
 
   return (
-    <LocationContext.Provider value={{ userLocation, locationGranted, locationLoading, requestLocation }}>
+    <LocationContext.Provider value={{ userLocation, locationGranted, locationLoading, locationError, requestLocation }}>
       {children}
     </LocationContext.Provider>
   );

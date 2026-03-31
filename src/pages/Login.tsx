@@ -46,15 +46,6 @@ export default function Login() {
       const { error } = await signIn(email, password);
       if (error) {
         toast.error(error.message);
-      } else {
-        // Immediately request location permission on successful sign-in
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            () => {},
-            () => {},
-            { enableHighAccuracy: true, timeout: 5000 }
-          );
-        }
       }
     }
     setLoading(false);
