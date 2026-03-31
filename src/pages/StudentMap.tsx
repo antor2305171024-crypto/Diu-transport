@@ -713,15 +713,14 @@ export default function StudentMap() {
         });
       }
 
-      // Fit bounds
-      const shouldFitBounds = routeSelectionChanged && !selectedBusRef.current && (selectedRoute || !hasFitBoundsRef.current);
-      if (!cancelled && shouldFitBounds) {
+      // Fit bounds when route selection changes
+      if (!cancelled && routeSelectionChanged && !selectedBusRef.current) {
         const allRouteStops = routesToShow.flatMap(r => r.stops);
         if (allRouteStops.length > 0) {
           const bounds = new mapboxgl.LngLatBounds();
           allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
-          map.fitBounds(bounds, { padding: 80, maxZoom: 14 });
-          if (!selectedRoute) hasFitBoundsRef.current = true;
+          map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14, duration: 800 });
+          hasFitBoundsRef.current = true;
         }
       }
     };
