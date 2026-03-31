@@ -1969,20 +1969,20 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Speed legend */}
-      <div className="absolute bottom-6 right-4 z-[900] glass-card px-3 py-2 rounded-xl">
-        <p className="text-[9px] font-semibold text-muted-foreground mb-1">SPEED</p>
+      <div className="absolute bottom-4 sm:bottom-6 right-2 sm:right-4 z-[900] glass-card px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl">
+        <p className="text-[8px] sm:text-[9px] font-semibold text-muted-foreground mb-0.5 sm:mb-1">SPEED</p>
         <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ background: '#22c55e' }} />
-            <span className="text-[9px] text-foreground">{'>'} 30 km/h</span>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full" style={{ background: '#22c55e' }} />
+            <span className="text-[8px] sm:text-[9px] text-foreground">{'>'} 30 km/h</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ background: '#eab308' }} />
-            <span className="text-[9px] text-foreground">10-30 km/h</span>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full" style={{ background: '#eab308' }} />
+            <span className="text-[8px] sm:text-[9px] text-foreground">10-30 km/h</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ background: '#ef4444' }} />
-            <span className="text-[9px] text-foreground">{'<'} 10 / Stopped</span>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full" style={{ background: '#ef4444' }} />
+            <span className="text-[8px] sm:text-[9px] text-foreground">{'<'} 10 / Stopped</span>
           </div>
         </div>
       </div>
