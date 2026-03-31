@@ -752,7 +752,6 @@ export default function StudentMap() {
     sorted.forEach(bus => {
       const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude).toFixed(1);
       const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      // Bus info item
       items.push({
         type: 'bus',
         icon: '🚌',
@@ -762,7 +761,6 @@ export default function StudentMap() {
         bus,
         seatStatus: bus.seat_status,
       });
-      // Arrival prediction
       items.push({
         type: 'prediction',
         icon: '⏱️',
@@ -770,7 +768,6 @@ export default function StudentMap() {
         color: 'text-primary',
         bus,
       });
-      // Seat warning if red
       const seatColor = getSeatColor(bus.seat_status);
       if (seatColor === 'red') {
         items.push({
@@ -783,20 +780,8 @@ export default function StudentMap() {
       }
     });
 
-    // Add recommended bus item if exists
-    if (bestBus) {
-      const eta = calculateETA(bestBus.latitude, bestBus.longitude, userLocation.lat, userLocation.lng, bestBus.speed);
-      items.unshift({
-        type: 'prediction',
-        icon: '⭐',
-        text: `Recommended: ${bestBus.bus_number || 'Bus'} • ~${eta} min`,
-        color: 'text-warning',
-        bus: bestBus,
-      });
-    }
-
     return items;
-  }, [buses, userLocation, bestBus]);
+  }, [buses, userLocation]);
 
   useEffect(() => {
     if (unifiedTickerItems.length <= 1) return;
@@ -804,7 +789,7 @@ export default function StudentMap() {
     return () => clearInterval(interval);
   }, [unifiedTickerItems.length]);
 
-  // Keep legacy state for backward compat but unused now
+  // Keep legacy state refs
   const [tickerIndex] = useState(0);
   const predictions = useMemo(() => [] as Array<{ icon: string; text: string; color: string }>, []);
   const [activeBusIndex] = useState(0);
