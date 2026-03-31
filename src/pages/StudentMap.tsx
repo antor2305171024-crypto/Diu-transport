@@ -1910,7 +1910,8 @@ export default function StudentMap() {
                 <span className="text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
               </div>
             </div>
-          )}
+        )}
+          </div>
         </div>
       )}
 
