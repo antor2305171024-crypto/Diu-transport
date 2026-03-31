@@ -1923,6 +1923,55 @@ export default function StudentMap() {
         })()}
       </AnimatePresence>
 
+      {/* Route selection prompt popup */}
+      <AnimatePresence>
+        {welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedRoute && !selectedBus && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+            transition={{ type: 'spring', damping: 22, stiffness: 300 }}
+            className="absolute z-[1001] left-4 right-4 sm:left-auto sm:right-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[360px]"
+            style={{ top: routesWithStops.length > 0 ? '140px' : '90px' }}
+          >
+            <div className="bg-background/90 backdrop-blur-2xl border border-primary/30 rounded-2xl shadow-[0_8px_40px_rgba(0,0,0,0.25)] p-5 relative overflow-hidden">
+              {/* Decorative glow */}
+              <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
+              <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-accent/10 blur-2xl pointer-events-none" />
+
+              <div className="relative flex flex-col items-center text-center gap-3">
+                <motion.div
+                  animate={{ y: [0, -4, 0] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center"
+                >
+                  <Route className="w-6 h-6 text-primary" />
+                </motion.div>
+                <div>
+                  <h3 className="text-base font-bold text-foreground mb-1">রুট সিলেক্ট করুন</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    আপনি কোন রুটে যেতে চান সেটা উপরের রুট চিপ থেকে সিলেক্ট করুন
+                  </p>
+                </div>
+                <motion.div
+                  animate={{ y: [0, -3, 0] }}
+                  transition={{ duration: 1.5, repeat: Infinity }}
+                  className="flex items-center gap-1 text-xs text-primary font-medium"
+                >
+                  <span>👆</span>
+                  <span>উপরে রুট চিপে ক্লিক করুন</span>
+                </motion.div>
+                <button
+                  onClick={() => setRoutePromptDismissed(true)}
+                  className="mt-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  পরে দেখবো
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Speed legend */}
       <div className="absolute bottom-6 right-4 z-[900] glass-card px-3 py-2 rounded-xl">
