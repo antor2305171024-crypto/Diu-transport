@@ -526,14 +526,14 @@ export default function StudentMap() {
   const fetchBuses = async () => {
     const { data } = await supabase
       .from('bus_locations')
-      .select('*, buses:bus_id(bus_number, capacity)')
+      .select('*, buses_public:bus_id(bus_number, capacity)')
       .eq('is_tracking', true);
 
     if (data) {
       const mapped: BusWithDetails[] = data.map((d: any) => ({
         ...d,
-        bus_number: d.buses?.bus_number,
-        capacity: d.buses?.capacity,
+        bus_number: d.buses_public?.bus_number,
+        capacity: d.buses_public?.capacity,
         route_id: d.route_id,
         driver_name: d.driver_name || undefined,
       }));
