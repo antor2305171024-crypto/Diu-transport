@@ -739,7 +739,7 @@ export default function StudentMap() {
   // Unified bottom ticker - combines bus info + arrival predictions
   const [unifiedTickerIndex, setUnifiedTickerIndex] = useState(0);
   const unifiedTickerItems = useMemo(() => {
-    if (!userLocation || buses.length === 0) return [];
+    if (buses.length === 0) return [];
     const items: Array<{
       type: 'bus' | 'prediction';
       icon: string;
@@ -750,32 +750,46 @@ export default function StudentMap() {
       seatStatus?: string;
     }> = [];
 
-    // Sort buses by distance
-    const sorted = [...buses].sort((a, b) => {
-      const dA = getDistanceKm(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
-      const dB = getDistanceKm(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
-      return dA - dB;
-    });
+    // Sort buses by distance if user location available, otherwise by bus_number
+    const sorted = userLocation
+      ? [...buses].sort((a, b) => {
+          const dA = getDistanceKm(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
+          const dB = getDistanceKm(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
+          return dA - dB;
+        })
+      : [...buses];
 
     sorted.forEach(bus => {
-      const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude).toFixed(1);
-      const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      items.push({
-        type: 'bus',
-        icon: '🚌',
-        text: `${bus.bus_number || 'Bus'} • ${dist} km • ~${eta} min`,
-        color: 'text-foreground',
-        subText: getSeatLabel(bus.seat_status),
-        bus,
-        seatStatus: bus.seat_status,
-      });
-      items.push({
-        type: 'prediction',
-        icon: '⏱️',
-        text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`,
-        color: 'text-primary',
-        bus,
-      });
+      if (userLocation) {
+        const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude).toFixed(1);
+        const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
+        items.push({
+          type: 'bus',
+          icon: '🚌',
+          text: `${bus.bus_number || 'Bus'} • ${dist} km • ~${eta} min`,
+          color: 'text-foreground',
+          subText: getSeatLabel(bus.seat_status),
+          bus,
+          seatStatus: bus.seat_status,
+        });
+        items.push({
+          type: 'prediction',
+          icon: '⏱️',
+          text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`,
+          color: 'text-primary',
+          bus,
+        });
+      } else {
+        items.push({
+          type: 'bus',
+          icon: '🚌',
+          text: `${bus.bus_number || 'Bus'} • Active`,
+          color: 'text-foreground',
+          subText: getSeatLabel(bus.seat_status),
+          bus,
+          seatStatus: bus.seat_status,
+        });
+      }
       const seatColor = getSeatColor(bus.seat_status);
       if (seatColor === 'red') {
         items.push({
