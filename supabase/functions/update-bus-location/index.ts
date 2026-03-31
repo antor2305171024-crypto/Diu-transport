@@ -13,56 +13,22 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-    // Authenticate the caller
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader?.startsWith("Bearer ")) {
-      return new Response(JSON.stringify({ error: "Unauthorized: missing token" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const authClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } = await authClient.auth.getClaims(token);
-    if (claimsError || !claimsData?.claims) {
-      return new Response(JSON.stringify({ error: "Unauthorized: invalid token" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const userId = claimsData.claims.sub;
-    // Block anon-key calls: sub must be a real user ID
-    if (!userId || typeof userId !== "string" || userId.length < 10) {
-      return new Response(JSON.stringify({ error: "Unauthorized: user identity required" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Use service role for DB operations
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
-    const { bus_id, route_id, latitude, longitude, seat_status, driver_name, is_tracking, speed } = await req.json();
+    const { bus_id, bus_password, route_id, latitude, longitude, seat_status, driver_name, is_tracking, speed } = await req.json();
 
     if (!bus_id) throw new Error("bus_id is required");
+    if (!bus_password) throw new Error("bus_password is required");
 
-    // Verify bus exists and is active
-    const { data: bus } = await adminClient
-      .from("buses")
-      .select("id")
-      .eq("id", bus_id)
-      .eq("is_active", true)
-      .maybeSingle();
+    // Verify bus password server-side
+    const { data: passwordValid, error: pwError } = await adminClient.rpc('verify_bus_password', {
+      p_bus_id: bus_id,
+      p_password: bus_password.trim(),
+    });
 
-    if (!bus) {
-      return new Response(JSON.stringify({ error: "Invalid or inactive bus" }), {
+    if (pwError || passwordValid !== true) {
+      return new Response(JSON.stringify({ error: "Invalid bus password" }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -84,7 +50,7 @@ Deno.serve(async (req) => {
       driver_name: driver_name || null,
       is_tracking: is_tracking ?? true,
       speed: speed ?? 0,
-      driver_id: userId,
+      driver_id: null,
     };
 
     if (existing) {
@@ -108,7 +74,7 @@ Deno.serve(async (req) => {
         longitude,
         seat_status: seat_status || null,
         speed: speed ?? 0,
-        driver_id: userId,
+        driver_id: null,
       });
     }
 

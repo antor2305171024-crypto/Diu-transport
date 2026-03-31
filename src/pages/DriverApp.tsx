@@ -390,6 +390,7 @@ export default function DriverApp() {
       await supabase.functions.invoke('update-bus-location', {
         body: {
           bus_id: selectedBusId,
+          bus_password: busPasswordInput.trim(),
           route_id: selectedRouteId || null,
           latitude: currentLocation?.lat || 0,
           longitude: currentLocation?.lng || 0,
