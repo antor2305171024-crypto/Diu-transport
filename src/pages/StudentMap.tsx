@@ -132,8 +132,9 @@ export default function StudentMap() {
   const [showActiveBuses, setShowActiveBuses] = useState(true);
   const [showBestBusPill, setShowBestBusPill] = useState(true);
 
-  // Welcome flow states (disabled - buses show directly on map)
+  // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
+  const [routePromptDismissed, setRoutePromptDismissed] = useState(false);
   const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
   const welcomeTriggeredRef = useRef(false);
 
@@ -357,7 +358,7 @@ export default function StudentMap() {
       });
     }
 
-    // Step 3: After full animation (~13s), show nearest buses
+    // Step 3: After full animation (~13s), show nearest buses and prompt route
     setTimeout(() => {
       if (buses.length > 0 && userLocation) {
         const busesWithDist = buses.map(bus => {
@@ -378,12 +379,7 @@ export default function StudentMap() {
         busesWithDist.sort((a, b) => a.distance - b.distance);
         setNearbyBuses(busesWithDist.slice(0, 5));
       }
-      setWelcomeStep('show-buses');
-
-      // Step 4: After showing buses, prompt route selection
-      setTimeout(() => {
-        setWelcomeStep('prompt-route');
-      }, 5000);
+      setWelcomeStep('prompt-route');
     }, 13500);
   }, [userLocation, mapLoaded, buses, routesWithStops]);
 
@@ -1265,30 +1261,30 @@ export default function StudentMap() {
       )}
 
       {/* Top bar */}
-      <div className="absolute top-0 left-0 right-0 z-[1000] p-4">
-        <div className="bg-background/40 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-2xl shadow-lg p-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-16 h-16 rounded-2xl bg-[#0a1628] flex items-center justify-center">
-              <img src="/university-bus.png" alt="UniTrack" className="w-11 h-11 object-contain" />
+      <div className="absolute top-0 left-0 right-0 z-[1000] p-2 sm:p-4">
+        <div className="bg-background/40 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-2xl shadow-lg p-2 sm:p-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-[#0a1628] flex items-center justify-center shrink-0">
+              <img src="/university-bus.png" alt="UniTrack" className="w-7 h-7 sm:w-11 sm:h-11 object-contain" />
             </div>
             <div>
-              <h1 className="font-bold text-foreground text-sm">UniTrack</h1>
-              <p className="text-xs text-muted-foreground">{buses.length} buses active</p>
+              <h1 className="font-bold text-foreground text-xs sm:text-sm">UniTrack</h1>
+              <p className="text-[10px] sm:text-xs text-muted-foreground">{buses.length} buses active</p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-xl"
+              className="relative rounded-xl w-8 h-8 sm:w-10 sm:h-10"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
-              <Route className="w-5 h-5" />
+              <Route className="w-4 h-4 sm:w-5 sm:h-5" />
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-xl"
+              className="relative rounded-xl w-8 h-8 sm:w-10 sm:h-10"
               onClick={() => {
                 if (!showAnnouncements) {
                   const ids = announcements.map(a => a.id);
@@ -1299,7 +1295,7 @@ export default function StudentMap() {
                 setShowRouteSearch(false);
               }}
             >
-              <Bell className="w-5 h-5" />
+              <Bell className="w-4 h-4 sm:w-5 sm:h-5" />
               {(() => {
                 const unread = announcements.filter(a => !readAnnouncementIds.has(a.id)).length;
                 return unread > 0 ? (
@@ -1309,11 +1305,11 @@ export default function StudentMap() {
                 ) : null;
               })()}
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-xl" onClick={toggleTheme}>
-              {theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            <Button variant="ghost" size="icon" className="rounded-xl w-8 h-8 sm:w-10 sm:h-10" onClick={toggleTheme}>
+              {theme === 'dark' ? <Sun className="w-4 h-4 sm:w-5 sm:h-5" /> : <Moon className="w-4 h-4 sm:w-5 sm:h-5" />}
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-xl" onClick={signOut}>
-              <LogOut className="w-5 h-5" />
+            <Button variant="ghost" size="icon" className="rounded-xl w-8 h-8 sm:w-10 sm:h-10" onClick={signOut}>
+              <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
             </Button>
           </div>
         </div>
@@ -1327,7 +1323,7 @@ export default function StudentMap() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.05, type: 'spring', stiffness: 260, damping: 20 }}
                 whileTap={{ scale: 0.92 }}
-                onClick={() => setSelectedRoute(null)}
+                onClick={() => { setSelectedRoute(null); setRoutePromptDismissed(true); }}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   !selectedRoute ? 'bg-primary text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                 }`}
@@ -1342,7 +1338,7 @@ export default function StudentMap() {
                   transition={{ duration: 0.35, delay: 0.08 * (index + 1), type: 'spring', stiffness: 260, damping: 20 }}
                   whileTap={{ scale: 0.92 }}
                   whileHover={{ scale: 1.05, y: -1 }}
-                  onClick={() => setSelectedRoute(selectedRoute === route.id ? null : route.id)}
+                  onClick={() => { setSelectedRoute(selectedRoute === route.id ? null : route.id); setRoutePromptDismissed(true); }}
                   className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                     selectedRoute === route.id ? 'text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                   }`}
@@ -1922,22 +1918,71 @@ export default function StudentMap() {
         })()}
       </AnimatePresence>
 
+      {/* Route selection prompt popup */}
+      <AnimatePresence>
+        {welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedRoute && !selectedBus && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.9, y: 20 }}
+            transition={{ type: 'spring', damping: 22, stiffness: 300 }}
+            className="absolute z-[1001] left-4 right-4 sm:left-auto sm:right-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[360px]"
+            style={{ top: routesWithStops.length > 0 ? '140px' : '90px' }}
+          >
+            <div className="bg-background/90 backdrop-blur-2xl border border-primary/30 rounded-2xl shadow-[0_8px_40px_rgba(0,0,0,0.25)] p-5 relative overflow-hidden">
+              {/* Decorative glow */}
+              <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
+              <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-accent/10 blur-2xl pointer-events-none" />
+
+              <div className="relative flex flex-col items-center text-center gap-3">
+                <motion.div
+                  animate={{ y: [0, -4, 0] }}
+                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  className="w-12 h-12 rounded-full bg-primary/15 flex items-center justify-center"
+                >
+                  <Route className="w-6 h-6 text-primary" />
+                </motion.div>
+                <div>
+                  <h3 className="text-base font-bold text-foreground mb-1">রুট সিলেক্ট করুন</h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    আপনি কোন রুটে যেতে চান সেটা উপরের রুট চিপ থেকে সিলেক্ট করুন
+                  </p>
+                </div>
+                <motion.div
+                  animate={{ y: [0, -3, 0] }}
+                  transition={{ duration: 1.5, repeat: Infinity }}
+                  className="flex items-center gap-1 text-xs text-primary font-medium"
+                >
+                  <span>👆</span>
+                  <span>উপরে রুট চিপে ক্লিক করুন</span>
+                </motion.div>
+                <button
+                  onClick={() => setRoutePromptDismissed(true)}
+                  className="mt-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  পরে দেখবো
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Speed legend */}
-      <div className="absolute bottom-6 right-4 z-[900] glass-card px-3 py-2 rounded-xl">
-        <p className="text-[9px] font-semibold text-muted-foreground mb-1">SPEED</p>
+      <div className="absolute bottom-4 sm:bottom-6 right-2 sm:right-4 z-[900] glass-card px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl">
+        <p className="text-[8px] sm:text-[9px] font-semibold text-muted-foreground mb-0.5 sm:mb-1">SPEED</p>
         <div className="flex flex-col gap-0.5">
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ background: '#22c55e' }} />
-            <span className="text-[9px] text-foreground">{'>'} 30 km/h</span>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full" style={{ background: '#22c55e' }} />
+            <span className="text-[8px] sm:text-[9px] text-foreground">{'>'} 30 km/h</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ background: '#eab308' }} />
-            <span className="text-[9px] text-foreground">10-30 km/h</span>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full" style={{ background: '#eab308' }} />
+            <span className="text-[8px] sm:text-[9px] text-foreground">10-30 km/h</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full" style={{ background: '#ef4444' }} />
-            <span className="text-[9px] text-foreground">{'<'} 10 / Stopped</span>
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <span className="w-1.5 sm:w-2 h-1.5 sm:h-2 rounded-full" style={{ background: '#ef4444' }} />
+            <span className="text-[8px] sm:text-[9px] text-foreground">{'<'} 10 / Stopped</span>
           </div>
         </div>
       </div>
