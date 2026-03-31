@@ -732,7 +732,7 @@ export default function StudentMap() {
     return () => {
       cancelled = true;
     };
-  }, [routesWithStops, selectedRoute, mapLoaded]);
+  }, [routesWithStops, selectedRoute, mapLoaded, introDone]);
 
   // Nearest stop helpers
   const findNearestStop = (bus: BusWithDetails) => {
