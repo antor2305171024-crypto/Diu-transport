@@ -487,8 +487,8 @@ export default function StudentMap() {
       }
     });
 
-    // Fit bounds to include buses on first load
-    if (visibleBuses.length > 0 && !busFitDoneRef.current) {
+    // Fit bounds to include buses on first load — only after intro is done
+    if (visibleBuses.length > 0 && !busFitDoneRef.current && introDone) {
       busFitDoneRef.current = true;
       const bounds = new mapboxgl.LngLatBounds();
       visibleBuses.forEach(b => bounds.extend([b.longitude, b.latitude]));
@@ -498,7 +498,7 @@ export default function StudentMap() {
         map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14 });
       }
     }
-  }, [buses, selectedRoute, mapLoaded]);
+  }, [buses, selectedRoute, mapLoaded, introDone]);
 
   // Keep a ref of latest buses data for click handlers
   const busesDataRef = useRef<BusWithDetails[]>([]);
