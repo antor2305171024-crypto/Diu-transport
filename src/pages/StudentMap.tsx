@@ -358,7 +358,7 @@ export default function StudentMap() {
       });
     }
 
-    // Step 3: After full animation (~13s), show nearest buses
+    // Step 3: After full animation (~13s), show nearest buses and prompt route
     setTimeout(() => {
       if (buses.length > 0 && userLocation) {
         const busesWithDist = buses.map(bus => {
@@ -379,12 +379,7 @@ export default function StudentMap() {
         busesWithDist.sort((a, b) => a.distance - b.distance);
         setNearbyBuses(busesWithDist.slice(0, 5));
       }
-      setWelcomeStep('show-buses');
-
-      // Step 4: After showing buses, prompt route selection
-      setTimeout(() => {
-        setWelcomeStep('prompt-route');
-      }, 5000);
+      setWelcomeStep('prompt-route');
     }, 13500);
   }, [userLocation, mapLoaded, buses, routesWithStops]);
 
