@@ -1916,72 +1916,25 @@ export default function StudentMap() {
       {/* Route selection prompt popup */}
       <AnimatePresence>
         {welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedRoute && !selectedBus && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="fixed inset-0 z-[1000] bg-black/30 backdrop-blur-sm"
-              onClick={() => setRoutePromptDismissed(true)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.85, y: 30 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.85, y: 30 }}
-              transition={{ type: 'spring', damping: 20, stiffness: 280 }}
-              className="absolute z-[1001] left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-[520px] md:w-[580px]"
-              style={{ top: routesWithStops.length > 0 ? '140px' : '90px' }}
-            >
-              <div className="bg-background/95 backdrop-blur-2xl border border-primary/30 rounded-2xl shadow-[0_8px_40px_rgba(0,0,0,0.3)] p-4 sm:p-5 relative overflow-hidden">
-                {/* Decorative glow */}
-                <div className="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-primary/10 blur-2xl pointer-events-none" />
-                <div className="absolute -bottom-8 -left-8 w-24 h-24 rounded-full bg-accent/10 blur-2xl pointer-events-none" />
-
-                {/* Close button */}
-                <button
-                  onClick={() => setRoutePromptDismissed(true)}
-                  className="absolute top-3 right-3 w-7 h-7 rounded-full bg-muted/60 flex items-center justify-center hover:bg-muted transition-colors z-10"
-                >
-                  <X className="w-3.5 h-3.5 text-muted-foreground" />
-                </button>
-
-                <div className="relative flex items-center gap-4 sm:gap-5">
-                  <motion.div
-                    animate={{ y: [0, -4, 0] }}
-                    transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/15 flex items-center justify-center shrink-0"
-                  >
-                    <Route className="w-7 h-7 sm:w-8 sm:h-8 text-primary" />
-                  </motion.div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-base sm:text-lg font-bold text-foreground mb-1">রুট সিলেক্ট করুন</h3>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                      আপনি কোন রুটে যেতে চান সেটা উপরের রুট চিপ থেকে সিলেক্ট করুন
-                    </p>
-                    <motion.div
-                      animate={{ y: [0, -2, 0] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                      className="flex items-center gap-1.5 text-xs text-primary font-medium mt-2"
-                    >
-                      <span>👆</span>
-                      <span>উপরে রুট চিপে ক্লিক করুন</span>
-                    </motion.div>
-                  </div>
-                </div>
-
-                <div className="relative mt-3 flex justify-center">
-                  <button
-                    onClick={() => setRoutePromptDismissed(true)}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors px-4 py-1.5 rounded-lg hover:bg-muted/50"
-                  >
-                    পরে দেখবো
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </>
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: [0, 1, 1, 0], y: [-8, 0, 0, -8] }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 4, times: [0, 0.1, 0.85, 1], repeat: Infinity, repeatDelay: 1 }}
+            className="absolute z-[1001] left-1/2 -translate-x-1/2"
+            style={{ top: routesWithStops.length > 0 ? '110px' : '76px' }}
+          >
+            <div className="bg-background/80 backdrop-blur-md border border-border/50 rounded-xl shadow-lg px-4 py-2 flex items-center gap-2.5 whitespace-nowrap">
+              <span className="text-sm">👆</span>
+              <span className="text-xs font-medium text-foreground">রুট সিলেক্ট করুন</span>
+              <button
+                onClick={() => setRoutePromptDismissed(true)}
+                className="text-[10px] text-muted-foreground hover:text-foreground ml-1"
+              >
+                ✕
+              </button>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
 
