@@ -1758,7 +1758,7 @@ export default function StudentMap() {
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.8, x: -20 }}
               transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-              className="absolute bottom-24 left-4 z-[1000]"
+              className="fixed left-4 z-[1000]" style={{ bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
             >
               <motion.button
                 onClick={(e) => {
