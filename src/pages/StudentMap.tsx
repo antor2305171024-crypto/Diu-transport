@@ -1826,7 +1826,7 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Unified bottom center ticker - single card, items slide up continuously */}
-      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
+      {(showArrivalTicker || showActiveBuses) && !selectedBus && (
         <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-3" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
           <div className="pointer-events-auto">
           {unifiedTickerItems.length > 0 ? (
