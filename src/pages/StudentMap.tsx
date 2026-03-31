@@ -530,13 +530,21 @@ export default function StudentMap() {
       .eq('is_tracking', true);
 
     if (data) {
-      const mapped: BusWithDetails[] = data.map((d: any) => ({
-        ...d,
-        bus_number: d.buses_public?.bus_number,
-        capacity: d.buses_public?.capacity,
-        route_id: d.route_id,
-        driver_name: d.driver_name || undefined,
-      }));
+      const mapped: BusWithDetails[] = data.map((d: any) => {
+        const inferredBusNumber =
+          d.buses_public?.bus_number ||
+          (typeof d.driver_name === 'string' && d.driver_name.trim().length > 0
+            ? d.driver_name.trim()
+            : `Bus-${String(d.bus_id).slice(0, 4).toUpperCase()}`);
+
+        return {
+          ...d,
+          bus_number: inferredBusNumber,
+          capacity: d.buses_public?.capacity,
+          route_id: d.route_id,
+          driver_name: d.driver_name || undefined,
+        };
+      });
       setBuses(mapped);
       if (selectedBus) {
         const updated = mapped.find(b => b.id === selectedBus.id);
