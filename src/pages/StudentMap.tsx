@@ -513,68 +513,7 @@ export default function StudentMap() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedBus?.id, mapLoaded]);
 
-  const fetchBuses = async () => {
-    const { data, error } = await supabase
-      .from('bus_locations')
-      .select('*, buses_public:bus_id(bus_number, capacity)')
-      .eq('is_tracking', true);
-
-    if (error) {
-      setBusesLoadedOnce(true);
-      return;
-    }
-
-    const mapped: BusWithDetails[] = (data ?? []).map((d: any) => {
-        const inferredBusNumber =
-          d.buses_public?.bus_number ||
-          (typeof d.driver_name === 'string' && d.driver_name.trim().length > 0
-            ? d.driver_name.trim()
-            : `Bus-${String(d.bus_id).slice(0, 4).toUpperCase()}`);
-
-      return {
-        ...d,
-        bus_number: inferredBusNumber,
-        capacity: d.buses_public?.capacity,
-        route_id: d.route_id,
-        driver_name: d.driver_name || undefined,
-      };
-    });
-
-    setBuses(mapped);
-    setBusesLoadedOnce(true);
-
-    if (selectedBus) {
-      const updated = mapped.find(b => b.id === selectedBus.id);
-      if (updated) setSelectedBus(updated);
-    }
-  };
-
-  const fetchAnnouncements = async () => {
-    const { data } = await supabase
-      .from('announcements')
-      .select('id, title, message')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .limit(5);
-    if (data) setAnnouncements(data);
-  };
-
-  const fetchRoutesWithStops = async () => {
-    const { data: routesData } = await supabase.from('routes').select('*').eq('is_active', true);
-    const { data: stopsData } = await supabase.from('route_stops').select('*').order('stop_order');
-    if (routesData && stopsData) {
-      const sorted = routesData.sort((a, b) => {
-        const numA = parseInt(a.name.replace(/\D/g, '')) || 0;
-        const numB = parseInt(b.name.replace(/\D/g, '')) || 0;
-        return numA - numB;
-      });
-      const mapped: RouteWithStops[] = sorted.map((r: any) => ({
-        ...r,
-        stops: stopsData.filter((s: any) => s.route_id === r.id),
-      }));
-      setRoutesWithStops(mapped);
-    }
-  };
+  // Fetch functions removed — now handled by useBusAndRouteData hook
 
   // Track previous selectedRoute to only fitBounds on change
   const prevSelectedRouteRef = useRef<string | null>(null);
