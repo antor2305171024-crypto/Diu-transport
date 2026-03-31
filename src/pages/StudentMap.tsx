@@ -630,8 +630,8 @@ export default function StudentMap() {
     const routeSelectionChanged = prevSelectedRouteRef.current !== selectedRoute;
     prevSelectedRouteRef.current = selectedRoute;
 
-    // Fit bounds immediately (before async route drawing) when selection changes
-    if (routeSelectionChanged && !selectedBusRef.current) {
+    // Fit bounds immediately when selection changes (only after intro is done)
+    if (routeSelectionChanged && !selectedBusRef.current && introDone) {
       const allRouteStops = routesToShow.flatMap(r => r.stops);
       if (allRouteStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
