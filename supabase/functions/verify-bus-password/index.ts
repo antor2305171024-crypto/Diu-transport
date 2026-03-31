@@ -25,6 +25,7 @@ Deno.serve(async (req) => {
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
     let resolvedBusId = bus_id;
+    let resolvedBusNumber: string | null = null;
 
     if (!resolvedBusId && bus_number) {
       const normalizedBusNumber = String(bus_number)
@@ -63,6 +64,17 @@ Deno.serve(async (req) => {
       }
 
       resolvedBusId = matchedBus.id;
+      resolvedBusNumber = matchedBus.bus_number;
+    }
+
+    if (!resolvedBusNumber && resolvedBusId) {
+      const { data: busRecord } = await adminClient
+        .from('buses')
+        .select('bus_number')
+        .eq('id', resolvedBusId)
+        .maybeSingle();
+
+      resolvedBusNumber = busRecord?.bus_number ?? null;
     }
 
     const { data: result, error: rpcError } = await adminClient.rpc('verify_bus_password', {
@@ -80,7 +92,7 @@ Deno.serve(async (req) => {
     const verified = result === true;
 
     return new Response(
-      JSON.stringify({ verified }),
+      JSON.stringify({ verified, bus_id: verified ? resolvedBusId : null, bus_number: verified ? resolvedBusNumber : null }),
       { status: verified ? 200 : 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (e) {

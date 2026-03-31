@@ -32,14 +32,6 @@ interface RouteOption {
   color: string | null;
 }
 
-const normalizeBusNumber = (value: string) =>
-  value
-    .trim()
-    .toLowerCase()
-    .replace(/^bus\s*[- ]?/, '')
-    .replace(/[-\s]/g, '')
-    .replace(/^0+(\d+)$/, '$1');
-
 type DriverStep = 'select' | 'locating' | 'tracking';
 
 export default function DriverApp() {
@@ -437,30 +429,36 @@ export default function DriverApp() {
     if (!busPasswordInput.trim()) { toast.error('বাসের পাসওয়ার্ড দিন'); return; }
     if (!selectedRouteId) { toast.error('রুট সিলেক্ট করুন'); return; }
 
-    const normalizedInput = normalizeBusNumber(trimmed);
-
-    // Find existing bus even if user enters spaces / dashes / Bus prefix differently
-    const matchedBus = buses.find((b) => normalizeBusNumber(b.bus_number) === normalizedInput);
-
-    if (!matchedBus) {
-      toast.error('এই নম্বরের কোনো বাস পাওয়া যায়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।');
-      return;
-    }
-
-    // Verify bus password server-side
     const { data: verifyResult, error: verifyError } = await supabase.functions.invoke('verify-bus-password', {
-      body: { bus_id: matchedBus.id, password: busPasswordInput.trim() },
+      body: { bus_number: trimmed, password: busPasswordInput.trim() },
     });
-    if (verifyError || !verifyResult?.verified) {
+
+    if (verifyError) {
+      const errorPayload = typeof verifyError === 'object' && verifyError && 'context' in verifyError
+        ? await (verifyError as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.().catch(() => null)
+        : null;
+
+      if (errorPayload?.error === 'Bus not found') {
+        toast.error('এই নম্বরের কোনো বাস পাওয়া যায়নি। অ্যাডমিনের সাথে যোগাযোগ করুন।');
+        return;
+      }
+
       toast.error('❌ ভুল পাসওয়ার্ড! সঠিক পাসওয়ার্ড দিন।');
       return;
     }
+
+    if (!verifyResult?.verified || !verifyResult?.bus_id) {
+      toast.error('❌ ভুল পাসওয়ার্ড! সঠিক পাসওয়ার্ড দিন।');
+      return;
+    }
+
+    const resolvedBusId = verifyResult.bus_id;
 
     // Check if bus is already being tracked
     const { data: activeLoc } = await supabase
       .from('bus_locations')
       .select('id, driver_name')
-      .eq('bus_id', matchedBus.id)
+      .eq('bus_id', resolvedBusId)
       .eq('is_tracking', true)
       .maybeSingle();
 
@@ -470,7 +468,7 @@ export default function DriverApp() {
     }
 
     // Directly start the journey
-    setSelectedBusId(matchedBus.id);
+    setSelectedBusId(resolvedBusId);
     setStep('locating');
   };
 
