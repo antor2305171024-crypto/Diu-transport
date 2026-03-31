@@ -35,7 +35,7 @@ interface RouteOption {
 type DriverStep = 'select' | 'locating' | 'tracking';
 
 export default function DriverApp() {
-  const { signOut } = useAuth();
+  const navigate = useNavigate();
   // Selection state
   const [step, setStep] = useState<DriverStep>('select');
   const [buses, setBuses] = useState<BusOption[]>([]);
