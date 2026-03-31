@@ -1742,8 +1742,9 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Unified bottom center ticker - single card, items slide up continuously */}
-      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && unifiedTickerItems.length > 0 && (
+      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] pointer-events-auto">
+          {unifiedTickerItems.length > 0 ? (
           <div className="relative">
             <button
               onClick={() => { setShowArrivalTicker(false); setShowActiveBuses(false); }}
@@ -1811,6 +1812,14 @@ export default function StudentMap() {
               </div>
             )}
           </div>
+          ) : (
+            <div className="glass-card px-5 py-3 text-center">
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <span className="text-lg leading-none">🚌</span>
+                <span className="text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1922,7 +1931,7 @@ export default function StudentMap() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 4, times: [0, 0.1, 0.85, 1], repeat: Infinity, repeatDelay: 1 }}
             className="absolute z-[1001] left-1/2 -translate-x-1/2"
-            style={{ top: routesWithStops.length > 0 ? '110px' : '76px' }}
+            style={{ top: routesWithStops.length > 0 ? '135px' : '90px' }}
           >
             <div className="bg-background/80 backdrop-blur-md border border-border/50 rounded-xl shadow-lg px-4 py-2 flex items-center gap-2.5 whitespace-nowrap">
               <span className="text-sm">👆</span>
