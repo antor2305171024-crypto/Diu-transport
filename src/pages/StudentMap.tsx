@@ -272,6 +272,11 @@ export default function StudentMap() {
     userMarkerRef.current = marker;
   }, [userLocation, mapLoaded]);
 
+  // Keep userLocationRef in sync
+  useEffect(() => {
+    userLocationRef.current = userLocation;
+  }, [userLocation]);
+
   useEffect(() => {
     if (!userLocation || !locateOnReadyRef.current) return;
 
