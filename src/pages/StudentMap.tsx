@@ -676,18 +676,6 @@ export default function StudentMap() {
   // ── Ticker (isolated hook) ─────────────────────────────────
   const { items: unifiedTickerItems, index: unifiedTickerIndex, cycle: tickerCycle } = useTickerState(buses, userLocation);
 
-  // Keep legacy state refs
-  const [tickerIndex] = useState(0);
-  const predictions = useMemo(() => [] as Array<{ icon: string; text: string; color: string }>, []);
-  const [activeBusIndex] = useState(0);
-  const activeBusesInfo = useMemo(() => {
-    if (!userLocation || buses.length === 0) return [];
-    return buses.map(bus => {
-      const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
-      const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      return { bus, distance: distance.toFixed(1), eta, distanceNum: distance };
-    }).sort((a, b) => a.distanceNum - b.distanceNum);
-  }, [buses, userLocation]);
 
   // Stop search
   const allStops = useMemo(() => {
