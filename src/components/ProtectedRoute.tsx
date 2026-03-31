@@ -20,7 +20,8 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   }
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    const loginPath = requiredRole === 'driver' ? '/login?role=driver' : '/login';
+    return <Navigate to={loginPath} replace />;
   }
 
   if (requiredRole && role !== requiredRole && role !== 'admin' && role !== 'super_admin') {
