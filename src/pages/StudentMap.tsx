@@ -728,49 +728,79 @@ export default function StudentMap() {
     return nearest;
   };
 
-  // Arrival predictions ticker
-  const [tickerIndex, setTickerIndex] = useState(0);
-  const predictions = useMemo(() => {
+  // Unified bottom ticker - combines bus info + arrival predictions
+  const [unifiedTickerIndex, setUnifiedTickerIndex] = useState(0);
+  const unifiedTickerItems = useMemo(() => {
     if (!userLocation || buses.length === 0) return [];
-    const msgs: Array<{ icon: string; text: string; color: string }> = [];
-    buses.forEach(bus => {
+    const items: Array<{
+      type: 'bus' | 'prediction';
+      icon: string;
+      text: string;
+      color: string;
+      subText?: string;
+      bus?: typeof buses[0];
+      seatStatus?: string;
+    }> = [];
+
+    // Sort buses by distance
+    const sorted = [...buses].sort((a, b) => {
+      const dA = getDistanceKm(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
+      const dB = getDistanceKm(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
+      return dA - dB;
+    });
+
+    sorted.forEach(bus => {
+      const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude).toFixed(1);
       const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      msgs.push({ icon: '🚌', text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`, color: 'text-primary' });
+      items.push({
+        type: 'bus',
+        icon: '🚌',
+        text: `${bus.bus_number || 'Bus'} • ${dist} km • ~${eta} min`,
+        color: 'text-foreground',
+        subText: getSeatLabel(bus.seat_status),
+        bus,
+        seatStatus: bus.seat_status,
+      });
+      items.push({
+        type: 'prediction',
+        icon: '⏱️',
+        text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`,
+        color: 'text-primary',
+        bus,
+      });
       const seatColor = getSeatColor(bus.seat_status);
       if (seatColor === 'red') {
-        msgs.push({ icon: '🔴', text: `${bus.bus_number || 'Bus'} ${getSeatLabel(bus.seat_status).toLowerCase()}`, color: 'text-destructive' });
+        items.push({
+          type: 'prediction',
+          icon: '🔴',
+          text: `${bus.bus_number || 'Bus'} ${getSeatLabel(bus.seat_status).toLowerCase()}`,
+          color: 'text-destructive',
+          bus,
+        });
       }
     });
-    return msgs;
+
+    return items;
   }, [buses, userLocation]);
 
   useEffect(() => {
-    if (predictions.length <= 1) return;
-    const interval = setInterval(() => setTickerIndex(i => (i + 1) % predictions.length), 3000);
+    if (unifiedTickerItems.length <= 1) return;
+    const interval = setInterval(() => setUnifiedTickerIndex(i => (i + 1) % unifiedTickerItems.length), 3500);
     return () => clearInterval(interval);
-  }, [predictions.length]);
+  }, [unifiedTickerItems.length]);
 
-  // Active buses ticker with distance and ETA
-  const [activeBusIndex, setActiveBusIndex] = useState(0);
+  // Keep legacy state refs
+  const [tickerIndex] = useState(0);
+  const predictions = useMemo(() => [] as Array<{ icon: string; text: string; color: string }>, []);
+  const [activeBusIndex] = useState(0);
   const activeBusesInfo = useMemo(() => {
     if (!userLocation || buses.length === 0) return [];
     return buses.map(bus => {
       const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
       const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      return {
-        bus,
-        distance: distance.toFixed(1),
-        eta,
-        distanceNum: distance
-      };
-    }).sort((a, b) => a.distanceNum - b.distanceNum); // Sort by distance
+      return { bus, distance: distance.toFixed(1), eta, distanceNum: distance };
+    }).sort((a, b) => a.distanceNum - b.distanceNum);
   }, [buses, userLocation]);
-
-  useEffect(() => {
-    if (activeBusesInfo.length <= 1) return;
-    const interval = setInterval(() => setActiveBusIndex(i => (i + 1) % activeBusesInfo.length), 3000);
-    return () => clearInterval(interval);
-  }, [activeBusesInfo.length]);
 
   // Stop search
   const allStops = useMemo(() => {
@@ -1703,113 +1733,76 @@ export default function StudentMap() {
         )}
       </AnimatePresence>
 
-      {/* Bottom center ticker - stacked vertical slide-up carousel */}
-      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[1000] flex flex-col items-center gap-1.5 pointer-events-none">
-          {/* Active buses carousel */}
-          <AnimatePresence>
-            {showActiveBuses && activeBusesInfo.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="pointer-events-auto relative"
-              >
-                <button
-                  onClick={() => setShowActiveBuses(false)}
-                  className="absolute -top-2 -right-2 z-10 w-5 h-5 rounded-full bg-card border border-border flex items-center justify-center shadow-md"
-                  aria-label="Close"
-                >
-                  <X className="w-3 h-3 text-muted-foreground" />
-                </button>
-                <button
-                  onClick={() => {
-                    const currentBusInfo = activeBusesInfo[activeBusIndex];
-                    if (currentBusInfo) {
-                      setSelectedBus(currentBusInfo.bus);
-                      if (mapRef.current) {
-                        mapRef.current.flyTo({ 
-                          center: [currentBusInfo.bus.longitude, currentBusInfo.bus.latitude], 
-                          zoom: 15, 
-                          duration: 800 
-                        });
-                      }
-                    }
+      {/* Unified bottom center ticker - single card, items slide up continuously */}
+      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && unifiedTickerItems.length > 0 && (
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] pointer-events-auto">
+          <div className="relative">
+            <button
+              onClick={() => { setShowArrivalTicker(false); setShowActiveBuses(false); }}
+              className="absolute -top-2 -right-2 z-10 w-5 h-5 rounded-full bg-card border border-border flex items-center justify-center shadow-md hover:bg-muted transition-colors"
+              aria-label="Close ticker"
+            >
+              <X className="w-3 h-3 text-muted-foreground" />
+            </button>
+            <button
+              onClick={() => {
+                const item = unifiedTickerItems[unifiedTickerIndex];
+                if (item?.bus) {
+                  setSelectedBus(item.bus);
+                  if (mapRef.current) {
+                    mapRef.current.flyTo({
+                      center: [item.bus.longitude, item.bus.latitude],
+                      zoom: 15,
+                      duration: 800
+                    });
+                  }
+                }
+              }}
+              className="glass-card px-5 py-3 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
+              style={{ minWidth: '260px', maxWidth: '340px', height: '48px' }}
+            >
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={unifiedTickerIndex}
+                  initial={{ opacity: 0, y: 50 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -40 }}
+                  transition={{
+                    duration: 0.6,
+                    ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="glass-card px-4 py-2.5 overflow-hidden hover:bg-accent/10 transition-colors cursor-pointer h-[56px] flex items-center"
+                  className="flex items-center gap-2.5 whitespace-nowrap"
                 >
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={activeBusIndex}
-                      initial={{ opacity: 0, y: 40 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -30 }}
-                      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                      className="min-w-[240px] sm:min-w-[280px]"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                          getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'green' ? 'seat-green' :
-                          getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
-                        }`}>
-                          <Bus className="w-4 h-4" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-sm truncate">{activeBusesInfo[activeBusIndex]?.bus.bus_number || 'Bus'}</span>
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
-                              {activeBusIndex + 1}/{activeBusesInfo.length}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-0.5"><MapPin className="w-3 h-3" />{activeBusesInfo[activeBusIndex]?.distance} km</span>
-                            <span className="flex items-center gap-0.5"><Clock className="w-3 h-3" />~{activeBusesInfo[activeBusIndex]?.eta} min</span>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          {/* Arrival prediction carousel */}
-          <AnimatePresence>
-            {showArrivalTicker && predictions.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="pointer-events-auto relative"
-              >
-                <button
-                  onClick={() => setShowArrivalTicker(false)}
-                  className="absolute -top-2 -right-2 z-10 w-5 h-5 rounded-full bg-card border border-border flex items-center justify-center shadow-md"
-                  aria-label="Close"
-                >
-                  <X className="w-3 h-3 text-muted-foreground" />
-                </button>
-                <div className="glass-card px-4 py-2.5 overflow-hidden h-[40px] flex items-center">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={tickerIndex}
-                      initial={{ opacity: 0, y: 40 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -30 }}
-                      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-                      className="flex items-center gap-2 whitespace-nowrap"
-                    >
-                      <span className="text-base">{predictions[tickerIndex]?.icon}</span>
-                      <span className={`text-sm font-medium ${predictions[tickerIndex]?.color}`}>
-                        {predictions[tickerIndex]?.text}
+                  <span className="text-lg leading-none">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
+                  <div className="flex flex-col">
+                    <span className={`text-sm font-semibold leading-tight ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
+                      {unifiedTickerItems[unifiedTickerIndex]?.text}
+                    </span>
+                    {unifiedTickerItems[unifiedTickerIndex]?.subText && (
+                      <span className="text-[10px] text-muted-foreground leading-tight">
+                        {unifiedTickerItems[unifiedTickerIndex]?.subText}
                       </span>
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-              </motion.div>
+                    )}
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </button>
+            {/* Progress dots */}
+            {unifiedTickerItems.length > 1 && (
+              <div className="flex items-center justify-center gap-1 mt-1.5">
+                {unifiedTickerItems.map((_, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-full transition-all duration-300 ${
+                      i === unifiedTickerIndex
+                        ? 'w-4 h-1.5 bg-primary'
+                        : 'w-1.5 h-1.5 bg-muted-foreground/30'
+                    }`}
+                  />
+                ))}
+              </div>
             )}
-          </AnimatePresence>
+          </div>
         </div>
       )}
 
