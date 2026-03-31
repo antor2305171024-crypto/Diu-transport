@@ -728,49 +728,94 @@ export default function StudentMap() {
     return nearest;
   };
 
-  // Arrival predictions ticker
-  const [tickerIndex, setTickerIndex] = useState(0);
-  const predictions = useMemo(() => {
+  // Unified bottom ticker - combines bus info + arrival predictions
+  const [unifiedTickerIndex, setUnifiedTickerIndex] = useState(0);
+  const unifiedTickerItems = useMemo(() => {
     if (!userLocation || buses.length === 0) return [];
-    const msgs: Array<{ icon: string; text: string; color: string }> = [];
-    buses.forEach(bus => {
+    const items: Array<{
+      type: 'bus' | 'prediction';
+      icon: string;
+      text: string;
+      color: string;
+      subText?: string;
+      bus?: typeof buses[0];
+      seatStatus?: string;
+    }> = [];
+
+    // Sort buses by distance
+    const sorted = [...buses].sort((a, b) => {
+      const dA = getDistanceKm(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
+      const dB = getDistanceKm(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
+      return dA - dB;
+    });
+
+    sorted.forEach(bus => {
+      const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude).toFixed(1);
       const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      msgs.push({ icon: '🚌', text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`, color: 'text-primary' });
+      // Bus info item
+      items.push({
+        type: 'bus',
+        icon: '🚌',
+        text: `${bus.bus_number || 'Bus'} • ${dist} km • ~${eta} min`,
+        color: 'text-foreground',
+        subText: getSeatLabel(bus.seat_status),
+        bus,
+        seatStatus: bus.seat_status,
+      });
+      // Arrival prediction
+      items.push({
+        type: 'prediction',
+        icon: '⏱️',
+        text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`,
+        color: 'text-primary',
+        bus,
+      });
+      // Seat warning if red
       const seatColor = getSeatColor(bus.seat_status);
       if (seatColor === 'red') {
-        msgs.push({ icon: '🔴', text: `${bus.bus_number || 'Bus'} ${getSeatLabel(bus.seat_status).toLowerCase()}`, color: 'text-destructive' });
+        items.push({
+          type: 'prediction',
+          icon: '🔴',
+          text: `${bus.bus_number || 'Bus'} ${getSeatLabel(bus.seat_status).toLowerCase()}`,
+          color: 'text-destructive',
+          bus,
+        });
       }
     });
-    return msgs;
-  }, [buses, userLocation]);
+
+    // Add recommended bus item if exists
+    if (bestBus) {
+      const eta = calculateETA(bestBus.latitude, bestBus.longitude, userLocation.lat, userLocation.lng, bestBus.speed);
+      items.unshift({
+        type: 'prediction',
+        icon: '⭐',
+        text: `Recommended: ${bestBus.bus_number || 'Bus'} • ~${eta} min`,
+        color: 'text-warning',
+        bus: bestBus,
+      });
+    }
+
+    return items;
+  }, [buses, userLocation, bestBus]);
 
   useEffect(() => {
-    if (predictions.length <= 1) return;
-    const interval = setInterval(() => setTickerIndex(i => (i + 1) % predictions.length), 3000);
+    if (unifiedTickerItems.length <= 1) return;
+    const interval = setInterval(() => setUnifiedTickerIndex(i => (i + 1) % unifiedTickerItems.length), 3500);
     return () => clearInterval(interval);
-  }, [predictions.length]);
+  }, [unifiedTickerItems.length]);
 
-  // Active buses ticker with distance and ETA
-  const [activeBusIndex, setActiveBusIndex] = useState(0);
+  // Keep legacy state for backward compat but unused now
+  const [tickerIndex] = useState(0);
+  const predictions = useMemo(() => [] as Array<{ icon: string; text: string; color: string }>, []);
+  const [activeBusIndex] = useState(0);
   const activeBusesInfo = useMemo(() => {
     if (!userLocation || buses.length === 0) return [];
     return buses.map(bus => {
       const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
       const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      return {
-        bus,
-        distance: distance.toFixed(1),
-        eta,
-        distanceNum: distance
-      };
-    }).sort((a, b) => a.distanceNum - b.distanceNum); // Sort by distance
+      return { bus, distance: distance.toFixed(1), eta, distanceNum: distance };
+    }).sort((a, b) => a.distanceNum - b.distanceNum);
   }, [buses, userLocation]);
-
-  useEffect(() => {
-    if (activeBusesInfo.length <= 1) return;
-    const interval = setInterval(() => setActiveBusIndex(i => (i + 1) % activeBusesInfo.length), 3000);
-    return () => clearInterval(interval);
-  }, [activeBusesInfo.length]);
 
   // Stop search
   const allStops = useMemo(() => {
