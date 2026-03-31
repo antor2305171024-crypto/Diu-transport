@@ -7,7 +7,6 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { LocationProvider } from "@/hooks/useLocation";
 import { useInactivityReload } from "@/hooks/useInactivityReload";
-import Index from "./pages/Index";
 import Login from "./pages/Login";
 import StudentMap from "./pages/StudentMap";
 import DriverApp from "./pages/DriverApp";
@@ -15,6 +14,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
 import ProtectedRoute from "./components/ProtectedRoute";
+import RootRoute from "./components/RootRoute";
 
 const queryClient = new QueryClient();
 
@@ -30,7 +30,7 @@ const App = () => {
           <AuthProvider>
             <LocationProvider>
             <Routes>
-              <Route path="/" element={<Index />} />
+              <Route path="/" element={<RootRoute />} />
               <Route path="/login" element={<Login />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/map" element={<StudentMap />} />
