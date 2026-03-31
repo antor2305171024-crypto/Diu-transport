@@ -630,6 +630,17 @@ export default function StudentMap() {
     const routeSelectionChanged = prevSelectedRouteRef.current !== selectedRoute;
     prevSelectedRouteRef.current = selectedRoute;
 
+    // Fit bounds immediately (before async route drawing) when selection changes
+    if (routeSelectionChanged && !selectedBusRef.current) {
+      const allRouteStops = routesToShow.flatMap(r => r.stops);
+      if (allRouteStops.length > 0) {
+        const bounds = new mapboxgl.LngLatBounds();
+        allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+        map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14, duration: 800 });
+        hasFitBoundsRef.current = true;
+      }
+    }
+
     const drawRoutes = async () => {
       for (const route of routesToShow) {
         if (cancelled) return;
