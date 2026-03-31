@@ -22,13 +22,8 @@ import {
   fetchRoadRoute,
 } from '@/lib/routeService';
 
-interface BusWithDetails extends BusLocation {
-  bus_number?: string;
-  route_name?: string;
-  route_id?: string;
-  capacity?: number;
-  driver_name?: string;
-}
+// Types are now exported from useBusAndRouteData hook
+import type { BusWithDetails } from '@/hooks/useBusAndRouteData';
 
 interface RouteWithStops {
   id: string;
