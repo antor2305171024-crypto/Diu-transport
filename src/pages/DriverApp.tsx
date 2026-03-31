@@ -335,6 +335,7 @@ export default function DriverApp() {
     await supabase.functions.invoke('update-bus-location', {
       body: {
         bus_id: selectedBusId,
+        bus_password: busPasswordInput.trim(),
         route_id: selectedRouteId || null,
         latitude: lat,
         longitude: lng,
@@ -345,7 +346,7 @@ export default function DriverApp() {
       },
     });
     setLastUpdate(new Date());
-  }, [selectedBusId, selectedRouteId, seatStatus, selectedBus]);
+  }, [selectedBusId, selectedRouteId, seatStatus, selectedBus, busPasswordInput]);
 
   const startTracking = async () => {
     if (!navigator.geolocation) {
