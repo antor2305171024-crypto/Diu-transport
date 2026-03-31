@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import type { AppRole } from '@/lib/types';
 import { ReactNode } from 'react';
+import { getDefaultRouteForRole } from '@/lib/authRouting';
 
 interface ProtectedRouteProps {
   children: ReactNode;
@@ -25,7 +26,7 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   }
 
   if (requiredRole && role !== requiredRole && role !== 'admin' && role !== 'super_admin') {
-    return <Navigate to="/login" replace />;
+    return <Navigate to={getDefaultRouteForRole(role ?? 'student')} replace />;
   }
 
   return <>{children}</>;

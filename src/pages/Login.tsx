@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { Bus, MapPin, ArrowRight, Navigation, Zap, Shield, Wifi } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SpaceBackground from '@/components/SpaceBackground';
+import { getDefaultRouteForRole } from '@/lib/authRouting';
 
 export default function Login() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -24,34 +25,10 @@ export default function Login() {
   const loginRole = searchParams.get('role') || 'student';
   const isDriver = loginRole === 'driver';
 
-  const getRedirectPathAfterSignIn = async () => {
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData.user?.id;
-
-    if (!userId) return '/map';
-
-    const { data } = await supabase
-      .from('user_roles')
-      .select('role')
-      .eq('user_id', userId);
-
-    const roles = data?.map((row) => row.role) ?? [];
-
-    if (roles.includes('super_admin') || roles.includes('admin')) return '/admin';
-    if (roles.includes('driver')) return '/driver';
-    return '/map';
-  };
-
   useEffect(() => {
     if (authLoading || !user || !role) return;
 
-    const redirectPath = role === 'super_admin' || role === 'admin'
-      ? '/admin'
-      : role === 'driver'
-        ? '/driver'
-        : '/map';
-
-    navigate(redirectPath, { replace: true });
+    navigate(getDefaultRouteForRole(role), { replace: true });
   }, [authLoading, user, role, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -78,8 +55,6 @@ export default function Login() {
             { enableHighAccuracy: true, timeout: 5000 }
           );
         }
-        const redirectPath = await getRedirectPathAfterSignIn();
-        navigate(redirectPath, { replace: true });
       }
     }
     setLoading(false);
