@@ -1,15 +1,18 @@
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from 'react';
+import { useLocation as useRouterLocation } from 'react-router-dom';
 
 interface LocationContextType {
   userLocation: { lat: number; lng: number } | null;
   locationGranted: boolean;
   locationLoading: boolean;
+  requestLocation: () => void;
 }
 
 const LocationContext = createContext<LocationContextType>({
   userLocation: null,
   locationGranted: false,
   locationLoading: true,
+  requestLocation: () => {},
 });
 
 export function LocationProvider({ children }: { children: ReactNode }) {
@@ -17,67 +20,55 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [locationGranted, setLocationGranted] = useState(false);
   const [locationLoading, setLocationLoading] = useState(true);
   const resolved = useRef(false);
+  const requested = useRef(false);
 
-  useEffect(() => {
+  const startLocationTracking = () => {
     if (!navigator.geolocation) { setLocationLoading(false); return; }
+    if (requested.current && resolved.current) return;
+    requested.current = true;
 
-    let mounted = true;
     let watchId: number | null = null;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let hammerInterval: ReturnType<typeof setInterval> | null = null;
 
     const apply = (p: GeolocationPosition) => {
-      if (!mounted) return;
       resolved.current = true;
       setUserLocation({ lat: p.coords.latitude, lng: p.coords.longitude });
       setLocationGranted(true);
       setLocationLoading(false);
-      // Stop hammering once we have a fix
-      if (hammerInterval) { clearInterval(hammerInterval); hammerInterval = null; }
     };
 
-    const oneShot = () => {
-      if (!mounted) return;
-      navigator.geolocation.getCurrentPosition(apply, () => {}, {
-        enableHighAccuracy: true, maximumAge: 0, timeout: 3000,
-      });
-    };
-
-    const startWatch = () => {
-      if (!mounted) return;
-      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-
-      // Immediate one-shot for fastest first fix
-      oneShot();
-
-      // Continuous watch
-      watchId = navigator.geolocation.watchPosition(apply, () => {
-        // On error, retry watch after short delay
-        if (mounted && !resolved.current) {
-          retryTimer = setTimeout(startWatch, 500);
+    // Single getCurrentPosition call — this is what triggers the browser permission prompt
+    navigator.geolocation.getCurrentPosition(
+      apply,
+      (err) => {
+        console.warn('[Location] getCurrentPosition error:', err.message);
+        if (err.code === 1) { // PERMISSION_DENIED
+          setLocationLoading(false);
         }
-      }, { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 });
-    };
+      },
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 10000 }
+    );
 
-    // Start immediately
-    startWatch();
+    // Also start a watchPosition for continuous updates
+    watchId = navigator.geolocation.watchPosition(
+      apply,
+      (err) => {
+        console.warn('[Location] watchPosition error:', err.message);
+        if (err.code === 1) {
+          setLocationLoading(false);
+        }
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+    );
 
-    // Hammer with rapid one-shots every 400ms until we get a fix
-    hammerInterval = setInterval(() => {
-      if (resolved.current || !mounted) {
-        if (hammerInterval) { clearInterval(hammerInterval); hammerInterval = null; }
-        return;
-      }
-      oneShot();
-    }, 400);
-
-    // Re-trigger on permission change
+    // Listen for permission changes
     navigator.permissions?.query({ name: 'geolocation' as PermissionName }).then((perm) => {
-      if (!mounted) return;
       perm.onchange = () => {
         if (perm.state === 'granted' || perm.state === 'prompt') {
           resolved.current = false;
-          startWatch();
+          navigator.geolocation.getCurrentPosition(apply, () => {}, {
+            enableHighAccuracy: true, maximumAge: 0, timeout: 10000,
+          });
         } else {
           setLocationLoading(false);
         }
@@ -85,27 +76,39 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       if (perm.state === 'denied') setLocationLoading(false);
     }).catch(() => {});
 
-    // Re-trigger on tab focus / visibility change
+    // On visibility change, do a fresh getCurrentPosition
     const onVisible = () => {
-      if (document.visibilityState === 'visible' && mounted) {
-        oneShot();
-        if (!resolved.current) startWatch();
+      if (document.visibilityState === 'visible') {
+        navigator.geolocation.getCurrentPosition(apply, () => {}, {
+          enableHighAccuracy: true, maximumAge: 0, timeout: 10000,
+        });
       }
     };
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener('focus', () => { if (mounted) oneShot(); });
 
     return () => {
-      mounted = false;
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       if (retryTimer) clearTimeout(retryTimer);
-      if (hammerInterval) clearInterval(hammerInterval);
       document.removeEventListener('visibilitychange', onVisible);
     };
+  };
+
+  // Auto-start location tracking when provider mounts
+  useEffect(() => {
+    const cleanup = startLocationTracking();
+    return cleanup;
   }, []);
 
+  // Public method components can call to re-trigger location request
+  const requestLocation = () => {
+    if (!resolved.current) {
+      requested.current = false;
+      startLocationTracking();
+    }
+  };
+
   return (
-    <LocationContext.Provider value={{ userLocation, locationGranted, locationLoading }}>
+    <LocationContext.Provider value={{ userLocation, locationGranted, locationLoading, requestLocation }}>
       {children}
     </LocationContext.Provider>
   );
