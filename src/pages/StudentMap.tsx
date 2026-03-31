@@ -314,7 +314,7 @@ export default function StudentMap() {
     };
   }, []);
 
-  // Welcome flow: trigger when map + routes are ready (no longer requires userLocation)
+  // Welcome flow: trigger when map + routes are ready
   useEffect(() => {
     if (welcomeTriggeredRef.current) return;
     if (!mapLoaded || !mapRef.current) return;
@@ -324,67 +324,58 @@ export default function StudentMap() {
     setWelcomeStep('locating');
 
     const map = mapRef.current;
+    let dead = false;
 
-    // Step 1: Zoom in from globe to show ALL routes (fitBounds to all stops)
-    const allStops = routesWithStops.flatMap(r => r.stops);
-    if (allStops.length > 0) {
-      const bounds = new mapboxgl.LngLatBounds();
-      allStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
-      // First fly to regional view
+    (async () => {
+      // Step 1: Fly from globe to regional view of Bangladesh
       map.flyTo({
-        center: bounds.getCenter(),
-        zoom: 5,
-        duration: 3000,
+        center: [90.4125, 23.8103],
+        zoom: 7,
+        bearing: 0,
+        pitch: 0,
+        duration: 2800,
         essential: true,
+        curve: 1.5,
       });
+      await new Promise(r => setTimeout(r, 3000));
+      if (dead) return;
 
-      // Then fitBounds to show all routes
-      setTimeout(() => {
+      // Step 2: fitBounds to show ALL routes
+      const allStops = routesWithStops.flatMap(r => r.stops);
+      if (allStops.length > 0) {
+        const bounds = new mapboxgl.LngLatBounds();
+        allStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
         map.fitBounds(bounds, {
           padding: { top: 120, bottom: 200, left: 50, right: 50 },
           maxZoom: 13,
           duration: 2500,
         });
-      }, 3200);
+        await new Promise(r => setTimeout(r, 2800));
+        if (dead) return;
+      }
 
-      // Step 2: After showing all routes, fly to user location if available
-      setTimeout(() => {
-        if (userLocation) {
-          const currentZoom = map.getZoom();
-          map.flyTo({
-            center: map.getCenter(),
-            zoom: Math.max(currentZoom - 2, 8),
-            duration: 1500,
-            essential: true,
-          });
+      // Step 3: If user location is available, zoom out slightly then fly to it
+      const loc = userLocationRef.current;
+      if (loc) {
+        map.flyTo({
+          center: [loc.lng, loc.lat],
+          zoom: 15,
+          duration: 3000,
+          essential: true,
+          curve: 1.5,
+        });
+        await new Promise(r => setTimeout(r, 3200));
+        if (dead) return;
+      }
 
-          setTimeout(() => {
-            map.flyTo({
-              center: [userLocation.lng, userLocation.lat],
-              zoom: 16,
-              duration: 3000,
-              essential: true,
-              curve: 1.5,
-            });
-          }, 1700);
-        }
-        // If no user location, stay on all-routes view
-      }, 7200);
-    } else if (userLocation) {
-      // No stops but have location — fly directly to user
-      map.flyTo({
-        center: [userLocation.lng, userLocation.lat],
-        zoom: 16,
-        duration: 4000,
-        essential: true,
-      });
-    }
+      // Mark intro as done — other camera effects can now run
+      setIntroDone(true);
 
-    // Step 3: After animation, show prompt
-    setTimeout(() => {
-      if (buses.length > 0 && userLocation) {
+      // Step 4: Show prompt
+      const currentLoc = userLocationRef.current;
+      if (buses.length > 0 && currentLoc) {
         const busesWithDist = buses.map(bus => {
-          const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+          const distance = getDistanceKm(currentLoc.lat, currentLoc.lng, bus.latitude, bus.longitude);
           let routeName = 'Unknown Route';
           for (const route of routesWithStops) {
             const routeStops = route.stops;
@@ -402,8 +393,10 @@ export default function StudentMap() {
         setNearbyBuses(busesWithDist.slice(0, 5));
       }
       setWelcomeStep('prompt-route');
-    }, 13500);
-  }, [userLocation, mapLoaded, buses, routesWithStops]);
+    })();
+
+    return () => { dead = true; };
+  }, [mapLoaded, routesWithStops, buses]);
 
   // Update nearby buses distances in real-time
   useEffect(() => {
