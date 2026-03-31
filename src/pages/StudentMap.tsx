@@ -103,7 +103,7 @@ function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDiv
 export default function StudentMap() {
   const { user, loading, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { userLocation } = useLocation();
+  const { userLocation, locationGranted, locationLoading, requestLocation } = useLocation();
 
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
   const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
@@ -150,6 +150,7 @@ export default function StudentMap() {
   const hasFitBoundsRef = useRef(false);
   const selectedBusRef = useRef<BusWithDetails | null>(null);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
+  const locateOnReadyRef = useRef(false);
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
 
@@ -268,6 +269,18 @@ export default function StudentMap() {
     marker.setPopup(popup);
     userMarkerRef.current = marker;
   }, [userLocation, mapLoaded]);
+
+  useEffect(() => {
+    if (!userLocation || !locateOnReadyRef.current) return;
+
+    locateOnReadyRef.current = false;
+    mapRef.current?.flyTo({
+      center: [userLocation.lng, userLocation.lat],
+      zoom: 16,
+      duration: 800,
+      essential: true,
+    });
+  }, [userLocation]);
 
   // Fetch data
   useEffect(() => {
@@ -1290,6 +1303,21 @@ export default function StudentMap() {
 
   const bestBus = getBestBus();
 
+  const handleLocateClick = () => {
+    if (userLocation) {
+      mapRef.current?.flyTo({
+        center: [userLocation.lng, userLocation.lat],
+        zoom: 16,
+        duration: 800,
+        essential: true,
+      });
+      return;
+    }
+
+    locateOnReadyRef.current = true;
+    requestLocation();
+  };
+
   // Reset pill visibility when best bus changes
   useEffect(() => {
     if (bestBus) setShowBestBusPill(true);
@@ -1320,17 +1348,21 @@ export default function StudentMap() {
       </button>
 
       {/* My Location button (Google Maps style) */}
-      {userLocation && (
-        <button
-          onClick={() => {
-            mapRef.current?.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 16, duration: 800 });
-          }}
-          className="absolute bottom-32 right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
-          title="আমার অবস্থান"
-        >
-          <Locate className="w-5 h-5 text-primary" />
-        </button>
-      )}
+      <button
+        onClick={handleLocateClick}
+        className={`absolute bottom-32 right-4 z-[900] w-11 h-11 rounded-full shadow-lg border flex items-center justify-center active:scale-95 transition-all ${
+          userLocation || locationGranted
+            ? 'bg-background border-border hover:bg-muted'
+            : 'bg-primary border-primary/20 hover:opacity-90'
+        }`}
+        title={locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+        aria-label={locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+      >
+        <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locationLoading ? 'animate-pulse' : ''}`} />
+        {locationLoading && !userLocation && (
+          <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full border border-background bg-accent animate-pulse" />
+        )}
+      </button>
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-2 sm:p-4">
