@@ -1703,115 +1703,109 @@ export default function StudentMap() {
         )}
       </AnimatePresence>
 
-      {/* Bottom panels - Side by side */}
+      {/* Bottom center ticker - stacked vertical slide-up carousel */}
       {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
-        <div className="absolute bottom-6 left-4 z-[1000] flex items-end gap-2">
-          {/* Active buses ticker - Left side */}
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-[1000] flex flex-col items-center gap-1.5 pointer-events-none">
+          {/* Active buses carousel */}
           <AnimatePresence>
             {showActiveBuses && activeBusesInfo.length > 0 && (
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="pointer-events-auto relative"
               >
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      const currentBusInfo = activeBusesInfo[activeBusIndex];
-                      if (currentBusInfo) {
-                        setSelectedBus(currentBusInfo.bus);
-                        if (mapRef.current) {
-                          mapRef.current.flyTo({ 
-                            center: [currentBusInfo.bus.longitude, currentBusInfo.bus.latitude], 
-                            zoom: 15, 
-                            duration: 800 
-                          });
-                        }
+                <button
+                  onClick={() => setShowActiveBuses(false)}
+                  className="absolute -top-2 -right-2 z-10 w-5 h-5 rounded-full bg-card border border-border flex items-center justify-center shadow-md"
+                  aria-label="Close"
+                >
+                  <X className="w-3 h-3 text-muted-foreground" />
+                </button>
+                <button
+                  onClick={() => {
+                    const currentBusInfo = activeBusesInfo[activeBusIndex];
+                    if (currentBusInfo) {
+                      setSelectedBus(currentBusInfo.bus);
+                      if (mapRef.current) {
+                        mapRef.current.flyTo({ 
+                          center: [currentBusInfo.bus.longitude, currentBusInfo.bus.latitude], 
+                          zoom: 15, 
+                          duration: 800 
+                        });
                       }
-                    }}
-                    className="glass-card px-4 py-3 overflow-hidden hover:bg-accent/10 transition-colors cursor-pointer"
-                  >
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={activeBusIndex}
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -12 }}
-                        transition={{ duration: 0.3 }}
-                        className="min-w-[260px]"
-                      >
-                        <div className="flex items-center justify-between gap-3 mb-2">
+                    }
+                  }}
+                  className="glass-card px-4 py-2.5 overflow-hidden hover:bg-accent/10 transition-colors cursor-pointer h-[56px] flex items-center"
+                >
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={activeBusIndex}
+                      initial={{ opacity: 0, y: 40 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -30 }}
+                      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                      className="min-w-[240px] sm:min-w-[280px]"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+                          getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'green' ? 'seat-green' :
+                          getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
+                        }`}>
+                          <Bus className="w-4 h-4" />
+                        </div>
+                        <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                              getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'green' ? 'seat-green' :
-                              getSeatColor(activeBusesInfo[activeBusIndex]?.bus.seat_status) === 'yellow' ? 'seat-yellow' : 'seat-red'
-                            }`}>
-                              <Bus className="w-4 h-4" />
-                            </div>
-                            <span className="font-bold text-sm">{activeBusesInfo[activeBusIndex]?.bus.bus_number || 'Bus'}</span>
+                            <span className="font-bold text-sm truncate">{activeBusesInfo[activeBusIndex]?.bus.bus_number || 'Bus'}</span>
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
+                              {activeBusIndex + 1}/{activeBusesInfo.length}
+                            </span>
                           </div>
-                          <span className="text-xs px-2 py-1 rounded-full bg-muted">
-                            {activeBusIndex + 1}/{activeBusesInfo.length}
-                          </span>
-                        </div>
-                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <MapPin className="w-3 h-3" />
-                            <span>{activeBusesInfo[activeBusIndex]?.distance} km away</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            <span>~{activeBusesInfo[activeBusIndex]?.eta} min</span>
+                          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-0.5"><MapPin className="w-3 h-3" />{activeBusesInfo[activeBusIndex]?.distance} km</span>
+                            <span className="flex items-center gap-0.5"><Clock className="w-3 h-3" />~{activeBusesInfo[activeBusIndex]?.eta} min</span>
                           </div>
                         </div>
-                      </motion.div>
-                    </AnimatePresence>
-                  </button>
-                  <button
-                    onClick={() => setShowActiveBuses(false)}
-                    className="glass-card p-2 hover:bg-muted/50 transition-colors"
-                    aria-label="Close active buses"
-                  >
-                    <X className="w-4 h-4 text-muted-foreground" />
-                  </button>
-                </div>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </button>
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Arrival prediction ticker - Right side */}
+          {/* Arrival prediction carousel */}
           <AnimatePresence>
             {showArrivalTicker && predictions.length > 0 && (
               <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="pointer-events-auto relative"
               >
-                <div className="flex items-center gap-2">
-                  <div className="glass-card px-4 py-2.5 overflow-hidden">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={tickerIndex}
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -12 }}
-                        transition={{ duration: 0.3 }}
-                        className="flex items-center gap-2 whitespace-nowrap"
-                      >
-                        <span className="text-base">{predictions[tickerIndex]?.icon}</span>
-                        <span className={`text-sm font-medium ${predictions[tickerIndex]?.color}`}>
-                          {predictions[tickerIndex]?.text}
-                        </span>
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-                  <button
-                    onClick={() => setShowArrivalTicker(false)}
-                    className="glass-card p-2 hover:bg-muted/50 transition-colors"
-                    aria-label="Close arrival ticker"
-                  >
-                    <X className="w-4 h-4 text-muted-foreground" />
-                  </button>
+                <button
+                  onClick={() => setShowArrivalTicker(false)}
+                  className="absolute -top-2 -right-2 z-10 w-5 h-5 rounded-full bg-card border border-border flex items-center justify-center shadow-md"
+                  aria-label="Close"
+                >
+                  <X className="w-3 h-3 text-muted-foreground" />
+                </button>
+                <div className="glass-card px-4 py-2.5 overflow-hidden h-[40px] flex items-center">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={tickerIndex}
+                      initial={{ opacity: 0, y: 40 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -30 }}
+                      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                      className="flex items-center gap-2 whitespace-nowrap"
+                    >
+                      <span className="text-base">{predictions[tickerIndex]?.icon}</span>
+                      <span className={`text-sm font-medium ${predictions[tickerIndex]?.color}`}>
+                        {predictions[tickerIndex]?.text}
+                      </span>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </motion.div>
             )}
