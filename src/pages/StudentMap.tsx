@@ -135,9 +135,11 @@ export default function StudentMap() {
 
   // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
+  const [introDone, setIntroDone] = useState(false);
   const [routePromptDismissed, setRoutePromptDismissed] = useState(false);
   const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
   const welcomeTriggeredRef = useRef(false);
+  const userLocationRef = useRef(userLocation);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
