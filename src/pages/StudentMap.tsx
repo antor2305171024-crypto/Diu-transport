@@ -135,9 +135,11 @@ export default function StudentMap() {
 
   // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
+  const [introDone, setIntroDone] = useState(false);
   const [routePromptDismissed, setRoutePromptDismissed] = useState(false);
   const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
   const welcomeTriggeredRef = useRef(false);
+  const userLocationRef = useRef(userLocation);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -270,6 +272,11 @@ export default function StudentMap() {
     userMarkerRef.current = marker;
   }, [userLocation, mapLoaded]);
 
+  // Keep userLocationRef in sync
+  useEffect(() => {
+    userLocationRef.current = userLocation;
+  }, [userLocation]);
+
   useEffect(() => {
     if (!userLocation || !locateOnReadyRef.current) return;
 
@@ -307,7 +314,7 @@ export default function StudentMap() {
     };
   }, []);
 
-  // Welcome flow: trigger when map + routes are ready (no longer requires userLocation)
+  // Welcome flow: trigger when map + routes are ready
   useEffect(() => {
     if (welcomeTriggeredRef.current) return;
     if (!mapLoaded || !mapRef.current) return;
@@ -317,67 +324,58 @@ export default function StudentMap() {
     setWelcomeStep('locating');
 
     const map = mapRef.current;
+    let dead = false;
 
-    // Step 1: Zoom in from globe to show ALL routes (fitBounds to all stops)
-    const allStops = routesWithStops.flatMap(r => r.stops);
-    if (allStops.length > 0) {
-      const bounds = new mapboxgl.LngLatBounds();
-      allStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
-      // First fly to regional view
+    (async () => {
+      // Step 1: Fly from globe to regional view of Bangladesh
       map.flyTo({
-        center: bounds.getCenter(),
-        zoom: 5,
-        duration: 3000,
+        center: [90.4125, 23.8103],
+        zoom: 7,
+        bearing: 0,
+        pitch: 0,
+        duration: 2800,
         essential: true,
+        curve: 1.5,
       });
+      await new Promise(r => setTimeout(r, 3000));
+      if (dead) return;
 
-      // Then fitBounds to show all routes
-      setTimeout(() => {
+      // Step 2: fitBounds to show ALL routes
+      const allStops = routesWithStops.flatMap(r => r.stops);
+      if (allStops.length > 0) {
+        const bounds = new mapboxgl.LngLatBounds();
+        allStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
         map.fitBounds(bounds, {
           padding: { top: 120, bottom: 200, left: 50, right: 50 },
           maxZoom: 13,
           duration: 2500,
         });
-      }, 3200);
+        await new Promise(r => setTimeout(r, 2800));
+        if (dead) return;
+      }
 
-      // Step 2: After showing all routes, fly to user location if available
-      setTimeout(() => {
-        if (userLocation) {
-          const currentZoom = map.getZoom();
-          map.flyTo({
-            center: map.getCenter(),
-            zoom: Math.max(currentZoom - 2, 8),
-            duration: 1500,
-            essential: true,
-          });
+      // Step 3: If user location is available, zoom out slightly then fly to it
+      const loc = userLocationRef.current;
+      if (loc) {
+        map.flyTo({
+          center: [loc.lng, loc.lat],
+          zoom: 15,
+          duration: 3000,
+          essential: true,
+          curve: 1.5,
+        });
+        await new Promise(r => setTimeout(r, 3200));
+        if (dead) return;
+      }
 
-          setTimeout(() => {
-            map.flyTo({
-              center: [userLocation.lng, userLocation.lat],
-              zoom: 16,
-              duration: 3000,
-              essential: true,
-              curve: 1.5,
-            });
-          }, 1700);
-        }
-        // If no user location, stay on all-routes view
-      }, 7200);
-    } else if (userLocation) {
-      // No stops but have location — fly directly to user
-      map.flyTo({
-        center: [userLocation.lng, userLocation.lat],
-        zoom: 16,
-        duration: 4000,
-        essential: true,
-      });
-    }
+      // Mark intro as done — other camera effects can now run
+      setIntroDone(true);
 
-    // Step 3: After animation, show prompt
-    setTimeout(() => {
-      if (buses.length > 0 && userLocation) {
+      // Step 4: Show prompt
+      const currentLoc = userLocationRef.current;
+      if (buses.length > 0 && currentLoc) {
         const busesWithDist = buses.map(bus => {
-          const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
+          const distance = getDistanceKm(currentLoc.lat, currentLoc.lng, bus.latitude, bus.longitude);
           let routeName = 'Unknown Route';
           for (const route of routesWithStops) {
             const routeStops = route.stops;
@@ -395,8 +393,10 @@ export default function StudentMap() {
         setNearbyBuses(busesWithDist.slice(0, 5));
       }
       setWelcomeStep('prompt-route');
-    }, 13500);
-  }, [userLocation, mapLoaded, buses, routesWithStops]);
+    })();
+
+    return () => { dead = true; };
+  }, [mapLoaded, routesWithStops, buses]);
 
   // Update nearby buses distances in real-time
   useEffect(() => {
@@ -487,8 +487,8 @@ export default function StudentMap() {
       }
     });
 
-    // Fit bounds to include buses on first load
-    if (visibleBuses.length > 0 && !busFitDoneRef.current) {
+    // Fit bounds to include buses on first load — only after intro is done
+    if (visibleBuses.length > 0 && !busFitDoneRef.current && introDone) {
       busFitDoneRef.current = true;
       const bounds = new mapboxgl.LngLatBounds();
       visibleBuses.forEach(b => bounds.extend([b.longitude, b.latitude]));
@@ -498,7 +498,7 @@ export default function StudentMap() {
         map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14 });
       }
     }
-  }, [buses, selectedRoute, mapLoaded]);
+  }, [buses, selectedRoute, mapLoaded, introDone]);
 
   // Keep a ref of latest buses data for click handlers
   const busesDataRef = useRef<BusWithDetails[]>([]);
@@ -630,8 +630,8 @@ export default function StudentMap() {
     const routeSelectionChanged = prevSelectedRouteRef.current !== selectedRoute;
     prevSelectedRouteRef.current = selectedRoute;
 
-    // Fit bounds immediately (before async route drawing) when selection changes
-    if (routeSelectionChanged && !selectedBusRef.current) {
+    // Fit bounds immediately when selection changes (only after intro is done)
+    if (routeSelectionChanged && !selectedBusRef.current && introDone) {
       const allRouteStops = routesToShow.flatMap(r => r.stops);
       if (allRouteStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
@@ -732,7 +732,7 @@ export default function StudentMap() {
     return () => {
       cancelled = true;
     };
-  }, [routesWithStops, selectedRoute, mapLoaded]);
+  }, [routesWithStops, selectedRoute, mapLoaded, introDone]);
 
   // Nearest stop helpers
   const findNearestStop = (bus: BusWithDetails) => {
@@ -1826,7 +1826,7 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Unified bottom center ticker - single card, items slide up continuously */}
-      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
+      {(showArrivalTicker || showActiveBuses) && !selectedBus && (
         <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-3" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
           <div className="pointer-events-auto">
           {unifiedTickerItems.length > 0 ? (
