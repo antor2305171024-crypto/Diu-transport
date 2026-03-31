@@ -109,8 +109,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUser(null);
     setRole(null);
-    // Fire and forget - redirect immediately regardless of signOut result
-    supabase.auth.signOut().catch(() => {});
+    try {
+      await supabase.auth.signOut();
+    } catch (_) {
+      // ignore errors
+    }
     window.location.href = '/login';
   };
 
