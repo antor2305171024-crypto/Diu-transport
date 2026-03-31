@@ -307,10 +307,10 @@ export default function StudentMap() {
     };
   }, []);
 
-  // Welcome flow: trigger when user location + buses + routes are ready
+  // Welcome flow: trigger when map + routes are ready (no longer requires userLocation)
   useEffect(() => {
     if (welcomeTriggeredRef.current) return;
-    if (!userLocation || !mapLoaded || !mapRef.current) return;
+    if (!mapLoaded || !mapRef.current) return;
     if (routesWithStops.length === 0) return;
     
     welcomeTriggeredRef.current = true;
@@ -331,7 +331,7 @@ export default function StudentMap() {
         essential: true,
       });
 
-      // Then fitBounds to show all route chips
+      // Then fitBounds to show all routes
       setTimeout(() => {
         map.fitBounds(bounds, {
           padding: { top: 120, bottom: 200, left: 50, right: 50 },
@@ -340,30 +340,31 @@ export default function StudentMap() {
         });
       }, 3200);
 
-      // Step 2: After showing all routes for 2.5s, slight zoom out then fly to user location
+      // Step 2: After showing all routes, fly to user location if available
       setTimeout(() => {
-        // Slight zoom out for dramatic effect
-        const currentZoom = map.getZoom();
-        map.flyTo({
-          center: map.getCenter(),
-          zoom: Math.max(currentZoom - 2, 8),
-          duration: 1500,
-          essential: true,
-        });
-
-        // Then zoom into user's live location
-        setTimeout(() => {
+        if (userLocation) {
+          const currentZoom = map.getZoom();
           map.flyTo({
-            center: [userLocation.lng, userLocation.lat],
-            zoom: 16,
-            duration: 3000,
+            center: map.getCenter(),
+            zoom: Math.max(currentZoom - 2, 8),
+            duration: 1500,
             essential: true,
-            curve: 1.5,
           });
-        }, 1700);
-      }, 7200); // 3000 + 2500 + 200ms buffer + 1500ms viewing time
-    } else {
-      // No stops — fly directly to user location
+
+          setTimeout(() => {
+            map.flyTo({
+              center: [userLocation.lng, userLocation.lat],
+              zoom: 16,
+              duration: 3000,
+              essential: true,
+              curve: 1.5,
+            });
+          }, 1700);
+        }
+        // If no user location, stay on all-routes view
+      }, 7200);
+    } else if (userLocation) {
+      // No stops but have location — fly directly to user
       map.flyTo({
         center: [userLocation.lng, userLocation.lat],
         zoom: 16,
@@ -372,7 +373,7 @@ export default function StudentMap() {
       });
     }
 
-    // Step 3: After full animation (~13s), show nearest buses and prompt route
+    // Step 3: After animation, show prompt
     setTimeout(() => {
       if (buses.length > 0 && userLocation) {
         const busesWithDist = buses.map(bus => {
@@ -713,15 +714,14 @@ export default function StudentMap() {
         });
       }
 
-      // Fit bounds
-      const shouldFitBounds = routeSelectionChanged && !selectedBusRef.current && (selectedRoute || !hasFitBoundsRef.current);
-      if (!cancelled && shouldFitBounds) {
+      // Fit bounds when route selection changes
+      if (!cancelled && routeSelectionChanged && !selectedBusRef.current) {
         const allRouteStops = routesToShow.flatMap(r => r.stops);
         if (allRouteStops.length > 0) {
           const bounds = new mapboxgl.LngLatBounds();
           allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
-          map.fitBounds(bounds, { padding: 80, maxZoom: 14 });
-          if (!selectedRoute) hasFitBoundsRef.current = true;
+          map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14, duration: 800 });
+          hasFitBoundsRef.current = true;
         }
       }
     };
