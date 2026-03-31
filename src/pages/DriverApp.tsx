@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -34,6 +35,7 @@ interface RouteOption {
 type DriverStep = 'select' | 'locating' | 'tracking';
 
 export default function DriverApp() {
+  const { signOut } = useAuth();
   // Selection state
   const [step, setStep] = useState<DriverStep>('select');
   const [buses, setBuses] = useState<BusOption[]>([]);
@@ -866,7 +868,7 @@ export default function DriverApp() {
               variant="ghost"
               size="icon"
               className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl w-9 h-9"
-              onClick={() => window.location.href = '/'}
+               onClick={signOut}
               title="বের হয়ে যান"
             >
               <LogOut className="w-4 h-4" />
