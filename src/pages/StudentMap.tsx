@@ -1758,7 +1758,7 @@ export default function StudentMap() {
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.8, x: -20 }}
               transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-              className="absolute bottom-24 left-4 z-[1000]"
+              className="fixed left-4 z-[1000]" style={{ bottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
             >
               <motion.button
                 onClick={(e) => {
@@ -1826,7 +1826,8 @@ export default function StudentMap() {
 
       {/* Unified bottom center ticker - single card, items slide up continuously */}
       {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] pointer-events-auto">
+        <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-3" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="pointer-events-auto">
           {unifiedTickerItems.length > 0 ? (
           <div className="relative">
             <button
@@ -1909,7 +1910,8 @@ export default function StudentMap() {
                 <span className="text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
               </div>
             </div>
-          )}
+        )}
+          </div>
         </div>
       )}
 
@@ -2020,8 +2022,8 @@ export default function StudentMap() {
             animate={{ opacity: [0, 1, 1, 0], y: [-8, 0, 0, -8] }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 4, times: [0, 0.1, 0.85, 1], repeat: Infinity, repeatDelay: 1 }}
-            className="absolute z-[1001] left-1/2 -translate-x-1/2"
-            style={{ top: routesWithStops.length > 0 ? '135px' : '90px' }}
+            className="fixed z-[1001] left-1/2 -translate-x-1/2"
+            style={{ top: `max(${routesWithStops.length > 0 ? '135px' : '90px'}, calc(${routesWithStops.length > 0 ? '135px' : '90px'} + env(safe-area-inset-top, 0px)))` }}
           >
             <div className="bg-background/80 backdrop-blur-md border border-border/50 rounded-xl shadow-lg px-4 py-2 flex items-center gap-2.5 whitespace-nowrap">
               <span className="text-sm">👆</span>
@@ -2038,7 +2040,7 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Speed legend */}
-      <div className="absolute bottom-4 sm:bottom-6 right-2 sm:right-4 z-[900] glass-card px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl">
+      <div className="fixed right-2 sm:right-4 z-[900] glass-card px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl" style={{ bottom: 'calc(76px + env(safe-area-inset-bottom, 0px))' }}>
         <p className="text-[8px] sm:text-[9px] font-semibold text-muted-foreground mb-0.5 sm:mb-1">SPEED</p>
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-1 sm:gap-1.5">
