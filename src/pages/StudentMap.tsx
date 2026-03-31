@@ -1742,8 +1742,9 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Unified bottom center ticker - single card, items slide up continuously */}
-      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && unifiedTickerItems.length > 0 && (
+      {(showArrivalTicker || showActiveBuses) && !selectedBus && !bestBus && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000] pointer-events-auto">
+          {unifiedTickerItems.length > 0 ? (
           <div className="relative">
             <button
               onClick={() => { setShowArrivalTicker(false); setShowActiveBuses(false); }}
@@ -1811,6 +1812,14 @@ export default function StudentMap() {
               </div>
             )}
           </div>
+          ) : (
+            <div className="glass-card px-5 py-3 text-center">
+              <div className="flex items-center gap-2 whitespace-nowrap">
+                <span className="text-lg leading-none">🚌</span>
+                <span className="text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
