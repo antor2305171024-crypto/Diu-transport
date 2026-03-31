@@ -812,9 +812,16 @@ export default function StudentMap() {
     return items;
   }, [buses, userLocation]);
 
+  const [tickerCycle, setTickerCycle] = useState(0);
+
   useEffect(() => {
-    if (unifiedTickerItems.length <= 1) return;
-    const interval = setInterval(() => setUnifiedTickerIndex(i => (i + 1) % unifiedTickerItems.length), 3500);
+    if (unifiedTickerItems.length === 0) return;
+    const interval = setInterval(() => {
+      if (unifiedTickerItems.length > 1) {
+        setUnifiedTickerIndex(i => (i + 1) % unifiedTickerItems.length);
+      }
+      setTickerCycle(c => c + 1);
+    }, 3500);
     return () => clearInterval(interval);
   }, [unifiedTickerItems.length]);
 
@@ -1799,7 +1806,7 @@ export default function StudentMap() {
             >
               <AnimatePresence mode="wait">
                 <motion.div
-                  key={unifiedTickerIndex}
+                  key={`${unifiedTickerIndex}-${tickerCycle}`}
                   initial={{ opacity: 0, y: 50 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -40 }}
