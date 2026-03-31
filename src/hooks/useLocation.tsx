@@ -18,67 +18,41 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   const [locationLoading, setLocationLoading] = useState(true);
 
   useEffect(() => {
-    if (!navigator.geolocation) {
-      setLocationLoading(false);
-      return;
-    }
+    if (!navigator.geolocation) { setLocationLoading(false); return; }
 
-    let watchId: number | null = null;
-    let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    let mounted = true;
+    let mounted = true, watchId: number | null = null, retry: ReturnType<typeof setTimeout> | null = null;
 
-    const startWatch = () => {
+    const apply = (p: GeolocationPosition) => {
       if (!mounted) return;
-      // Clear previous watch if any
-      if (watchId !== null) {
-        navigator.geolocation.clearWatch(watchId);
-        watchId = null;
-      }
-
-      watchId = navigator.geolocation.watchPosition(
-        (pos) => {
-          if (!mounted) return;
-          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-          setLocationGranted(true);
-          setLocationLoading(false);
-        },
-        () => {
-          if (!mounted) return;
-          // On error, retry after 1.5s
-          retryTimer = setTimeout(startWatch, 1500);
-        },
-        { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
-      );
+      setUserLocation({ lat: p.coords.latitude, lng: p.coords.longitude });
+      setLocationGranted(true);
+      setLocationLoading(false);
     };
 
-    // Listen for permission changes (e.g. user grants after prompt)
+    const start = () => {
+      if (!mounted) return;
+      // Immediate one-shot for fastest first fix
+      navigator.geolocation.getCurrentPosition(apply, () => {
+        if (mounted) retry = setTimeout(start, 700);
+      }, { enableHighAccuracy: true, maximumAge: 0, timeout: 2500 });
+
+      // Continuous watch in parallel
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      watchId = navigator.geolocation.watchPosition(apply, () => {
+        if (mounted) retry = setTimeout(start, 700);
+      }, { enableHighAccuracy: true, maximumAge: 0, timeout: 5000 });
+    };
+
     navigator.permissions?.query({ name: 'geolocation' as PermissionName }).then((perm) => {
       if (!mounted) return;
-      perm.onchange = () => {
-        if (perm.state === 'granted') {
-          startWatch();
-        }
-      };
-      // Don't start if explicitly denied
-      if (perm.state !== 'denied') {
-        startWatch();
-      } else {
-        setLocationLoading(false);
-      }
-    }).catch(() => {
-      // permissions API not supported, just start directly
-      startWatch();
-    });
-
-    // Also retry on window focus (e.g. user switches back to tab)
-    const onFocus = () => startWatch();
-    window.addEventListener('focus', onFocus);
+      perm.onchange = start;
+      if (perm.state !== 'denied') start(); else setLocationLoading(false);
+    }).catch(() => start());
 
     return () => {
       mounted = false;
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
-      if (retryTimer !== null) clearTimeout(retryTimer);
-      window.removeEventListener('focus', onFocus);
+      if (retry) clearTimeout(retry);
     };
   }, []);
 
