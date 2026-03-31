@@ -684,46 +684,28 @@ export default function DriverApp() {
                   <label className="text-white/60 text-[10px] font-medium uppercase tracking-wider flex items-center gap-1.5">
                     <Bus className="w-3 h-3" /> বাস নম্বর
                   </label>
-                  <Input
-                    placeholder="যেমন: Bus-01"
-                    value={busNumberInput}
-                    onChange={e => { setBusNumberInput(e.target.value); setBusDropdownOpen(true); }}
-                    onFocus={() => setBusDropdownOpen(true)}
-                    className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/30 focus:border-[hsl(var(--primary))] text-sm transition-all"
-                    autoComplete="off"
-                  />
-                  {/* Suggestions dropdown */}
-                  {busDropdownOpen && busNumberInput.trim().length > 0 && (() => {
-                    const raw = busNumberInput.trim().toLowerCase().replace(/[-\s]/g, '');
-                    const numPart = raw.replace(/^bus/i, '');
-                    const allBusNumbers = Array.from({ length: 100 }, (_, i) => {
-                      const num = String(i + 1).padStart(2, '0');
-                      return `Bus-${num}`;
-                    });
-                    const filtered = allBusNumbers.filter(b => {
-                      const bNum = b.replace('Bus-', '');
-                      const bNumNoZero = String(parseInt(bNum));
-                      if (numPart && (bNum.startsWith(numPart) || bNumNoZero.startsWith(numPart) || numPart === bNum || numPart === bNumNoZero)) return true;
-                      const normalized = b.toLowerCase().replace(/[-\s]/g, '');
-                      return normalized.includes(raw);
-                    });
-                    if (filtered.length === 0 || (filtered.length === 1 && filtered[0].toLowerCase().replace(/[-\s]/g, '') === raw)) return null;
-                    return (
-                      <div className="absolute z-50 top-full left-0 right-0 mt-1 rounded-xl bg-[hsl(230,35%,15%)] border border-white/[0.12] backdrop-blur-xl shadow-2xl overflow-hidden max-h-32 overflow-y-auto">
-                        {filtered.map(busNum => (
-                          <button
-                            key={busNum}
-                            type="button"
-                            onClick={() => { setBusNumberInput(busNum); setBusDropdownOpen(false); }}
-                            className="w-full text-left px-3 py-2 text-sm text-white/80 hover:bg-white/[0.08] transition-colors flex items-center gap-2"
-                          >
-                            <span>🚌</span>
-                            <span className="font-medium">{busNum}</span>
-                          </button>
+                  <Select value={busNumberInput} onValueChange={(val) => setBusNumberInput(val)}>
+                    <SelectTrigger className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white focus:border-[hsl(var(--primary))] text-sm transition-all [&>span]:text-white/50">
+                      <SelectValue placeholder="বাস বেছে নিন..." />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      {buses
+                        .slice()
+                        .sort((a, b) => {
+                          const numA = parseInt(a.bus_number.replace(/\D/g, '')) || 0;
+                          const numB = parseInt(b.bus_number.replace(/\D/g, '')) || 0;
+                          return numA - numB;
+                        })
+                        .map(bus => (
+                          <SelectItem key={bus.id} value={bus.bus_number}>
+                            <span className="flex items-center gap-2">
+                              <span>🚌</span>
+                              <span className="font-medium">{bus.bus_number}</span>
+                            </span>
+                          </SelectItem>
                         ))}
-                      </div>
-                    );
-                  })()}
+                    </SelectContent>
+                  </Select>
 
                   {/* Col 1 Row 2: Driver name (optional) */}
                   <div className="pt-2 space-y-1">
