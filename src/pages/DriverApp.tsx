@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -35,7 +35,7 @@ interface RouteOption {
 type DriverStep = 'select' | 'locating' | 'tracking';
 
 export default function DriverApp() {
-  const { signOut } = useAuth();
+  const navigate = useNavigate();
   // Selection state
   const [step, setStep] = useState<DriverStep>('select');
   const [buses, setBuses] = useState<BusOption[]>([]);
@@ -335,6 +335,7 @@ export default function DriverApp() {
     await supabase.functions.invoke('update-bus-location', {
       body: {
         bus_id: selectedBusId,
+        bus_password: busPasswordInput.trim(),
         route_id: selectedRouteId || null,
         latitude: lat,
         longitude: lng,
@@ -345,7 +346,7 @@ export default function DriverApp() {
       },
     });
     setLastUpdate(new Date());
-  }, [selectedBusId, selectedRouteId, seatStatus, selectedBus]);
+  }, [selectedBusId, selectedRouteId, seatStatus, selectedBus, busPasswordInput]);
 
   const startTracking = async () => {
     if (!navigator.geolocation) {
@@ -389,6 +390,7 @@ export default function DriverApp() {
       await supabase.functions.invoke('update-bus-location', {
         body: {
           bus_id: selectedBusId,
+          bus_password: busPasswordInput.trim(),
           route_id: selectedRouteId || null,
           latitude: currentLocation?.lat || 0,
           longitude: currentLocation?.lng || 0,
@@ -868,7 +870,7 @@ export default function DriverApp() {
               variant="ghost"
               size="icon"
               className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl w-9 h-9"
-               onClick={signOut}
+               onClick={() => { if (isTracking) stopTracking(); navigate('/'); }}
               title="বের হয়ে যান"
             >
               <LogOut className="w-4 h-4" />
