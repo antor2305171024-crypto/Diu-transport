@@ -868,7 +868,7 @@ export default function DriverApp() {
               variant="ghost"
               size="icon"
               className="text-primary-foreground hover:bg-primary-foreground/10 rounded-xl w-9 h-9"
-               onClick={signOut}
+               onClick={() => { if (isTracking) stopTracking(); navigate('/'); }}
               title="বের হয়ে যান"
             >
               <LogOut className="w-4 h-4" />
