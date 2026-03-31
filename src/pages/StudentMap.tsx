@@ -107,11 +107,13 @@ export default function StudentMap() {
   const { theme, toggleTheme } = useTheme();
   const { userLocation, locationGranted, locationLoading, locationError, requestLocation } = useLocation();
 
-  const [buses, setBuses] = useState<BusWithDetails[]>([]);
-  const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
-  const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
+  // ── Data hooks (isolated) ──────────────────────────────────
+  const {
+    buses, routesWithStops, announcements,
+    selectedBus, setSelectedBus, busesLoadedOnce,
+  } = useBusAndRouteData();
+
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [readAnnouncementIds, setReadAnnouncementIds] = useState<Set<string>>(() => {
     try {
       const stored = localStorage.getItem('readAnnouncementIds');
@@ -133,7 +135,6 @@ export default function StudentMap() {
   const [showArrivalTicker, setShowArrivalTicker] = useState(true);
   const [showActiveBuses, setShowActiveBuses] = useState(true);
   const [showBestBusPill, setShowBestBusPill] = useState(true);
-  const [busesLoadedOnce, setBusesLoadedOnce] = useState(false);
 
   // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
