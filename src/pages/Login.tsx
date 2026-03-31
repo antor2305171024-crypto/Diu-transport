@@ -20,6 +20,9 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
+  const searchParams = new URLSearchParams(window.location.search);
+  const loginRole = searchParams.get('role') || 'student';
+  const isDriver = loginRole === 'driver';
 
   const getRedirectPathAfterSignIn = async () => {
     const { data: userData } = await supabase.auth.getUser();
@@ -186,12 +189,12 @@ export default function Login() {
           {/* Form card */}
           <div className="rounded-3xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm p-8 shadow-2xl">
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
-              {isSignUp ? 'Create Account' : 'Welcome Back'}
+              {isSignUp ? 'Create Account' : isDriver ? 'Driver Sign In' : 'Welcome Back'}
             </h2>
             <p className="text-white/40 mb-7 text-sm">
               {isSignUp
-                ? 'Sign up to track your campus buses'
-                : 'Sign in to your account'}
+                ? isDriver ? 'Sign up as a driver' : 'Sign up to track your campus buses'
+                : isDriver ? 'Sign in to your driver account' : 'Sign in to your account'}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-4">
