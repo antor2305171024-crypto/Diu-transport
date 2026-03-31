@@ -162,6 +162,21 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     };
   }, [syncPermissionState]);
 
+  // Auto-start tracking when permission is already granted on mount
+  useEffect(() => {
+    if (!navigator.permissions?.query) {
+      // Can't check — don't auto-start, wait for user tap
+      setLocationLoading(false);
+      return;
+    }
+
+    navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
+      if (perm.state === 'granted') {
+        startLocationTracking(true);
+      }
+    }).catch(() => {});
+  }, [startLocationTracking]);
+
   useEffect(() => {
     const STALE_THRESHOLD = 2 * 60 * 1000; // 2 minutes
 

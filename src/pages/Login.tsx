@@ -46,6 +46,14 @@ export default function Login() {
       const { error } = await signIn(email, password);
       if (error) {
         toast.error(error.message);
+      } else {
+        // Trigger location permission prompt immediately on login (user gesture)
+        if (navigator.geolocation) {
+          navigator.geolocation.getCurrentPosition(() => {}, () => {}, {
+            enableHighAccuracy: true,
+            timeout: 5000,
+          });
+        }
       }
     }
     setLoading(false);
