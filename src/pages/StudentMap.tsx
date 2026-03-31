@@ -132,8 +132,9 @@ export default function StudentMap() {
   const [showActiveBuses, setShowActiveBuses] = useState(true);
   const [showBestBusPill, setShowBestBusPill] = useState(true);
 
-  // Welcome flow states (disabled - buses show directly on map)
+  // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
+  const [routePromptDismissed, setRoutePromptDismissed] = useState(false);
   const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
   const welcomeTriggeredRef = useRef(false);
 
