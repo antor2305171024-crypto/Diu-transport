@@ -1,10 +1,12 @@
-import { useEffect, useState, useRef, useMemo } from 'react';
+import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
 import { useTheme } from '@/hooks/useTheme';
+import { useTickerState } from '@/hooks/useTickerState';
+import { useBusAndRouteData } from '@/hooks/useBusAndRouteData';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,13 +22,8 @@ import {
   fetchRoadRoute,
 } from '@/lib/routeService';
 
-interface BusWithDetails extends BusLocation {
-  bus_number?: string;
-  route_name?: string;
-  route_id?: string;
-  capacity?: number;
-  driver_name?: string;
-}
+// Types are now exported from useBusAndRouteData hook
+import type { BusWithDetails } from '@/hooks/useBusAndRouteData';
 
 interface RouteWithStops {
   id: string;
@@ -105,11 +102,13 @@ export default function StudentMap() {
   const { theme, toggleTheme } = useTheme();
   const { userLocation, locationGranted, locationLoading, locationError, requestLocation } = useLocation();
 
-  const [buses, setBuses] = useState<BusWithDetails[]>([]);
-  const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
-  const [selectedBus, setSelectedBus] = useState<BusWithDetails | null>(null);
+  // ── Data hooks (isolated) ──────────────────────────────────
+  const {
+    buses, routesWithStops, announcements,
+    selectedBus, setSelectedBus, busesLoadedOnce,
+  } = useBusAndRouteData();
+
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
-  const [announcements, setAnnouncements] = useState<Array<{ id: string; title: string; message: string }>>([]);
   const [readAnnouncementIds, setReadAnnouncementIds] = useState<Set<string>>(() => {
     try {
       const stored = localStorage.getItem('readAnnouncementIds');
@@ -131,7 +130,6 @@ export default function StudentMap() {
   const [showArrivalTicker, setShowArrivalTicker] = useState(true);
   const [showActiveBuses, setShowActiveBuses] = useState(true);
   const [showBestBusPill, setShowBestBusPill] = useState(true);
-  const [busesLoadedOnce, setBusesLoadedOnce] = useState(false);
 
   // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
@@ -289,30 +287,7 @@ export default function StudentMap() {
     });
   }, [userLocation]);
 
-  // Fetch data
-  useEffect(() => {
-    fetchBuses();
-    fetchAnnouncements();
-    fetchRoutesWithStops();
-    const interval = setInterval(fetchBuses, 5000);
-
-    const routesChannel = supabase
-      .channel('routes-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'routes' }, () => {
-        clearRouteCache();
-        fetchRoutesWithStops();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'route_stops' }, () => {
-        clearRouteCache();
-        fetchRoutesWithStops();
-      })
-      .subscribe();
-
-    return () => {
-      clearInterval(interval);
-      supabase.removeChannel(routesChannel);
-    };
-  }, []);
+  // Data fetching is now handled by useBusAndRouteData hook
 
   // Welcome flow: trigger when map + routes are ready
   useEffect(() => {
@@ -538,68 +513,7 @@ export default function StudentMap() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedBus?.id, mapLoaded]);
 
-  const fetchBuses = async () => {
-    const { data, error } = await supabase
-      .from('bus_locations')
-      .select('*, buses_public:bus_id(bus_number, capacity)')
-      .eq('is_tracking', true);
-
-    if (error) {
-      setBusesLoadedOnce(true);
-      return;
-    }
-
-    const mapped: BusWithDetails[] = (data ?? []).map((d: any) => {
-        const inferredBusNumber =
-          d.buses_public?.bus_number ||
-          (typeof d.driver_name === 'string' && d.driver_name.trim().length > 0
-            ? d.driver_name.trim()
-            : `Bus-${String(d.bus_id).slice(0, 4).toUpperCase()}`);
-
-      return {
-        ...d,
-        bus_number: inferredBusNumber,
-        capacity: d.buses_public?.capacity,
-        route_id: d.route_id,
-        driver_name: d.driver_name || undefined,
-      };
-    });
-
-    setBuses(mapped);
-    setBusesLoadedOnce(true);
-
-    if (selectedBus) {
-      const updated = mapped.find(b => b.id === selectedBus.id);
-      if (updated) setSelectedBus(updated);
-    }
-  };
-
-  const fetchAnnouncements = async () => {
-    const { data } = await supabase
-      .from('announcements')
-      .select('id, title, message')
-      .eq('is_active', true)
-      .order('created_at', { ascending: false })
-      .limit(5);
-    if (data) setAnnouncements(data);
-  };
-
-  const fetchRoutesWithStops = async () => {
-    const { data: routesData } = await supabase.from('routes').select('*').eq('is_active', true);
-    const { data: stopsData } = await supabase.from('route_stops').select('*').order('stop_order');
-    if (routesData && stopsData) {
-      const sorted = routesData.sort((a, b) => {
-        const numA = parseInt(a.name.replace(/\D/g, '')) || 0;
-        const numB = parseInt(b.name.replace(/\D/g, '')) || 0;
-        return numA - numB;
-      });
-      const mapped: RouteWithStops[] = sorted.map((r: any) => ({
-        ...r,
-        stops: stopsData.filter((s: any) => s.route_id === r.id),
-      }));
-      setRoutesWithStops(mapped);
-    }
-  };
+  // Fetch functions removed — now handled by useBusAndRouteData hook
 
   // Track previous selectedRoute to only fitBounds on change
   const prevSelectedRouteRef = useRef<string | null>(null);
@@ -759,106 +673,9 @@ export default function StudentMap() {
     return nearest;
   };
 
-  // Unified bottom ticker - combines bus info + arrival predictions
-  const [unifiedTickerIndex, setUnifiedTickerIndex] = useState(0);
-  const unifiedTickerItems = useMemo(() => {
-    if (buses.length === 0) return [];
-    const items: Array<{
-      type: 'bus' | 'prediction';
-      icon: string;
-      text: string;
-      color: string;
-      subText?: string;
-      bus?: typeof buses[0];
-      seatStatus?: string;
-    }> = [];
+  // ── Ticker (isolated hook) ─────────────────────────────────
+  const { items: unifiedTickerItems, index: unifiedTickerIndex, cycle: tickerCycle } = useTickerState(buses, userLocation);
 
-    // Sort buses by distance if user location available, otherwise by bus_number
-    const sorted = userLocation
-      ? [...buses].sort((a, b) => {
-          const dA = getDistanceKm(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
-          const dB = getDistanceKm(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
-          return dA - dB;
-        })
-      : [...buses];
-
-    sorted.forEach(bus => {
-      if (userLocation) {
-        const dist = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude).toFixed(1);
-        const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-        items.push({
-          type: 'bus',
-          icon: '🚌',
-          text: `${bus.bus_number || 'Bus'} • ${dist} km • ~${eta} min`,
-          color: 'text-foreground',
-          subText: getSeatLabel(bus.seat_status),
-          bus,
-          seatStatus: bus.seat_status,
-        });
-        items.push({
-          type: 'prediction',
-          icon: '⏱️',
-          text: `${bus.bus_number || 'Bus'} arriving in ${eta} min`,
-          color: 'text-primary',
-          bus,
-        });
-      } else {
-        items.push({
-          type: 'bus',
-          icon: '🚌',
-          text: `${bus.bus_number || 'Bus'} • Active`,
-          color: 'text-foreground',
-          subText: getSeatLabel(bus.seat_status),
-          bus,
-          seatStatus: bus.seat_status,
-        });
-      }
-      const seatColor = getSeatColor(bus.seat_status);
-      if (seatColor === 'red') {
-        items.push({
-          type: 'prediction',
-          icon: '🔴',
-          text: `${bus.bus_number || 'Bus'} ${getSeatLabel(bus.seat_status).toLowerCase()}`,
-          color: 'text-destructive',
-          bus,
-        });
-      }
-    });
-
-    return items;
-  }, [buses, userLocation]);
-
-  const [tickerCycle, setTickerCycle] = useState(0);
-
-  useEffect(() => {
-    if (unifiedTickerItems.length === 0) return;
-    const interval = setInterval(() => {
-      if (unifiedTickerItems.length > 1) {
-        setUnifiedTickerIndex(i => (i + 1) % unifiedTickerItems.length);
-      }
-      setTickerCycle(c => c + 1);
-    }, 3500);
-    return () => clearInterval(interval);
-  }, [unifiedTickerItems.length]);
-
-  useEffect(() => {
-    if (unifiedTickerIndex >= unifiedTickerItems.length) {
-      setUnifiedTickerIndex(0);
-    }
-  }, [unifiedTickerIndex, unifiedTickerItems.length]);
-
-  // Keep legacy state refs
-  const [tickerIndex] = useState(0);
-  const predictions = useMemo(() => [] as Array<{ icon: string; text: string; color: string }>, []);
-  const [activeBusIndex] = useState(0);
-  const activeBusesInfo = useMemo(() => {
-    if (!userLocation || buses.length === 0) return [];
-    return buses.map(bus => {
-      const distance = getDistanceKm(userLocation.lat, userLocation.lng, bus.latitude, bus.longitude);
-      const eta = calculateETA(bus.latitude, bus.longitude, userLocation.lat, userLocation.lng, bus.speed);
-      return { bus, distance: distance.toFixed(1), eta, distanceNum: distance };
-    }).sort((a, b) => a.distanceNum - b.distanceNum);
-  }, [buses, userLocation]);
 
   // Stop search
   const allStops = useMemo(() => {
