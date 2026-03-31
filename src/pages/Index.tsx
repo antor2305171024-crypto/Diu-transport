@@ -28,24 +28,24 @@ export default function Index() {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15, delay: 0.2 }}
-          className="relative mx-auto mb-8 w-24 h-24"
+          className="relative mx-auto mb-4 w-20 h-20"
         >
           <motion.div
-            animate={{ y: [0, -8, 0] }}
+            animate={{ y: [0, -6, 0] }}
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-            className="absolute -top-14 left-1/2 -translate-x-1/2 w-12 h-12 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
+            className="absolute -top-10 left-1/2 -translate-x-1/2 w-10 h-10 rounded-xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
           >
-            <MapPin className="w-5 h-5 text-[hsl(var(--primary))]" />
+            <MapPin className="w-4 h-4 text-[hsl(var(--primary))]" />
           </motion.div>
-          <div className="relative w-24 h-24 rounded-[2rem] bg-[#0a1628]/60 flex items-center justify-center shadow-2xl mx-auto">
-            <img src="/university-bus.png" alt="UniTrack" className="w-16 h-16 object-contain opacity-80" />
+          <div className="relative w-20 h-20 rounded-[1.5rem] bg-[#0a1628]/60 flex items-center justify-center shadow-2xl mx-auto">
+            <img src="/university-bus.png" alt="UniTrack" className="w-14 h-14 object-contain opacity-80" />
           </div>
         </motion.div>
 
-        <h1 className="text-4xl sm:text-5xl font-extrabold text-white mb-3 tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-white mb-2 tracking-tight">
           Uni<span className="bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] bg-clip-text text-transparent">Track</span>
         </h1>
-        <p className="text-white/50 text-base sm:text-lg leading-relaxed mb-10">
+        <p className="text-white/50 text-sm sm:text-base leading-relaxed mb-6">
           Smart university bus tracking with real-time seat availability and AI-powered arrival predictions
         </p>
 
@@ -54,7 +54,7 @@ export default function Index() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5, duration: 0.6 }}
-          className="text-white/70 text-lg font-medium mb-6"
+          className="text-white/70 text-base font-medium mb-4"
         >
           আপনি কিভাবে লগইন করতে চান?
         </motion.p>
@@ -64,7 +64,7 @@ export default function Index() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.6, duration: 0.6 }}
-          className="flex flex-col sm:flex-row gap-4 mb-12"
+          className="flex flex-col sm:flex-row gap-3 mb-8"
         >
           <button
             onClick={() => navigate('/login?role=student')}
