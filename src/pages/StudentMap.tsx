@@ -103,7 +103,7 @@ function createStopMarkerEl(color: string, isSelected: boolean = false): HTMLDiv
 export default function StudentMap() {
   const { user, loading, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { userLocation, locationGranted, locationLoading, requestLocation } = useLocation();
+  const { userLocation, locationGranted, locationLoading, locationError, requestLocation } = useLocation();
 
   const [buses, setBuses] = useState<BusWithDetails[]>([]);
   const [routesWithStops, setRoutesWithStops] = useState<RouteWithStops[]>([]);
@@ -606,7 +606,7 @@ export default function StudentMap() {
   // Draw route polylines and stop markers
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !mapLoaded || routesWithStops.length === 0) return;
+    if (!map || !mapLoaded || !map.isStyleLoaded() || routesWithStops.length === 0) return;
 
     let cancelled = false;
 
@@ -642,6 +642,8 @@ export default function StudentMap() {
 
           if (result) {
             const { path } = result; // [lng, lat][]
+
+            if (!map.isStyleLoaded()) return;
 
             if (!map.getSource(sourceId)) {
               map.addSource(sourceId, {
@@ -1318,6 +1320,16 @@ export default function StudentMap() {
     requestLocation();
   };
 
+  const locationStatusMessage = !userLocation
+    ? locationError === 'denied'
+      ? 'ব্রাউজার সেটিংস থেকে location permission চালু করুন'
+      : locationError === 'unavailable'
+        ? 'ফোনের Location/GPS চালু করে আবার চাপুন'
+        : locationError === 'timeout'
+          ? 'লোকেশন পাওয়া যায়নি, আবার চাপুন'
+          : null
+    : null;
+
   // Reset pill visibility when best bus changes
   useEffect(() => {
     if (bestBus) setShowBestBusPill(true);
@@ -1363,6 +1375,11 @@ export default function StudentMap() {
           <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full border border-background bg-accent animate-pulse" />
         )}
       </button>
+      {locationStatusMessage && (
+        <div className="absolute bottom-32 right-20 z-[900] max-w-[220px] rounded-2xl border border-border bg-background/95 px-3 py-2 text-xs font-medium text-foreground shadow-lg backdrop-blur-sm">
+          {locationStatusMessage}
+        </div>
+      )}
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-2 sm:p-4">
