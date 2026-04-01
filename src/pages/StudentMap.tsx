@@ -179,7 +179,6 @@ export default function StudentMap() {
       } as any);
 
       // Slow globe rotation animation before zoom-in
-      let rotationFrame: number;
       let bearing = 0;
       const spinSpeed = 0.15; // degrees per frame
 
@@ -187,15 +186,19 @@ export default function StudentMap() {
         if (map.getZoom() < 3) {
           bearing -= spinSpeed;
           map.rotateTo(bearing % 360, { duration: 0 });
-          rotationFrame = requestAnimationFrame(spinGlobe);
+          rotationFrameRef.current = requestAnimationFrame(spinGlobe);
+        } else {
+          rotationFrameRef.current = null;
         }
       };
-      rotationFrame = requestAnimationFrame(spinGlobe);
+      rotationFrameRef.current = requestAnimationFrame(spinGlobe);
 
-      // After 3 seconds of rotation, smoothly zoom in to Bangladesh
-      // (only if welcome flow hasn't already taken over with user location)
+      // After 3 seconds, stop rotation and zoom to Bangladesh if welcome hasn't started
       setTimeout(() => {
-        cancelAnimationFrame(rotationFrame);
+        if (rotationFrameRef.current) {
+          cancelAnimationFrame(rotationFrameRef.current);
+          rotationFrameRef.current = null;
+        }
         if (!welcomeTriggeredRef.current) {
           map.flyTo({
             center: [90.4125, 23.8103],
