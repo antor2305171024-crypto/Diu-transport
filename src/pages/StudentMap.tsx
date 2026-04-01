@@ -302,7 +302,7 @@ export default function StudentMap() {
     let dead = false;
 
     (async () => {
-      // Step 1: Fly from globe to regional view of Bangladesh
+      // Step 1: Globe → regional Bangladesh
       map.flyTo({
         center: [90.4125, 23.8103],
         zoom: 7,
@@ -315,23 +315,35 @@ export default function StudentMap() {
       await new Promise(r => setTimeout(r, 3000));
       if (dead) return;
 
-      // Step 2: fitBounds to show ALL routes
+      // Step 2: Zoom IN to show ALL routes (fitBounds)
       const allStops = routesWithStops.flatMap(r => r.stops);
       if (allStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
         allStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
         map.fitBounds(bounds, {
           padding: { top: 120, bottom: 200, left: 50, right: 50 },
-          maxZoom: 13,
+          maxZoom: 14,
           duration: 2500,
         });
-        await new Promise(r => setTimeout(r, 2800));
+        await new Promise(r => setTimeout(r, 3000));
         if (dead) return;
       }
 
-      // Step 3: If user location is available, zoom out slightly then fly to it
+      // Step 3: Zoom OUT slightly (pull back to show context)
       const loc = userLocationRef.current;
       if (loc) {
+        // First zoom out to show bigger area
+        map.flyTo({
+          center: [90.4125, 23.8103],
+          zoom: 9,
+          duration: 1800,
+          essential: true,
+          curve: 1.2,
+        });
+        await new Promise(r => setTimeout(r, 2200));
+        if (dead) return;
+
+        // Step 4: Then fly to user's live location
         map.flyTo({
           center: [loc.lng, loc.lat],
           zoom: 15,
