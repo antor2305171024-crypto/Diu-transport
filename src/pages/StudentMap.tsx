@@ -138,6 +138,7 @@ export default function StudentMap() {
   const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
   const welcomeTriggeredRef = useRef(false);
   const userLocationRef = useRef(userLocation);
+  const rotationFrameRef = useRef<number | null>(null);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -178,7 +179,6 @@ export default function StudentMap() {
       } as any);
 
       // Slow globe rotation animation before zoom-in
-      let rotationFrame: number;
       let bearing = 0;
       const spinSpeed = 0.15; // degrees per frame
 
@@ -186,15 +186,19 @@ export default function StudentMap() {
         if (map.getZoom() < 3) {
           bearing -= spinSpeed;
           map.rotateTo(bearing % 360, { duration: 0 });
-          rotationFrame = requestAnimationFrame(spinGlobe);
+          rotationFrameRef.current = requestAnimationFrame(spinGlobe);
+        } else {
+          rotationFrameRef.current = null;
         }
       };
-      rotationFrame = requestAnimationFrame(spinGlobe);
+      rotationFrameRef.current = requestAnimationFrame(spinGlobe);
 
-      // After 3 seconds of rotation, smoothly zoom in to Bangladesh
-      // (only if welcome flow hasn't already taken over with user location)
+      // After 3 seconds, stop rotation and zoom to Bangladesh if welcome hasn't started
       setTimeout(() => {
-        cancelAnimationFrame(rotationFrame);
+        if (rotationFrameRef.current) {
+          cancelAnimationFrame(rotationFrameRef.current);
+          rotationFrameRef.current = null;
+        }
         if (!welcomeTriggeredRef.current) {
           map.flyTo({
             center: [90.4125, 23.8103],
@@ -297,6 +301,12 @@ export default function StudentMap() {
     
     welcomeTriggeredRef.current = true;
     setWelcomeStep('locating');
+
+    // CRITICAL: Cancel globe rotation before starting flyTo — rotateTo fights flyTo
+    if (rotationFrameRef.current) {
+      cancelAnimationFrame(rotationFrameRef.current);
+      rotationFrameRef.current = null;
+    }
 
     const map = mapRef.current;
     let dead = false;
