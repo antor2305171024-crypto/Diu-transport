@@ -1656,8 +1656,8 @@ export default function StudentMap() {
 
       {/* Unified bottom center ticker - single card, items slide up continuously */}
       {(showArrivalTicker || showActiveBuses) && !selectedBus && (
-        <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-3" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="pointer-events-auto">
+        <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-3 sm:px-6" style={{ bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}>
+          <div className="pointer-events-auto w-full max-w-sm sm:max-w-md">
           {unifiedTickerItems.length > 0 ? (
           <div className="relative">
             <button
@@ -1681,8 +1681,8 @@ export default function StudentMap() {
                   }
                 }
               }}
-              className="glass-card px-5 py-3 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
-              style={{ minWidth: '260px', maxWidth: '340px', height: '48px' }}
+              className="glass-card w-full px-4 sm:px-5 py-3 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
+              style={{ height: '52px' }}
             >
               <AnimatePresence mode="wait">
                 <motion.div
@@ -1694,15 +1694,15 @@ export default function StudentMap() {
                     duration: 0.6,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="flex items-center gap-2.5 whitespace-nowrap"
+                  className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap"
                 >
-                  <span className="text-lg leading-none">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
-                  <div className="flex flex-col">
-                    <span className={`text-sm font-semibold leading-tight ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
+                  <span className="text-base sm:text-lg leading-none shrink-0">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
+                  <div className="flex flex-col min-w-0">
+                    <span className={`text-xs sm:text-sm font-semibold leading-tight truncate ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
                       {unifiedTickerItems[unifiedTickerIndex]?.text}
                     </span>
                     {unifiedTickerItems[unifiedTickerIndex]?.subText && (
-                      <span className="text-[10px] text-muted-foreground leading-tight">
+                      <span className="text-[9px] sm:text-[10px] text-muted-foreground leading-tight truncate">
                         {unifiedTickerItems[unifiedTickerIndex]?.subText}
                       </span>
                     )}
@@ -1727,17 +1727,17 @@ export default function StudentMap() {
             )}
           </div>
           ) : !busesLoadedOnce ? (
-            <div className="glass-card px-5 py-3 text-center">
-              <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="text-lg leading-none">🛰️</span>
-                <span className="text-sm font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
+            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center">
+              <div className="flex items-center justify-center gap-2 whitespace-nowrap">
+                <span className="text-base sm:text-lg leading-none">🛰️</span>
+                <span className="text-xs sm:text-sm font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
               </div>
             </div>
           ) : (
-            <div className="glass-card px-5 py-3 text-center">
-              <div className="flex items-center gap-2 whitespace-nowrap">
-                <span className="text-lg leading-none">🚌</span>
-                <span className="text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
+            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center">
+              <div className="flex items-center justify-center gap-2 whitespace-nowrap">
+                <span className="text-base sm:text-lg leading-none">🚌</span>
+                <span className="text-xs sm:text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
               </div>
             </div>
         )}
