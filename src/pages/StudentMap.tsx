@@ -138,6 +138,7 @@ export default function StudentMap() {
   const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
   const welcomeTriggeredRef = useRef(false);
   const userLocationRef = useRef(userLocation);
+  const rotationFrameRef = useRef<number | null>(null);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
