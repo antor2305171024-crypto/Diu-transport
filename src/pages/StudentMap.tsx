@@ -302,6 +302,12 @@ export default function StudentMap() {
     welcomeTriggeredRef.current = true;
     setWelcomeStep('locating');
 
+    // CRITICAL: Cancel globe rotation before starting flyTo — rotateTo fights flyTo
+    if (rotationFrameRef.current) {
+      cancelAnimationFrame(rotationFrameRef.current);
+      rotationFrameRef.current = null;
+    }
+
     const map = mapRef.current;
     let dead = false;
 
