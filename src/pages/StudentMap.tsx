@@ -40,25 +40,17 @@ interface RouteWithStops {
   }>;
 }
 
-function getSpeedColor(speed: number | null): { color: string; label: string } {
-  const s = speed ?? 0;
-  if (s >= 30) return { color: '#22c55e', label: 'Smooth' };
-  if (s >= 10) return { color: '#eab308', label: 'Moderate' };
-  return { color: '#ef4444', label: s === 0 ? 'Stopped' : 'Slow' };
-}
-
-function createBusMarkerEl(seatStatus: string, speed: number | null = null, busNumber?: string): HTMLDivElement {
+function createBusMarkerEl(seatStatus: string, _speed: number | null = null, busNumber?: string): HTMLDivElement {
   const seatColorName = getSeatColor(seatStatus);
   const seatColors: Record<string, string> = { green: '#22c55e', yellow: '#eab308', red: '#ef4444' };
   const seatC = seatColors[seatColorName];
-  const { color: speedC, label: speedLabel } = getSpeedColor(speed);
   const displayId = busNumber || 'Bus';
 
   const wrapper = document.createElement('div');
-  wrapper.style.cssText = 'cursor:pointer;z-index:9999;width:80px;height:90px;';
+  wrapper.style.cssText = 'cursor:pointer;z-index:9999;width:80px;height:75px;';
   
   const inner = document.createElement('div');
-  inner.style.cssText = 'position:relative;width:80px;height:90px;';
+  inner.style.cssText = 'position:relative;width:80px;height:75px;';
   
   // Bus number badge on top
   const badge = document.createElement('div');
@@ -75,15 +67,9 @@ function createBusMarkerEl(seatStatus: string, speed: number | null = null, busN
   busImg.src = '/university-bus.png';
   busImg.style.cssText = `position:absolute;top:38px;left:50%;transform:translateX(-50%);width:70px;height:auto;z-index:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.4));`;
   
-  // Speed badge at bottom
-  const speedBadge = document.createElement('div');
-  speedBadge.style.cssText = `position:absolute;bottom:0;left:50%;transform:translateX(-50%);background:${speedC};color:white;padding:1px 6px;border-radius:8px;font-size:8px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,0.2);line-height:13px;z-index:2;font-family:'Plus Jakarta Sans',system-ui,sans-serif;`;
-  speedBadge.textContent = speed != null && speed > 0 ? Math.round(speed) + ' km/h' : speedLabel;
-  
   inner.appendChild(pinEl);
   inner.appendChild(badge);
   inner.appendChild(busImg);
-  inner.appendChild(speedBadge);
   wrapper.appendChild(inner);
   
   return wrapper;
@@ -365,8 +351,9 @@ export default function StudentMap() {
         if (dead) return;
       }
 
-      // Mark intro as done — other camera effects can now run
+      // Mark intro as done — block bus fitBounds from overriding camera
       setIntroDone(true);
+      busFitDoneRef.current = true;
 
       // Step 4: Show prompt
       const currentLoc = userLocationRef.current;
