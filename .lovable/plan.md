@@ -1,39 +1,43 @@
 
 
-## Plan: /driver Route কে Login ছাড়া Accessible করা
+## সমস্যা বিশ্লেষণ
 
-### সমস্যা
-বর্তমানে `/driver` route এ যেতে হলে Supabase auth login করতে হয়। Driver দের শুধু bus number + password দিয়ে access করা উচিত।
+**Welcome Animation সমস্যা:** Welcome sequence-এ Step 2 (routes zoom in) শেষ হওয়ার পর Step 3 (zoom out) এবং Step 4 (live location) সঠিক ক্রমে চলে — কিন্তু intro শেষ হলে (`setIntroDone(true)`) তৎক্ষণাৎ **bus fitBounds effect** (line 488) fire করে এবং camera কে routes+buses-এ ফিরিয়ে নিয়ে যায়, ফলে user location-এ zoom থেকে যায় বা jump করে।
 
-### সমাধান
-Bus password-ই হবে driver authentication — Supabase user login লাগবে না।
+**Speed Indicator:** Bus marker-এ speed badge (`speedBadge`) দেখাচ্ছে — এটা remove করতে হবে।
 
----
-
-### Changes
-
-**1. App.tsx — Remove ProtectedRoute from /driver**
-- `/driver` route থেকে `ProtectedRoute` wrapper সরিয়ে সরাসরি `<DriverApp />` render করা হবে।
-
-**2. Edge Functions — Remove JWT requirement, use bus password instead**
-
-- **`verify-bus-password/index.ts`**: JWT auth check সরানো হবে। শুধু bus_id + password verify করবে, কোনো login লাগবে না।
-
-- **`update-bus-location/index.ts`**: JWT auth check সরানো হবে। পরিবর্তে request body তে `bus_id` + `bus_password` নেবে এবং `verify_bus_password` RPC দিয়ে verify করবে। Verified হলেই location update হবে। `driver_id` field এ NULL যাবে (কারণ কোনো auth user নেই)।
-
-**3. DriverApp.tsx — Remove auth dependency**
-- `useAuth()` import ও `signOut` call সরানো হবে।
-- Logout button কে একটি simple "Exit" button এ পরিবর্তন করা হবে যা `/` তে navigate করবে।
-- `sendLocation` ও `stopTracking` calls এ `bus_password` পাঠানো হবে (state এ সংরক্ষিত bus password ব্যবহার করে)।
-- `verify-bus-password` invoke করার সময় anon key header manually set করা হবে (auth token ছাড়া)।
-
-**4. Edge Function config — Set verify_jwt = false**
-- `supabase/config.toml` এ driver-related functions এর জন্য `verify_jwt = false` সেট করা হবে, যাতে unauthenticated calls accept হয়।
+**Ticker:** Ticker hook এবং UI ঠিক আছে, তবে ticker শুধু active bus থাকলে items দেখায়।
 
 ---
 
-### Security
-- Bus password verification edge function এ server-side হচ্ছে — client শুধু password পাঠাচ্ছে।
-- প্রতিটি location update এ bus password re-verify হবে, তাই unauthorized update সম্ভব না।
-- Admin dashboard ও student map এ কোনো পরিবর্তন হবে না।
+## পরিকল্পনা
+
+### Step 1: Welcome Animation ঠিক করা (`StudentMap.tsx`)
+
+Welcome sequence-এর পরে bus fitBounds যেন fire না করে:
+- `setIntroDone(true)` করার সাথে সাথে `busFitDoneRef.current = true` সেট করে দেব, যাতে bus fitBounds effect skip হয়
+- এতে intro শেষে camera user location-এ stable থাকবে, bus fitBounds সেটা override করবে না
+
+Welcome sequence নিজে ঠিক আছে (Globe → Bangladesh → Routes zoom in → Zoom out → Live location)। শুধু post-intro racing effect block করতে হবে।
+
+### Step 2: Speed Indicator Remove (`StudentMap.tsx`)
+
+`createBusMarkerEl` function থেকে:
+- `speedBadge` element creation (lines 78-81) remove
+- `inner.appendChild(speedBadge)` (line 86) remove
+- `getSpeedColor` function (lines 43-48) remove (unused হয়ে যাবে)
+- Speed-related params (`speed` parameter) bus marker থেকে remove
+- Marker height adjust (90px → ~75px since no speed badge)
+
+### Step 3: Ticker যাচাই
+
+Ticker code ইতিমধ্যে সঠিক — `useTickerState` hook থেকে items generate হচ্ছে এবং UI তে দেখাচ্ছে। কোনো পরিবর্তন লাগবে না যদি না specific কোনো visual issue থাকে।
+
+---
+
+## পরিবর্তিত ফাইলসমূহ
+
+| File | Change |
+|---|---|
+| `src/pages/StudentMap.tsx` | Fix welcome→busFit race; remove speed badge from bus markers |
 
