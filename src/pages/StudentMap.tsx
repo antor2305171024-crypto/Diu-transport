@@ -365,8 +365,9 @@ export default function StudentMap() {
         if (dead) return;
       }
 
-      // Mark intro as done — other camera effects can now run
+      // Mark intro as done — block bus fitBounds from overriding camera
       setIntroDone(true);
+      busFitDoneRef.current = true;
 
       // Step 4: Show prompt
       const currentLoc = userLocationRef.current;
