@@ -342,6 +342,7 @@ export default function DriverApp() {
 
   const sendLocation = useCallback(async (lat: number, lng: number, overrideSeatStatus?: string) => {
     if (!selectedBusId) return;
+    const statusToSend = overrideSeatStatus ?? seatStatusRef.current;
     await supabase.functions.invoke('update-bus-location', {
       body: {
         bus_id: selectedBusId,
@@ -349,14 +350,14 @@ export default function DriverApp() {
         route_id: selectedRouteId || null,
         latitude: lat,
         longitude: lng,
-        seat_status: overrideSeatStatus ?? seatStatus,
+        seat_status: statusToSend,
         driver_name: selectedBus?.bus_number || 'Driver',
         is_tracking: true,
         speed: 0,
       },
     });
     setLastUpdate(new Date());
-  }, [selectedBusId, selectedRouteId, seatStatus, selectedBus, busPasswordInput]);
+  }, [selectedBusId, selectedRouteId, selectedBus, busPasswordInput]);
 
   const startTracking = async () => {
     if (!navigator.geolocation) {
