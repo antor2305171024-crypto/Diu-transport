@@ -127,8 +127,6 @@ export default function StudentMap() {
   const [geocodeResults, setGeocodeResults] = useState<Array<{ name: string; latitude: number; longitude: number; place_name: string }>>([]);
   const [isSearching, setIsSearching] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [showArrivalTicker, setShowArrivalTicker] = useState(true);
-  const [showActiveBuses, setShowActiveBuses] = useState(true);
   const [showBestBusPill, setShowBestBusPill] = useState(true);
   const [globeSpinComplete, setGlobeSpinComplete] = useState(false);
 
@@ -138,9 +136,15 @@ export default function StudentMap() {
   const [routePromptDismissed, setRoutePromptDismissed] = useState(false);
   const [nearbyBuses, setNearbyBuses] = useState<Array<BusWithDetails & { distance: number; routeName: string }>>([]);
   const welcomeTriggeredRef = useRef(false);
+  const introRunningRef = useRef(false);
   const userLocationRef = useRef(userLocation);
+  const routesRef = useRef(routesWithStops);
+  const busesRef = useRef(buses);
+  const requestLocationRef = useRef(requestLocation);
   const rotationFrameRef = useRef<number | null>(null);
   const welcomeSequenceCompleteRef = useRef(false);
+  const initialStyleLoadHandledRef = useRef(false);
+  const styleReloadTimerRef = useRef<number | null>(null);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -208,25 +212,44 @@ export default function StudentMap() {
 
       setMapLoaded(true);
     });
-    // Re-set mapLoaded after style change so sources/layers are re-added
+
     map.on('style.load', () => {
-      // Clear route source refs since layers are gone after style swap
       routeSourceIdsRef.current = [];
       highlightSourceIdRef.current = null;
-      // Reset user marker so it gets re-created
-      if (userMarkerRef.current) { userMarkerRef.current.remove(); userMarkerRef.current = null; }
-      // Reset bus markers
+
+      if (userMarkerRef.current) {
+        userMarkerRef.current.remove();
+        userMarkerRef.current = null;
+      }
+
       busMarkersRef.current.forEach(m => m.remove());
       busMarkersRef.current.clear();
       busFitDoneRef.current = false;
+
+      if (!initialStyleLoadHandledRef.current) {
+        initialStyleLoadHandledRef.current = true;
+        return;
+      }
+
+      if (styleReloadTimerRef.current !== null) {
+        window.clearTimeout(styleReloadTimerRef.current);
+      }
+
       setMapLoaded(false);
-      setTimeout(() => setMapLoaded(true), 100);
+      styleReloadTimerRef.current = window.setTimeout(() => {
+        setMapLoaded(true);
+        styleReloadTimerRef.current = null;
+      }, 100);
     });
+
     mapRef.current = map;
 
     return () => {
       if (spinTimeoutId !== null) {
         window.clearTimeout(spinTimeoutId);
+      }
+      if (styleReloadTimerRef.current !== null) {
+        window.clearTimeout(styleReloadTimerRef.current);
       }
       if (rotationFrameRef.current) {
         cancelAnimationFrame(rotationFrameRef.current);
@@ -275,10 +298,22 @@ export default function StudentMap() {
     userMarkerRef.current = marker;
   }, [userLocation, mapLoaded]);
 
-  // Keep userLocationRef in sync
+  // Keep refs in sync
   useEffect(() => {
     userLocationRef.current = userLocation;
   }, [userLocation]);
+
+  useEffect(() => {
+    routesRef.current = routesWithStops;
+  }, [routesWithStops]);
+
+  useEffect(() => {
+    busesRef.current = buses;
+  }, [buses]);
+
+  useEffect(() => {
+    requestLocationRef.current = requestLocation;
+  }, [requestLocation]);
 
   useEffect(() => {
     if (!userLocation || !locateOnReadyRef.current) return;
@@ -296,25 +331,26 @@ export default function StudentMap() {
 
   // Welcome flow: trigger when map + routes are ready
   useEffect(() => {
-    if (welcomeTriggeredRef.current) return;
+    if (welcomeTriggeredRef.current || introRunningRef.current) return;
     if (!mapLoaded || !mapRef.current) return;
     if (!globeSpinComplete) return;
     if (routesWithStops.length === 0) return;
-    
+
     welcomeTriggeredRef.current = true;
+    introRunningRef.current = true;
     setWelcomeStep('locating');
 
-    if (locationGranted && !userLocationRef.current && !locationLoading) {
-      requestLocation();
+    if (locationGranted && !userLocationRef.current) {
+      requestLocationRef.current();
     }
 
-    // CRITICAL: Cancel globe rotation before starting flyTo — rotateTo fights flyTo
     if (rotationFrameRef.current) {
       cancelAnimationFrame(rotationFrameRef.current);
       rotationFrameRef.current = null;
     }
 
     const map = mapRef.current;
+    const routesSnapshot = routesRef.current;
     let dead = false;
     const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
     const waitForUserLocation = async (timeoutMs: number) => {
@@ -327,7 +363,6 @@ export default function StudentMap() {
     };
 
     (async () => {
-      // Step 1: Globe → regional Bangladesh
       map.flyTo({
         center: [90.4125, 23.8103],
         zoom: 7,
@@ -340,8 +375,7 @@ export default function StudentMap() {
       await delay(3000);
       if (dead) return;
 
-      // Step 2: Zoom IN to show ALL routes (fitBounds)
-      const allStops = routesWithStops.flatMap(r => r.stops);
+      const allStops = routesSnapshot.flatMap(r => r.stops);
       if (allStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
         allStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
@@ -354,7 +388,6 @@ export default function StudentMap() {
         if (dead) return;
       }
 
-      // Step 3: Zoom OUT slightly for context every time
       map.flyTo({
         center: [90.4125, 23.8103],
         zoom: 9,
@@ -367,9 +400,9 @@ export default function StudentMap() {
       await delay(2200);
       if (dead) return;
 
-      // Step 4: Then fly to live location when available
       const loc = userLocationRef.current ?? await waitForUserLocation(12000);
       if (dead) return;
+
       if (loc) {
         map.flyTo({
           center: [loc.lng, loc.lat],
@@ -382,37 +415,18 @@ export default function StudentMap() {
         if (dead) return;
       }
 
-      // Mark intro as done — other camera effects can now run
       welcomeSequenceCompleteRef.current = true;
       busFitDoneRef.current = true;
       setIntroDone(true);
-
-      // Step 4: Show prompt
-      const currentLoc = userLocationRef.current;
-      if (buses.length > 0 && currentLoc) {
-        const busesWithDist = buses.map(bus => {
-          const distance = getDistanceKm(currentLoc.lat, currentLoc.lng, bus.latitude, bus.longitude);
-          let routeName = 'Unknown Route';
-          for (const route of routesWithStops) {
-            const routeStops = route.stops;
-            if (routeStops.length > 0) {
-              const minDist = Math.min(...routeStops.map(s => getDistanceKm(bus.latitude, bus.longitude, s.latitude, s.longitude)));
-              if (minDist < 2) {
-                routeName = route.name;
-                break;
-              }
-            }
-          }
-          return { ...bus, distance, routeName };
-        });
-        busesWithDist.sort((a, b) => a.distance - b.distance);
-        setNearbyBuses(busesWithDist.slice(0, 5));
-      }
       setWelcomeStep('prompt-route');
+      introRunningRef.current = false;
     })();
 
-    return () => { dead = true; };
-  }, [mapLoaded, routesWithStops, buses, globeSpinComplete, locationGranted, locationLoading, requestLocation]);
+    return () => {
+      dead = true;
+      introRunningRef.current = false;
+    };
+  }, [mapLoaded, globeSpinComplete, routesWithStops.length, locationGranted]);
 
   // Update nearby buses distances in real-time
   useEffect(() => {
