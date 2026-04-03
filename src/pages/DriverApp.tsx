@@ -62,8 +62,7 @@ export default function DriverApp() {
   const stopMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const routeSourceIdRef = useRef<string | null>(null);
   const stopsDataRef = useRef<{ latitude: number; longitude: number }[]>([]);
-  const sendLocationRef = useRef(sendLocation);
-  sendLocationRef.current = sendLocation;
+  const sendLocationRef = useRef<((lat: number, lng: number, s?: string) => Promise<void>) | null>(null);
 
   // Fetch buses and routes on mount
   useEffect(() => {
