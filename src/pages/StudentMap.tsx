@@ -1901,7 +1901,7 @@ export default function StudentMap() {
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 4, times: [0, 0.1, 0.85, 1], repeat: Infinity, repeatDelay: 1 }}
             className="fixed z-[1001] left-1/2 -translate-x-1/2"
-            style={{ top: '50%', transform: 'translate(-50%, -50%)' }}
+            style={{ top: `max(${routesWithStops.length > 0 ? '135px' : '90px'}, calc(${routesWithStops.length > 0 ? '135px' : '90px'} + env(safe-area-inset-top, 0px)))` }}
           >
             <div className="bg-background/80 backdrop-blur-md border border-border/50 rounded-xl shadow-lg px-4 py-2 flex items-center gap-2.5 whitespace-nowrap">
               <span className="text-sm">👆</span>
