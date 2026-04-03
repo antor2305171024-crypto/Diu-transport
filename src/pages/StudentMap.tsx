@@ -1534,8 +1534,44 @@ export default function StudentMap() {
                 </div>
               </div>
 
-              {searchQuery.trim().length >= 1 && (
+              {(searchQuery.trim().length >= 1 || searchField) && (
                 <div className="mt-2 max-h-44 overflow-auto border-t border-border pt-2 space-y-0.5">
+                  {/* Live Location option - Google Maps style */}
+                  {userLocation && (
+                    <button
+                      className="w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 text-foreground"
+                      onClick={() => {
+                        const locName = '📍 আমার বর্তমান অবস্থান';
+                        const coords = { lat: userLocation.lat, lng: userLocation.lng };
+                        if (searchField === 'origin') {
+                          setOriginStop(locName); setOriginCoords(coords);
+                          setSearchField('destination'); setSearchQuery('');
+                        } else {
+                          setDestinationStop(locName); setDestCoords(coords);
+                          setSearchQuery('');
+                        }
+                        setGeocodeResults([]);
+                      }}
+                    >
+                      <Navigation className="w-3.5 h-3.5 text-[#22c55e] shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-semibold block truncate text-[#22c55e]">আমার বর্তমান অবস্থান</span>
+                        <span className="text-[9px] text-muted-foreground truncate block">Your current location</span>
+                      </div>
+                    </button>
+                  )}
+                  {!userLocation && !locationLoading && (
+                    <button
+                      className="w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 text-muted-foreground"
+                      onClick={() => requestLocation()}
+                    >
+                      <Navigation className="w-3.5 h-3.5 shrink-0" />
+                      <div className="flex-1 min-w-0">
+                        <span className="font-medium block truncate">লোকেশন চালু করুন</span>
+                        <span className="text-[9px] text-muted-foreground truncate block">Enable location to use your position</span>
+                      </div>
+                    </button>
+                  )}
                   {filteredStops.length > 0 && (
                     <>
                       {searchQuery.trim() && <p className="text-[10px] text-muted-foreground px-2 py-0.5 font-semibold">🚏 Bus Stops</p>}
