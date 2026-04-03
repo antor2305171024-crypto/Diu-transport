@@ -415,6 +415,7 @@ export default function DriverApp() {
 
   const updateSeatStatus = async (status: string) => {
     setSeatStatus(status);
+    seatStatusRef.current = status;
     if (isTracking && currentLocation) {
       await sendLocation(currentLocation.lat, currentLocation.lng, status);
     }
