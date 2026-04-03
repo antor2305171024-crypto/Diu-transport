@@ -51,6 +51,7 @@ export default function DriverApp() {
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [seatStatus, setSeatStatus] = useState('empty');
+  const seatStatusRef = useRef(seatStatus);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const watchIdRef = useRef<number | null>(null);
