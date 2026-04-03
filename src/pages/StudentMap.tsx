@@ -1742,14 +1742,14 @@ export default function StudentMap() {
               </AnimatePresence>
             </button>
             {unifiedTickerItems.length > 1 && (
-              <div className="flex items-center justify-center gap-1 mt-1.5">
+              <div className="flex items-center justify-center gap-0.5 mt-1">
                 {unifiedTickerItems.map((_, i) => (
                   <div
                     key={i}
                     className={`rounded-full transition-all duration-300 ${
                       i === unifiedTickerIndex
-                        ? 'w-4 h-1.5 bg-primary'
-                        : 'w-1.5 h-1.5 bg-muted-foreground/30'
+                        ? 'w-3 h-1 bg-primary'
+                        : 'w-1 h-1 bg-muted-foreground/30'
                     }`}
                   />
                 ))}
