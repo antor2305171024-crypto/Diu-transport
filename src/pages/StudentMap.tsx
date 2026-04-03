@@ -1912,7 +1912,7 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Speed legend */}
-      <div className="absolute top-28 right-2 sm:right-4 z-[900] glass-card px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl">
+      <div className="absolute top-40 right-2 sm:right-4 z-[900] glass-card px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl">
         <p className="text-[8px] sm:text-[9px] font-semibold text-muted-foreground mb-0.5 sm:mb-1">SPEED</p>
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-1 sm:gap-1.5">
