@@ -160,6 +160,7 @@ export default function StudentMap() {
   const locateOnReadyRef = useRef(false);
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
+  const shouldForceAllRoutesView = !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus);
 
   // Initialize map
   useEffect(() => {
@@ -339,6 +340,9 @@ export default function StudentMap() {
     welcomeTriggeredRef.current = true;
     introRunningRef.current = true;
     setWelcomeStep('locating');
+    setSelectedBus(null);
+    setSelectedRoute(null);
+    setRoutePromptDismissed(false);
 
     if (locationGranted && !userLocationRef.current) {
       requestLocationRef.current();
@@ -459,8 +463,9 @@ export default function StudentMap() {
     if (!map || !mapLoaded) return;
 
     // Filter buses: if a route is selected, only show buses on that route
-    const visibleBuses = selectedRoute
-      ? buses.filter(b => (b as any).route_id === selectedRoute)
+    const activeRouteId = shouldForceAllRoutesView ? null : selectedRoute;
+    const visibleBuses = activeRouteId
+      ? buses.filter(b => (b as any).route_id === activeRouteId)
       : buses;
 
     const currentIds = new Set(visibleBuses.map(b => b.id));
@@ -517,7 +522,7 @@ export default function StudentMap() {
       }
     });
 
-  }, [buses, selectedRoute, mapLoaded, introDone]);
+  }, [buses, selectedRoute, mapLoaded, shouldForceAllRoutesView]);
 
   // Keep a ref of latest buses data for click handlers
   const busesDataRef = useRef<BusWithDetails[]>([]);
@@ -568,6 +573,7 @@ export default function StudentMap() {
     if (!map || !mapLoaded || !map.isStyleLoaded() || routesWithStops.length === 0) return;
 
     let cancelled = false;
+    const activeRouteId = shouldForceAllRoutesView ? null : selectedRoute;
 
     // Clear previous stop markers
     stopMarkersRef.current.forEach(m => m.remove());
@@ -581,12 +587,12 @@ export default function StudentMap() {
     });
     routeSourceIdsRef.current = [];
 
-    const routesToShow = selectedRoute
-      ? routesWithStops.filter(r => r.id === selectedRoute)
+    const routesToShow = activeRouteId
+      ? routesWithStops.filter(r => r.id === activeRouteId)
       : routesWithStops;
 
-    const routeSelectionChanged = prevSelectedRouteRef.current !== selectedRoute;
-    prevSelectedRouteRef.current = selectedRoute;
+    const routeSelectionChanged = prevSelectedRouteRef.current !== activeRouteId;
+    prevSelectedRouteRef.current = activeRouteId;
 
     // Fit bounds immediately when selection changes (only after intro is done)
     if (routeSelectionChanged && !selectedBusRef.current && introDone) {
@@ -600,61 +606,61 @@ export default function StudentMap() {
     }
 
     const drawRoutes = async () => {
-      for (const route of routesToShow) {
-        if (cancelled) return;
+      const resolvedRoutes = await Promise.all(
+        routesToShow.map(async (route) => ({
+          route,
+          result: route.stops.length > 1 || route.route_geometry
+            ? await getRoutePath(route.route_geometry, route.stops)
+            : null,
+        }))
+      );
+
+      if (cancelled || !map.isStyleLoaded()) return;
+
+      for (const { route, result } of resolvedRoutes) {
         const color = route.color || '#6366f1';
-        const isSelected = selectedRoute === route.id;
+        const isSelected = activeRouteId === route.id;
         const sourceId = `route-${route.id}`;
 
-        if (route.stops.length > 1 || route.route_geometry) {
-          const result = await getRoutePath(route.route_geometry, route.stops);
-          if (cancelled) return;
+        if (result && !map.getSource(sourceId)) {
+          const { path } = result;
 
-          if (result) {
-            const { path } = result; // [lng, lat][]
+          map.addSource(sourceId, {
+            type: 'geojson',
+            data: {
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'LineString', coordinates: path },
+            },
+          });
 
-            if (!map.isStyleLoaded()) return;
-
-            if (!map.getSource(sourceId)) {
-              map.addSource(sourceId, {
-                type: 'geojson',
-                data: {
-                  type: 'Feature',
-                  properties: {},
-                  geometry: { type: 'LineString', coordinates: path },
-                },
-              });
-
-              if (isSelected) {
-                map.addLayer({
-                  id: sourceId + '-border',
-                  type: 'line',
-                  source: sourceId,
-                  paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.4 },
-                  layout: { 'line-cap': 'round', 'line-join': 'round' },
-                });
-              }
-
-              map.addLayer({
-                id: sourceId,
-                type: 'line',
-                source: sourceId,
-                paint: {
-                  'line-color': color,
-                  'line-width': isSelected ? 7 : 5,
-                  'line-opacity': isSelected ? 1 : 0.7,
-                },
-                layout: { 'line-cap': 'round', 'line-join': 'round' },
-              });
-
-              routeSourceIdsRef.current.push(sourceId);
-            }
+          if (isSelected) {
+            map.addLayer({
+              id: sourceId + '-border',
+              type: 'line',
+              source: sourceId,
+              paint: { 'line-color': '#ffffff', 'line-width': 11, 'line-opacity': 0.4 },
+              layout: { 'line-cap': 'round', 'line-join': 'round' },
+            });
           }
+
+          map.addLayer({
+            id: sourceId,
+            type: 'line',
+            source: sourceId,
+            paint: {
+              'line-color': color,
+              'line-width': isSelected ? 7 : 5,
+              'line-opacity': isSelected ? 1 : 0.7,
+            },
+            layout: { 'line-cap': 'round', 'line-join': 'round' },
+          });
+
+          routeSourceIdsRef.current.push(sourceId);
         }
 
         if (cancelled) return;
 
-        // Stop markers
         route.stops.forEach((stop, idx) => {
           const el = createStopMarkerEl(color, isSelected);
           const marker = new mapboxgl.Marker({ element: el, anchor: 'center' })
@@ -690,7 +696,7 @@ export default function StudentMap() {
     return () => {
       cancelled = true;
     };
-  }, [routesWithStops, selectedRoute, mapLoaded, introDone]);
+  }, [routesWithStops, selectedRoute, mapLoaded, introDone, shouldForceAllRoutesView]);
 
   // Nearest stop helpers
   const findNearestStop = (bus: BusWithDetails) => {
