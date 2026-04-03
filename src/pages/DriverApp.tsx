@@ -339,7 +339,7 @@ export default function DriverApp() {
   const selectedBus = buses.find(b => b.id === selectedBusId);
   const selectedRoute = routes.find(r => r.id === selectedRouteId);
 
-  const sendLocation = useCallback(async (lat: number, lng: number) => {
+  const sendLocation = useCallback(async (lat: number, lng: number, overrideSeatStatus?: string) => {
     if (!selectedBusId) return;
     await supabase.functions.invoke('update-bus-location', {
       body: {
@@ -348,7 +348,7 @@ export default function DriverApp() {
         route_id: selectedRouteId || null,
         latitude: lat,
         longitude: lng,
-        seat_status: seatStatus,
+        seat_status: overrideSeatStatus ?? seatStatus,
         driver_name: selectedBus?.bus_number || 'Driver',
         is_tracking: true,
         speed: 0,
@@ -414,7 +414,7 @@ export default function DriverApp() {
   const updateSeatStatus = async (status: string) => {
     setSeatStatus(status);
     if (isTracking && currentLocation) {
-      await sendLocation(currentLocation.lat, currentLocation.lng);
+      await sendLocation(currentLocation.lat, currentLocation.lng, status);
     }
     toast.success('সিট স্ট্যাটাস আপডেট হয়েছে');
   };
