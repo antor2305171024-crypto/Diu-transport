@@ -130,6 +130,7 @@ export default function StudentMap() {
   const [showArrivalTicker, setShowArrivalTicker] = useState(true);
   const [showActiveBuses, setShowActiveBuses] = useState(true);
   const [showBestBusPill, setShowBestBusPill] = useState(true);
+  const [globeSpinComplete, setGlobeSpinComplete] = useState(false);
 
   // Welcome flow states
   const [welcomeStep, setWelcomeStep] = useState<'idle' | 'locating' | 'show-buses' | 'prompt-route' | 'done'>('idle');
@@ -139,6 +140,7 @@ export default function StudentMap() {
   const welcomeTriggeredRef = useRef(false);
   const userLocationRef = useRef(userLocation);
   const rotationFrameRef = useRef<number | null>(null);
+  const welcomeSequenceCompleteRef = useRef(false);
 
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -158,6 +160,8 @@ export default function StudentMap() {
   // Initialize map
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
+
+    let spinTimeoutId: number | null = null;
 
     mapboxgl.accessToken = MAPBOX_TOKEN;
     const map = new mapboxgl.Map({
@@ -193,23 +197,13 @@ export default function StudentMap() {
       };
       rotationFrameRef.current = requestAnimationFrame(spinGlobe);
 
-      // After 3 seconds, stop rotation and zoom to Bangladesh if welcome hasn't started
-      setTimeout(() => {
+      // Always keep the same intro timing before the guided welcome sequence starts
+      spinTimeoutId = window.setTimeout(() => {
         if (rotationFrameRef.current) {
           cancelAnimationFrame(rotationFrameRef.current);
           rotationFrameRef.current = null;
         }
-        if (!welcomeTriggeredRef.current) {
-          map.flyTo({
-            center: [90.4125, 23.8103],
-            zoom: DEFAULT_ZOOM,
-            bearing: 0,
-            pitch: 0,
-            duration: 4000,
-            essential: true,
-            curve: 1.5,
-          });
-        }
+        setGlobeSpinComplete(true);
       }, 3000);
 
       setMapLoaded(true);
@@ -231,6 +225,13 @@ export default function StudentMap() {
     mapRef.current = map;
 
     return () => {
+      if (spinTimeoutId !== null) {
+        window.clearTimeout(spinTimeoutId);
+      }
+      if (rotationFrameRef.current) {
+        cancelAnimationFrame(rotationFrameRef.current);
+        rotationFrameRef.current = null;
+      }
       map.remove();
       mapRef.current = null;
     };
@@ -297,10 +298,15 @@ export default function StudentMap() {
   useEffect(() => {
     if (welcomeTriggeredRef.current) return;
     if (!mapLoaded || !mapRef.current) return;
+    if (!globeSpinComplete) return;
     if (routesWithStops.length === 0) return;
     
     welcomeTriggeredRef.current = true;
     setWelcomeStep('locating');
+
+    if (locationGranted && !userLocationRef.current && !locationLoading) {
+      requestLocation();
+    }
 
     // CRITICAL: Cancel globe rotation before starting flyTo — rotateTo fights flyTo
     if (rotationFrameRef.current) {
@@ -310,6 +316,15 @@ export default function StudentMap() {
 
     const map = mapRef.current;
     let dead = false;
+    const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+    const waitForUserLocation = async (timeoutMs: number) => {
+      const startedAt = Date.now();
+      while (!dead && Date.now() - startedAt < timeoutMs) {
+        if (userLocationRef.current) return userLocationRef.current;
+        await delay(200);
+      }
+      return userLocationRef.current;
+    };
 
     (async () => {
       // Step 1: Globe → regional Bangladesh
@@ -322,7 +337,7 @@ export default function StudentMap() {
         essential: true,
         curve: 1.5,
       });
-      await new Promise(r => setTimeout(r, 3000));
+      await delay(3000);
       if (dead) return;
 
       // Step 2: Zoom IN to show ALL routes (fitBounds)
@@ -335,25 +350,27 @@ export default function StudentMap() {
           maxZoom: 14,
           duration: 2500,
         });
-        await new Promise(r => setTimeout(r, 3000));
+        await delay(3000);
         if (dead) return;
       }
 
-      // Step 3: Zoom OUT slightly (pull back to show context)
-      const loc = userLocationRef.current;
-      if (loc) {
-        // First zoom out to show bigger area
-        map.flyTo({
-          center: [90.4125, 23.8103],
-          zoom: 9,
-          duration: 1800,
-          essential: true,
-          curve: 1.2,
-        });
-        await new Promise(r => setTimeout(r, 2200));
-        if (dead) return;
+      // Step 3: Zoom OUT slightly for context every time
+      map.flyTo({
+        center: [90.4125, 23.8103],
+        zoom: 9,
+        bearing: 0,
+        pitch: 0,
+        duration: 1800,
+        essential: true,
+        curve: 1.2,
+      });
+      await delay(2200);
+      if (dead) return;
 
-        // Step 4: Then fly to user's live location
+      // Step 4: Then fly to live location when available
+      const loc = userLocationRef.current ?? await waitForUserLocation(12000);
+      if (dead) return;
+      if (loc) {
         map.flyTo({
           center: [loc.lng, loc.lat],
           zoom: 15,
@@ -361,11 +378,13 @@ export default function StudentMap() {
           essential: true,
           curve: 1.5,
         });
-        await new Promise(r => setTimeout(r, 3200));
+        await delay(3200);
         if (dead) return;
       }
 
       // Mark intro as done — other camera effects can now run
+      welcomeSequenceCompleteRef.current = true;
+      busFitDoneRef.current = true;
       setIntroDone(true);
 
       // Step 4: Show prompt
@@ -393,7 +412,7 @@ export default function StudentMap() {
     })();
 
     return () => { dead = true; };
-  }, [mapLoaded, routesWithStops, buses]);
+  }, [mapLoaded, routesWithStops, buses, globeSpinComplete, locationGranted, locationLoading, requestLocation]);
 
   // Update nearby buses distances in real-time
   useEffect(() => {
@@ -484,17 +503,6 @@ export default function StudentMap() {
       }
     });
 
-    // Fit bounds to include buses on first load — only after intro is done
-    if (visibleBuses.length > 0 && !busFitDoneRef.current && introDone) {
-      busFitDoneRef.current = true;
-      const bounds = new mapboxgl.LngLatBounds();
-      visibleBuses.forEach(b => bounds.extend([b.longitude, b.latitude]));
-      // Also include route stops if available
-      routesWithStops.forEach(r => r.stops.forEach(s => bounds.extend([s.longitude, s.latitude])));
-      if (!bounds.isEmpty()) {
-        map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14 });
-      }
-    }
   }, [buses, selectedRoute, mapLoaded, introDone]);
 
   // Keep a ref of latest buses data for click handlers
@@ -1737,18 +1745,36 @@ export default function StudentMap() {
             )}
           </div>
           ) : !busesLoadedOnce ? (
-            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center">
-              <div className="flex items-center justify-center gap-2 whitespace-nowrap">
-                <span className="text-base sm:text-lg leading-none">🛰️</span>
-                <span className="text-xs sm:text-sm font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
-              </div>
+            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center overflow-hidden" style={{ height: '52px' }}>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`loading-${tickerCycle}`}
+                  initial={{ opacity: 0, y: 50 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -40 }}
+                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <span className="text-base sm:text-lg leading-none">🛰️</span>
+                  <span className="text-xs sm:text-sm font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
+                </motion.div>
+              </AnimatePresence>
             </div>
           ) : (
-            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center">
-              <div className="flex items-center justify-center gap-2 whitespace-nowrap">
-                <span className="text-base sm:text-lg leading-none">🚌</span>
-                <span className="text-xs sm:text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
-              </div>
+            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center overflow-hidden" style={{ height: '52px' }}>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`empty-${tickerCycle}`}
+                  initial={{ opacity: 0, y: 50 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -40 }}
+                  transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <span className="text-base sm:text-lg leading-none">🚌</span>
+                  <span className="text-xs sm:text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
+                </motion.div>
+              </AnimatePresence>
             </div>
         )}
           </div>

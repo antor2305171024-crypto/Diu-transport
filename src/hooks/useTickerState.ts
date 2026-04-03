@@ -79,11 +79,8 @@ export function useTickerState(
 
   // Auto-cycle
   useEffect(() => {
-    if (items.length === 0) return;
     const interval = setInterval(() => {
-      if (items.length > 1) {
-        setIndex(i => (i + 1) % items.length);
-      }
+      setIndex(i => (items.length > 1 ? (i + 1) % items.length : 0));
       setCycle(c => c + 1);
     }, 3500);
     return () => clearInterval(interval);
