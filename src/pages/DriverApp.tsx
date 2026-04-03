@@ -51,6 +51,7 @@ export default function DriverApp() {
   const [isTracking, setIsTracking] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [seatStatus, setSeatStatus] = useState('empty');
+  const seatStatusRef = useRef(seatStatus);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const watchIdRef = useRef<number | null>(null);
@@ -61,6 +62,7 @@ export default function DriverApp() {
   const stopMarkersRef = useRef<mapboxgl.Marker[]>([]);
   const routeSourceIdRef = useRef<string | null>(null);
   const stopsDataRef = useRef<{ latitude: number; longitude: number }[]>([]);
+  const sendLocationRef = useRef<((lat: number, lng: number, s?: string) => Promise<void>) | null>(null);
 
   // Fetch buses and routes on mount
   useEffect(() => {
@@ -341,6 +343,7 @@ export default function DriverApp() {
 
   const sendLocation = useCallback(async (lat: number, lng: number, overrideSeatStatus?: string) => {
     if (!selectedBusId) return;
+    const statusToSend = overrideSeatStatus ?? seatStatusRef.current;
     await supabase.functions.invoke('update-bus-location', {
       body: {
         bus_id: selectedBusId,
@@ -348,14 +351,16 @@ export default function DriverApp() {
         route_id: selectedRouteId || null,
         latitude: lat,
         longitude: lng,
-        seat_status: overrideSeatStatus ?? seatStatus,
+        seat_status: statusToSend,
         driver_name: selectedBus?.bus_number || 'Driver',
         is_tracking: true,
         speed: 0,
       },
     });
     setLastUpdate(new Date());
-  }, [selectedBusId, selectedRouteId, seatStatus, selectedBus, busPasswordInput]);
+  }, [selectedBusId, selectedRouteId, selectedBus, busPasswordInput]);
+  // Keep ref in sync so interval always uses latest sendLocation
+  sendLocationRef.current = sendLocation;
 
   const startTracking = async () => {
     if (!navigator.geolocation) {
@@ -383,7 +388,7 @@ export default function DriverApp() {
 
       intervalRef.current = setInterval(() => {
         navigator.geolocation.getCurrentPosition(
-          (pos) => sendLocation(pos.coords.latitude, pos.coords.longitude),
+          (pos) => sendLocationRef.current?.(pos.coords.latitude, pos.coords.longitude),
           () => {},
           { enableHighAccuracy: true }
         );
@@ -413,6 +418,7 @@ export default function DriverApp() {
 
   const updateSeatStatus = async (status: string) => {
     setSeatStatus(status);
+    seatStatusRef.current = status;
     if (isTracking && currentLocation) {
       await sendLocation(currentLocation.lat, currentLocation.lng, status);
     }
