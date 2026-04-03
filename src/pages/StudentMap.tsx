@@ -1687,18 +1687,11 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Unified bottom center ticker - single card, items slide up continuously */}
-      {(showArrivalTicker || showActiveBuses) && !selectedBus && (
+      {!selectedBus && (
         <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-3 sm:px-6" style={{ bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))' }}>
           <div className="pointer-events-auto w-full max-w-sm sm:max-w-md">
           {unifiedTickerItems.length > 0 ? (
           <div className="relative">
-            <button
-              onClick={() => { setShowArrivalTicker(false); setShowActiveBuses(false); }}
-              className="absolute -top-2 -right-2 z-10 w-5 h-5 rounded-full bg-card border border-border flex items-center justify-center shadow-md hover:bg-muted transition-colors"
-              aria-label="Close ticker"
-            >
-              <X className="w-3 h-3 text-muted-foreground" />
-            </button>
             <button
               onClick={() => {
                 const item = unifiedTickerItems[unifiedTickerIndex];
@@ -1742,7 +1735,6 @@ export default function StudentMap() {
                 </motion.div>
               </AnimatePresence>
             </button>
-            {/* Progress dots */}
             {unifiedTickerItems.length > 1 && (
               <div className="flex items-center justify-center gap-1 mt-1.5">
                 {unifiedTickerItems.map((_, i) => (
@@ -1790,7 +1782,7 @@ export default function StudentMap() {
                 </motion.div>
               </AnimatePresence>
             </div>
-        )}
+          )}
           </div>
         </div>
       )}
