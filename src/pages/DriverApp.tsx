@@ -359,6 +359,8 @@ export default function DriverApp() {
     });
     setLastUpdate(new Date());
   }, [selectedBusId, selectedRouteId, selectedBus, busPasswordInput]);
+  // Keep ref in sync so interval always uses latest sendLocation
+  sendLocationRef.current = sendLocation;
 
   const startTracking = async () => {
     if (!navigator.geolocation) {
@@ -386,7 +388,7 @@ export default function DriverApp() {
 
       intervalRef.current = setInterval(() => {
         navigator.geolocation.getCurrentPosition(
-          (pos) => sendLocation(pos.coords.latitude, pos.coords.longitude),
+          (pos) => sendLocationRef.current?.(pos.coords.latitude, pos.coords.longitude),
           () => {},
           { enableHighAccuracy: true }
         );
