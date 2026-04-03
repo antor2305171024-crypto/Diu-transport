@@ -1757,7 +1757,7 @@ export default function StudentMap() {
             )}
           </div>
           ) : !busesLoadedOnce ? (
-            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center overflow-hidden" style={{ height: '52px' }}>
+            <div className="glass-card w-full px-3 sm:px-4 py-1.5 text-center overflow-hidden" style={{ height: '38px' }}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`loading-${tickerCycle}`}
@@ -1765,15 +1765,15 @@ export default function StudentMap() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -40 }}
                   transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
-                  <span className="text-base sm:text-lg leading-none">🛰️</span>
-                  <span className="text-xs sm:text-sm font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
+                  <span className="text-sm leading-none">🛰️</span>
+                  <span className="text-[10px] sm:text-xs font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
                 </motion.div>
               </AnimatePresence>
             </div>
           ) : (
-            <div className="glass-card w-full px-4 sm:px-5 py-3 text-center overflow-hidden" style={{ height: '52px' }}>
+            <div className="glass-card w-full px-3 sm:px-4 py-1.5 text-center overflow-hidden" style={{ height: '38px' }}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`empty-${tickerCycle}`}
@@ -1781,10 +1781,10 @@ export default function StudentMap() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -40 }}
                   transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex items-center justify-center gap-2 whitespace-nowrap"
+                  className="flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
-                  <span className="text-base sm:text-lg leading-none">🚌</span>
-                  <span className="text-xs sm:text-sm font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
+                  <span className="text-sm leading-none">🚌</span>
+                  <span className="text-[10px] sm:text-xs font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
                 </motion.div>
               </AnimatePresence>
             </div>
