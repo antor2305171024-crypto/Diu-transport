@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Bot, Headphones, ArrowLeft, Loader2, Shield } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
 import { toast } from 'sonner';
 
@@ -89,6 +90,8 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
   const { userLocation } = useLocation();
   const [internalOpen, setInternalOpen] = useState(false);
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const [isMounted, setIsMounted] = useState(false);
+
   const setOpen = (v: boolean) => {
     if (externalOpen !== undefined) {
       if (!v && onClose) onClose();
@@ -96,6 +99,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
       setInternalOpen(v);
     }
   };
+
   const [mode, setMode] = useState<'menu' | 'ai' | 'support'>('menu');
   const [aiMessages, setAiMessages] = useState<Msg[]>([]);
   const [supportMsg, setSupportMsg] = useState('');
@@ -106,6 +110,10 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const supportScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -201,7 +209,9 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
     setMode('menu');
   };
 
-  return (
+  if (!isMounted) return null;
+
+  return createPortal(
     <>
       {externalOpen === undefined && (
         <AnimatePresence>
@@ -211,7 +221,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               onClick={() => setOpen(true)}
-              className="fixed bottom-20 left-[50vw] -translate-x-1/2 z-[1100] flex items-center gap-2 bg-primary text-primary-foreground rounded-full px-4 py-2.5 shadow-lg hover:opacity-90 active:scale-95 transition-all"
+              className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[1100] flex items-center gap-2 bg-primary text-primary-foreground rounded-full px-4 py-2.5 shadow-lg hover:opacity-90 active:scale-95 transition-all"
             >
               <MessageCircle className="w-5 h-5" />
               <span className="text-xs font-semibold">Need Help?</span>
@@ -227,34 +237,34 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 100, scale: 0.9 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-4 left-[50vw] -translate-x-1/2 z-[1200] w-[340px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[70vh] rounded-2xl border border-border bg-background shadow-2xl flex flex-col overflow-hidden"
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[1200] w-[340px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[70vh] rounded-2xl border border-border bg-background shadow-2xl flex flex-col overflow-hidden"
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/50">
+            <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-3">
               <div className="flex items-center gap-2">
                 {mode !== 'menu' && (
-                  <button onClick={() => setMode('menu')} className="hover:bg-muted rounded-lg p-1 transition-colors">
-                    <ArrowLeft className="w-4 h-4 text-foreground" />
+                  <button onClick={() => setMode('menu')} className="rounded-lg p-1 transition-colors hover:bg-muted">
+                    <ArrowLeft className="h-4 w-4 text-foreground" />
                   </button>
                 )}
                 <span className="text-sm font-bold text-foreground">
                   {mode === 'menu' ? '🆘 Need Help?' : mode === 'ai' ? '🤖 AI Assistant' : '📞 Admin Support'}
                 </span>
               </div>
-              <button onClick={handleClose} className="hover:bg-muted rounded-lg p-1 transition-colors">
-                <X className="w-4 h-4 text-muted-foreground" />
+              <button onClick={handleClose} className="rounded-lg p-1 transition-colors hover:bg-muted">
+                <X className="h-4 w-4 text-muted-foreground" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-hidden flex flex-col">
+            <div className="flex flex-1 flex-col overflow-hidden">
               {mode === 'menu' && (
-                <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6">
-                  <p className="text-sm text-muted-foreground text-center mb-2">কিভাবে সাহায্য করতে পারি?</p>
+                <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
+                  <p className="mb-2 text-center text-sm text-muted-foreground">কিভাবে সাহায্য করতে পারি?</p>
                   <button
                     onClick={() => setMode('ai')}
-                    className="w-full flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:bg-muted/50 transition-colors group"
+                    className="group flex w-full items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                      <Bot className="w-5 h-5 text-primary" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 transition-colors group-hover:bg-primary/20">
+                      <Bot className="h-5 w-5 text-primary" />
                     </div>
                     <div className="text-left">
                       <p className="text-sm font-semibold text-foreground">AI Agent</p>
@@ -263,10 +273,10 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
                   </button>
                   <button
                     onClick={() => setMode('support')}
-                    className="w-full flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:bg-muted/50 transition-colors group"
+                    className="group flex w-full items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
                   >
-                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-colors">
-                      <Headphones className="w-5 h-5 text-accent" />
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 transition-colors group-hover:bg-accent/20">
+                      <Headphones className="h-5 w-5 text-accent" />
                     </div>
                     <div className="text-left">
                       <p className="text-sm font-semibold text-foreground">Admin Support</p>
@@ -278,10 +288,10 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
 
               {mode === 'ai' && (
                 <>
-                  <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
+                  <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-3">
                     {aiMessages.length === 0 && (
-                      <div className="text-center py-8">
-                        <Bot className="w-10 h-10 text-primary/30 mx-auto mb-2" />
+                      <div className="py-8 text-center">
+                        <Bot className="mx-auto mb-2 h-10 w-10 text-primary/30" />
                         <p className="text-xs text-muted-foreground">
                           বাস, রুট, লাইভ ট্র্যাকিং, ETA নিয়ে
                           <br />
@@ -292,10 +302,10 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
                     {aiMessages.map((m, i) => (
                       <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                         <div
-                          className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
+                          className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-xs leading-relaxed ${
                             m.role === 'user'
-                              ? 'bg-primary text-primary-foreground rounded-br-md'
-                              : 'bg-muted text-foreground rounded-bl-md'
+                              ? 'rounded-br-md bg-primary text-primary-foreground'
+                              : 'rounded-bl-md bg-muted text-foreground'
                           }`}
                         >
                           {m.content}
@@ -304,28 +314,28 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
                     ))}
                     {loading && aiMessages[aiMessages.length - 1]?.role !== 'assistant' && (
                       <div className="flex justify-start">
-                        <div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2">
-                          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                        <div className="rounded-2xl rounded-bl-md bg-muted px-3 py-2">
+                          <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                         </div>
                       </div>
                     )}
                   </div>
-                  <div className="p-3 border-t border-border">
+                  <div className="border-t border-border p-3">
                     <div className="flex gap-2">
                       <input
                         value={inputVal}
                         onChange={(e) => setInputVal(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && sendAi()}
                         placeholder="প্রশ্ন লিখুন..."
-                        className="flex-1 text-xs rounded-xl border border-input bg-background px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                        className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary"
                         disabled={loading}
                       />
                       <button
                         onClick={sendAi}
                         disabled={loading || !inputVal.trim()}
-                        className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
                       >
-                        <Send className="w-4 h-4" />
+                        <Send className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
@@ -333,12 +343,12 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
               )}
 
               {mode === 'support' && (
-                <div className="flex-1 flex flex-col overflow-hidden">
-                  <div ref={supportScrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
+                <div className="flex flex-1 flex-col overflow-hidden">
+                  <div ref={supportScrollRef} className="flex-1 space-y-2 overflow-y-auto p-3">
                     {sentMessages.length === 0 ? (
-                      <div className="flex-1 flex flex-col items-center justify-center py-8">
-                        <Headphones className="w-10 h-10 text-accent/30 mb-2" />
-                        <p className="text-xs text-muted-foreground text-center">
+                      <div className="flex flex-1 flex-col items-center justify-center py-8">
+                        <Headphones className="mb-2 h-10 w-10 text-accent/30" />
+                        <p className="text-center text-xs text-muted-foreground">
                           Admin কে আপনার সমস্যা জানান।
                           <br />
                           তারা এখানেই reply দেবেন।
@@ -355,26 +365,28 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
                             items.push({ type: 'reply', data: r, time: new Date(r.created_at).getTime() })
                           );
                           items.sort((a, b) => a.time - b.time);
+
                           return items.map((item, i) => (
                             <div key={i} className={`flex ${item.type === 'msg' ? 'justify-end' : 'justify-start'}`}>
                               <div
-                                className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
+                                className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-xs leading-relaxed ${
                                   item.type === 'msg'
-                                    ? 'bg-accent text-accent-foreground rounded-br-md'
-                                    : 'bg-muted text-foreground rounded-bl-md'
+                                    ? 'rounded-br-md bg-accent text-accent-foreground'
+                                    : 'rounded-bl-md bg-muted text-foreground'
                                 }`}
                               >
                                 {item.type === 'reply' && (
-                                  <div className="flex items-center gap-1 mb-1">
-                                    <Shield className="w-3 h-3 text-primary" />
+                                  <div className="mb-1 flex items-center gap-1">
+                                    <Shield className="h-3 w-3 text-primary" />
                                     <span className="text-[10px] font-semibold text-primary">Admin</span>
                                   </div>
                                 )}
                                 {item.type === 'msg' ? item.data.message : item.data.reply_text}
-                                <p className="text-[9px] opacity-60 mt-1">
-                                  {new Date(
-                                    item.type === 'msg' ? item.data.created_at : item.data.created_at
-                                  ).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}
+                                <p className="mt-1 text-[9px] opacity-60">
+                                  {new Date(item.data.created_at).toLocaleTimeString('bn-BD', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
                                 </p>
                               </div>
                             </div>
@@ -383,22 +395,22 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
                       </>
                     )}
                   </div>
-                  <div className="p-3 border-t border-border">
+                  <div className="border-t border-border p-3">
                     <div className="flex gap-2">
                       <input
                         value={supportMsg}
                         onChange={(e) => setSupportMsg(e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && sendSupport()}
                         placeholder="মেসেজ লিখুন..."
-                        className="flex-1 text-xs rounded-xl border border-input bg-background px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                        className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary"
                         disabled={sending}
                       />
                       <button
                         onClick={sendSupport}
                         disabled={sending || !supportMsg.trim()}
-                        className="w-9 h-9 rounded-xl bg-accent text-accent-foreground flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-all hover:opacity-90 disabled:opacity-50"
                       >
-                        {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                        {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                       </button>
                     </div>
                   </div>
@@ -408,6 +420,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
           </motion.div>
         )}
       </AnimatePresence>
-    </>
+    </>,
+    document.body
   );
 }
