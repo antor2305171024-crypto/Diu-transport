@@ -272,11 +272,11 @@ export default function Login() {
           </div>
 
           {/* Form card */}
-          <div className="rounded-3xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm p-8 shadow-2xl">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
+          <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm p-5 sm:p-6 shadow-2xl">
+            <h2 className="text-xl sm:text-2xl font-bold text-white mb-0.5">
               {isSignUp ? 'Create Account' : isDriver ? 'Driver Sign In' : 'Welcome Back'}
             </h2>
-            <p className="text-white/40 mb-7 text-sm">
+            <p className="text-white/40 mb-5 text-xs">
               {isSignUp
                 ? isDriver ? 'Sign up as a driver' : 'Sign up to track your campus buses'
                 : isDriver ? 'Sign in to your driver account' : 'Sign in to your account'}
@@ -288,7 +288,7 @@ export default function Login() {
               variant="outline"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="w-full h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white hover:bg-white/[0.1] mb-5 flex items-center justify-center gap-3"
+              className="w-full h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white text-sm hover:bg-white/[0.1] mb-4 flex items-center justify-center gap-2.5"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
@@ -299,27 +299,27 @@ export default function Login() {
               Continue with Google
             </Button>
 
-            <div className="flex items-center gap-3 mb-5">
+            <div className="flex items-center gap-3 mb-4">
               <div className="flex-1 h-px bg-white/[0.08]" />
               <span className="text-white/30 text-xs uppercase tracking-wider">or</span>
               <div className="flex-1 h-px bg-white/[0.08]" />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3">
               {isSignUp && (
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <Label htmlFor="name" className="text-white/60 text-xs font-medium uppercase tracking-wider">Full Name</Label>
                   <Input
                     id="name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Mahir Islam"
-                    className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                    className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white text-sm placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
                     required
                   />
                 </div>
               )}
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <Label htmlFor="email" className="text-white/60 text-xs font-medium uppercase tracking-wider">Email</Label>
                 <div className="relative">
                   <Input
@@ -328,7 +328,7 @@ export default function Login() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@diu.edu.bd"
-                    className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                    className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white text-sm placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
                     required
                   />
                 </div>
@@ -342,7 +342,7 @@ export default function Login() {
                   </button>
                 )}
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <Label htmlFor="password" className="text-white/60 text-xs font-medium uppercase tracking-wider">Password</Label>
                 <div className="relative">
                   <Input
@@ -352,7 +352,7 @@ export default function Login() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     minLength={6}
-                    className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all pr-12"
+                    className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white text-sm placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all pr-12"
                     required
                   />
                   <button
@@ -391,7 +391,7 @@ export default function Login() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-semibold text-base hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-2"
+                className="w-full h-10 rounded-xl bg-gradient-to-r from-[hsl(var(--primary))] to-[hsl(var(--accent))] text-white font-semibold text-sm hover:shadow-[0_0_30px_hsl(var(--primary)/0.4)] transition-all duration-300 border-0 mt-1"
               >
                 {loading ? (
                   <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }} className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full" />
@@ -404,7 +404,7 @@ export default function Login() {
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-white/40 text-sm">
+            <p className="mt-4 text-center text-white/40 text-xs">
               {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
               <button
                 onClick={() => setIsSignUp(!isSignUp)}
