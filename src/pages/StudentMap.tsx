@@ -1243,39 +1243,17 @@ export default function StudentMap() {
     const map = mapRef.current;
     if (!map) return;
 
-    if (locateCenteredRef.current) {
-      // Second click: reset to north-up flat view + deactivate compass
-      locateCenteredRef.current = false;
-      setCompassActive(false);
-      setCompassPaused(false);
-      map.flyTo({
-        center: [lng, lat],
-        zoom: 15,
-        bearing: 0,
-        pitch: 0,
-        duration: 1500,
-        essential: true,
-        curve: 1.2,
-      });
-      map.once('moveend', pulseUserMarker);
-      return;
-    }
-
-    // First click: cinematic tilt + activate compass
-    locateCenteredRef.current = true;
+    // Always fly to user location with a clean north-up view
     map.flyTo({
       center: [lng, lat],
       zoom: 15,
-      bearing: 25,
-      pitch: 45,
-      duration: 2000,
+      bearing: 0,
+      pitch: 0,
+      duration: 1500,
       essential: true,
-      curve: 1.42,
+      curve: 1.2,
     });
-    map.once('moveend', () => {
-      pulseUserMarker();
-      activateCompass();
-    });
+    map.once('moveend', pulseUserMarker);
   };
 
   const handleLocateClick = () => {
