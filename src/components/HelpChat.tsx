@@ -177,6 +177,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
     } else {
       toast.success('Admin কে মেসেজ পাঠানো হয়েছে!');
       setSupportMsg('');
+      fetchSupportConversation();
     }
     setSending(false);
   };
