@@ -18,7 +18,16 @@ import VerifyPassword from "./pages/VerifyPassword";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RootRoute from "./components/RootRoute";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 0,
+      gcTime: 5 * 60 * 1000,
+      refetchOnWindowFocus: true,
+      retry: 1,
+    },
+  },
+});
 
 const App = () => {
   useInactivityReload();
