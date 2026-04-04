@@ -1190,18 +1190,74 @@ export default function StudentMap() {
   const bestBus = getBestBus();
 
   const handleLocateClick = () => {
+    // If we already have location, just fly there fast
     if (userLocation) {
       mapRef.current?.flyTo({
         center: [userLocation.lng, userLocation.lat],
         zoom: 16,
-        duration: 800,
+        duration: 1000,
         essential: true,
       });
       return;
     }
 
-    locateOnReadyRef.current = true;
-    requestLocation();
+    // Start pulse effect immediately for feedback
+    setLocatePulsing(true);
+
+    // Check if permission was previously denied
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
+        if (perm.state === 'denied') {
+          setLocatePulsing(false);
+          setShowDeniedModal(true);
+          return;
+        }
+        // Call native API directly in the user gesture context
+        callNativeGeolocation();
+      }).catch(() => {
+        // Fallback: just call native API
+        callNativeGeolocation();
+      });
+    } else {
+      // No permissions API — call native directly
+      callNativeGeolocation();
+    }
+  };
+
+  const callNativeGeolocation = () => {
+    if (!navigator.geolocation) {
+      setLocatePulsing(false);
+      toast.error('আপনার ব্রাউজার GPS সাপোর্ট করে না');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocatePulsing(false);
+        const { latitude, longitude } = position.coords;
+        // Update context too
+        requestLocation();
+        // Fast fly to location
+        mapRef.current?.flyTo({
+          center: [longitude, latitude],
+          zoom: 16,
+          duration: 1000,
+          essential: true,
+        });
+      },
+      (err) => {
+        setLocatePulsing(false);
+        if (err.code === 1) {
+          // Permission denied
+          setShowDeniedModal(true);
+        } else if (err.code === 2) {
+          toast.error('ফোনের Location/GPS চালু করে আবার চাপুন');
+        } else {
+          toast.error('লোকেশন পাওয়া যায়নি, আবার চেষ্টা করুন');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
+    );
   };
 
   const locationStatusMessage = !userLocation
