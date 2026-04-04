@@ -161,6 +161,7 @@ export default function StudentMap() {
   const selectedBusRef = useRef<BusWithDetails | null>(null);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const locateOnReadyRef = useRef(false);
+  const userLockedRef = useRef(false);
   
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
@@ -220,6 +221,12 @@ export default function StudentMap() {
         }
         setGlobeSpinComplete(true);
       }, 3000);
+
+      // Reset camera lock when user manually interacts with map
+      map.on('dragstart', () => {
+        userLockedRef.current = false;
+        locateTiltedRef.current = false;
+      });
 
       setMapLoaded(true);
     });
@@ -329,6 +336,7 @@ export default function StudentMap() {
 
   useEffect(() => {
     if (!userLocation || !locateOnReadyRef.current) return;
+    if (userLockedRef.current) return;
 
     locateOnReadyRef.current = false;
     mapRef.current?.flyTo({
@@ -639,7 +647,7 @@ export default function StudentMap() {
     prevSelectedRouteRef.current = activeRouteId;
 
     // Fly to route bounds when selection changes (only after intro is done)
-    if (routeSelectionChanged && !selectedBusRef.current && introDone) {
+    if (routeSelectionChanged && !selectedBusRef.current && introDone && !userLockedRef.current) {
       const allRouteStops = routesToShow.flatMap(r => r.stops);
       if (allRouteStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
@@ -1245,6 +1253,9 @@ export default function StudentMap() {
     const map = mapRef.current;
     if (!map) return;
 
+    // Lock camera so other effects don't steal focus
+    userLockedRef.current = true;
+
     const isTilted = locateTiltedRef.current;
 
     if (!isTilted) {
@@ -1272,7 +1283,11 @@ export default function StudentMap() {
       });
       locateTiltedRef.current = false;
     }
-    map.once('moveend', pulseUserMarker);
+    map.once('moveend', () => {
+      pulseUserMarker();
+      // Keep locked for a short grace period to block competing effects
+      setTimeout(() => { userLockedRef.current = false; }, 500);
+    });
   };
 
   const handleLocateClick = () => {
