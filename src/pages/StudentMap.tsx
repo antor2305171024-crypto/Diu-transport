@@ -645,8 +645,9 @@ export default function StudentMap() {
       ? routesWithStops.filter(r => r.id === activeRouteId)
       : routesWithStops;
 
-    const routeSelectionChanged = prevSelectedRouteRef.current !== activeRouteId;
+    const routeSelectionChanged = prevSelectedRouteRef.current !== activeRouteId || prevRouteFlyCounterRef.current !== routeFlyCounter;
     prevSelectedRouteRef.current = activeRouteId;
+    prevRouteFlyCounterRef.current = routeFlyCounter;
 
     // Fly to route bounds when selection changes (only after intro is done)
     if (routeSelectionChanged && !selectedBusRef.current && introDone && !userLockedRef.current) {
