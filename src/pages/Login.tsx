@@ -71,8 +71,12 @@ export default function Login() {
 
   useEffect(() => {
     if (authLoading || !user || !role) return;
+    if (hasPassword === false) {
+      navigate('/set-password', { replace: true });
+      return;
+    }
     navigate(getDefaultRouteForRole(role), { replace: true });
-  }, [authLoading, user, role, navigate]);
+  }, [authLoading, user, role, hasPassword, navigate]);
 
   const handleGoogleSignIn = async () => {
     if (!isSignUp) {
