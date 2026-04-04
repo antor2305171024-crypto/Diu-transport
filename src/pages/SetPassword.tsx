@@ -72,6 +72,7 @@ export default function SetPassword() {
       if (user) {
         await supabase.from('profiles').update({ has_password: true } as any).eq('user_id', user.id);
       }
+      await refreshProfile();
       toast.success('পাসওয়ার্ড সফলভাবে সেট করা হয়েছে!');
       navigate('/', { replace: true });
     } catch {
