@@ -152,6 +152,14 @@ export default function SetPassword() {
                 </>
               )}
             </Button>
+
+            <button
+              type="button"
+              onClick={() => signOut()}
+              className="w-full text-center text-white/40 hover:text-white/60 text-xs mt-3 transition-colors"
+            >
+              অন্য অ্যাকাউন্ট ব্যবহার করুন
+            </button>
           </form>
         </div>
       </motion.div>
