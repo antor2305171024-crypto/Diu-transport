@@ -1191,22 +1191,65 @@ export default function StudentMap() {
 
   const bestBus = getBestBus();
 
-  const handleLocateClick = () => {
-    // If we already have location, just fly there fast
-    if (userLocation) {
-      mapRef.current?.flyTo({
-        center: [userLocation.lng, userLocation.lat],
-        zoom: 16,
-        duration: 1000,
+  const pulseUserMarker = () => {
+    const markerEl = userMarkerRef.current?.getElement();
+    if (!markerEl) return;
+    markerEl.style.transition = 'transform 0.3s cubic-bezier(0.34,1.56,0.64,1)';
+    markerEl.style.transform = 'scale(1.5)';
+    setTimeout(() => {
+      markerEl.style.transform = 'scale(0.85)';
+      setTimeout(() => {
+        markerEl.style.transform = 'scale(1.15)';
+        setTimeout(() => {
+          markerEl.style.transform = 'scale(1)';
+          setTimeout(() => { markerEl.style.transition = ''; }, 300);
+        }, 200);
+      }, 200);
+    }, 300);
+  };
+
+  const cinematicFlyTo = (lng: number, lat: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (locateCenteredRef.current) {
+      // Second click: reset to north-up flat view
+      locateCenteredRef.current = false;
+      map.flyTo({
+        center: [lng, lat],
+        zoom: 15,
+        bearing: 0,
+        pitch: 0,
+        duration: 1500,
         essential: true,
+        curve: 1.2,
       });
+      map.once('moveend', pulseUserMarker);
       return;
     }
 
-    // Start pulse effect immediately for feedback
+    // First click: cinematic tilt + rotate
+    locateCenteredRef.current = true;
+    map.flyTo({
+      center: [lng, lat],
+      zoom: 15,
+      bearing: 25,
+      pitch: 45,
+      duration: 2000,
+      essential: true,
+      curve: 1.42,
+    });
+    map.once('moveend', pulseUserMarker);
+  };
+
+  const handleLocateClick = () => {
+    if (userLocation) {
+      cinematicFlyTo(userLocation.lng, userLocation.lat);
+      return;
+    }
+
     setLocatePulsing(true);
 
-    // Check if permission was previously denied
     if (navigator.permissions?.query) {
       navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
         if (perm.state === 'denied') {
@@ -1214,14 +1257,9 @@ export default function StudentMap() {
           setShowDeniedModal(true);
           return;
         }
-        // Call native API directly in the user gesture context
         callNativeGeolocation();
-      }).catch(() => {
-        // Fallback: just call native API
-        callNativeGeolocation();
-      });
+      }).catch(() => callNativeGeolocation());
     } else {
-      // No permissions API — call native directly
       callNativeGeolocation();
     }
   };
@@ -1237,20 +1275,12 @@ export default function StudentMap() {
       (position) => {
         setLocatePulsing(false);
         const { latitude, longitude } = position.coords;
-        // Update context too
         requestLocation();
-        // Fast fly to location
-        mapRef.current?.flyTo({
-          center: [longitude, latitude],
-          zoom: 16,
-          duration: 1000,
-          essential: true,
-        });
+        cinematicFlyTo(longitude, latitude);
       },
       (err) => {
         setLocatePulsing(false);
         if (err.code === 1) {
-          // Permission denied
           setShowDeniedModal(true);
         } else if (err.code === 2) {
           toast.error('ফোনের Location/GPS চালু করে আবার চাপুন');
