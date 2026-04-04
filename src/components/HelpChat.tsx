@@ -118,6 +118,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
 
     await streamChat({
       messages: [...aiMessages, userMsg],
+      userLocation,
       onDelta: upsert,
       onDone: () => setLoading(false),
       onError: (e) => { toast.error(e); setLoading(false); },
