@@ -1702,6 +1702,68 @@ export default function AdminDashboard() {
               </div>
             </motion.div>
           </TabsContent>
+
+          {/* SUPPORT TAB */}
+          <TabsContent value="support">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="font-bold text-foreground text-sm sm:text-base">Support Messages</h3>
+                  <p className="text-[10px] text-muted-foreground">
+                    {supportMessages.length} মেসেজ • {supportMessages.filter(m => !m.is_read).length} অপঠিত
+                  </p>
+                </div>
+              </div>
+
+              {supportMessages.length === 0 ? (
+                <div className="text-center py-10">
+                  <Headphones className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">কোনো support message নেই</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {supportMessages.map((msg: any) => (
+                    <div key={msg.id} className={`rounded-xl border p-3 transition-colors ${msg.is_read ? 'bg-muted/30 border-border' : 'bg-primary/5 border-primary/20'}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.is_read ? 'bg-muted' : 'bg-primary/10'}`}>
+                            <Mail className={`w-4 h-4 ${msg.is_read ? 'text-muted-foreground' : 'text-primary'}`} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-foreground truncate">{msg.user_name || 'Unknown'}</p>
+                            <p className="text-[10px] text-muted-foreground truncate">{msg.user_email}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {!msg.is_read && (
+                            <button
+                              onClick={() => markSupportRead(msg.id)}
+                              className="w-7 h-7 rounded-lg bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-colors"
+                              title="পঠিত হিসেবে চিহ্নিত করুন"
+                            >
+                              <CheckCheck className="w-3.5 h-3.5 text-primary" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => deleteSupportMessage(msg.id)}
+                            className="w-7 h-7 rounded-lg bg-destructive/10 hover:bg-destructive/20 flex items-center justify-center transition-colors"
+                            title="মুছে ফেলুন"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-foreground mt-2 whitespace-pre-wrap">{msg.message}</p>
+                      <p className="text-[9px] text-muted-foreground mt-1.5">
+                        {new Date(msg.created_at).toLocaleString('bn-BD')}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </TabsContent>
+
         </Tabs>
       </div>
 
