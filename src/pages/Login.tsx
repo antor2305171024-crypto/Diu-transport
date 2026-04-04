@@ -54,7 +54,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [emailSuggestion, setEmailSuggestion] = useState('');
-  const { signIn, signUp, user, role, loading: authLoading } = useAuth();
+  const { signIn, signUp, user, role, hasPassword, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(window.location.search);
   const loginRole = searchParams.get('role') || 'student';
