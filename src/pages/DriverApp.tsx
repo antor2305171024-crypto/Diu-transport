@@ -81,9 +81,17 @@ export default function DriverApp() {
           seat_status: seatStatus,
           is_tracking: false,
         });
-        // Use sendBeacon for reliable delivery during page unload
         const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/update-bus-location`;
-        navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+        // Use fetch with keepalive for reliable delivery during page unload
+        fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+          },
+          body,
+          keepalive: true,
+        }).catch(() => {});
       }
     };
 
