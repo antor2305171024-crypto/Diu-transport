@@ -133,11 +133,11 @@ export function useMapCamera({
         zoom: 7,
         bearing: 0,
         pitch: 0,
-        duration: 2800,
+        duration: 1800,
         essential: true,
-        curve: 1.5,
+        curve: 1.8,
       });
-      await new Promise(r => setTimeout(r, 3000));
+      await new Promise(r => setTimeout(r, 2000));
       if (dead) return;
 
       // Step 2: fitBounds to all route stops
@@ -148,9 +148,9 @@ export function useMapCamera({
         map.fitBounds(bounds, {
           padding: { top: 120, bottom: 200, left: 50, right: 50 },
           maxZoom: 13,
-          duration: 2500,
+          duration: 1600,
         });
-        await new Promise(r => setTimeout(r, 2800));
+        await new Promise(r => setTimeout(r, 1800));
         if (dead) return;
       }
 
@@ -160,11 +160,11 @@ export function useMapCamera({
         map.flyTo({
           center: [loc.lng, loc.lat],
           zoom: 15,
-          duration: 3000,
+          duration: 1800,
           essential: true,
-          curve: 1.5,
+          curve: 1.8,
         });
-        await new Promise(r => setTimeout(r, 3200));
+        await new Promise(r => setTimeout(r, 2000));
         if (dead) return;
       }
 
