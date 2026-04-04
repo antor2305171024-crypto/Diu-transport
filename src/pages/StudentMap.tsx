@@ -2374,6 +2374,7 @@ export default function StudentMap() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Help Chat */}
       <HelpChat externalOpen={helpChatOpen} onClose={() => setHelpChatOpen(false)} />
