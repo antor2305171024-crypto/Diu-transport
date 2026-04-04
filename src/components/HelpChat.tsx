@@ -69,7 +69,7 @@ async function streamChat({
   }
 }
 
-export default function HelpChat() {
+export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boolean; onClose?: () => void }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'menu' | 'ai' | 'support'>('menu');
