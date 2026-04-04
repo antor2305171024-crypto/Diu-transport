@@ -276,7 +276,7 @@ export default function Login() {
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
               {isSignUp ? 'Create Account' : isDriver ? 'Driver Sign In' : 'Welcome Back'}
             </h2>
-            <p className="text-white/40 mb-7 text-sm">
+            <p className="text-white/40 mb-5 text-xs">
               {isSignUp
                 ? isDriver ? 'Sign up as a driver' : 'Sign up to track your campus buses'
                 : isDriver ? 'Sign in to your driver account' : 'Sign in to your account'}
