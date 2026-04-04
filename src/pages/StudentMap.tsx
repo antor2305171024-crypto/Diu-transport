@@ -1760,8 +1760,8 @@ export default function StudentMap() {
                   }
                 }
               }}
-              className="glass-card w-full px-3 sm:px-4 py-1.5 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
-              style={{ height: '38px' }}
+              className="glass-card w-full px-4 sm:px-5 py-2 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
+              style={{ height: '48px' }}
             >
               <AnimatePresence mode="wait">
                 <motion.div
