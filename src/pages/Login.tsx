@@ -75,6 +75,10 @@ export default function Login() {
   }, [authLoading, user, role, navigate]);
 
   const handleGoogleSignIn = async () => {
+    if (!isSignUp) {
+      // For login mode, Google button should just select the account
+      // After OAuth, the auth state change will handle redirect to verify-password
+    }
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
