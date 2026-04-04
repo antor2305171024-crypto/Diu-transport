@@ -404,7 +404,7 @@ export default function Login() {
               </Button>
             </form>
 
-            <p className="mt-6 text-center text-white/40 text-sm">
+            <p className="mt-4 text-center text-white/40 text-xs">
               {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
               <button
                 onClick={() => setIsSignUp(!isSignUp)}
