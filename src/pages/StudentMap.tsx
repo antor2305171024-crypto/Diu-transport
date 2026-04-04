@@ -1664,10 +1664,10 @@ export default function StudentMap() {
           </div>
           <div className="flex items-center gap-0.5 sm:gap-1">
             <button
-              className="relative flex items-center justify-center bg-transparent border-none cursor-pointer p-0"
+              className="relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-card/90 backdrop-blur-md border-2 border-foreground/20 shadow-lg cursor-pointer hover:scale-105 transition-transform"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
-              <svg viewBox="0 0 512 512" className="w-14 h-14 sm:w-16 sm:h-16 drop-shadow-md">
+              <svg viewBox="0 0 512 512" className="w-6 h-6 sm:w-7 sm:h-7">
                 <path d="M227.7 11.7c15.6-15.6 40.9-15.6 56.6 0l216 216c15.6 15.6 15.6 40.9 0 56.6l-216 216c-15.6 15.6-40.9 15.6-56.6 0l-216-216c-15.6-15.6-15.6-40.9 0-56.6l216-216zm87.6 137c-4.6-4.6-11.5-5.9-17.4-3.5s-9.9 8.3-9.9 14.8v56h-56c-35.3 0-64 28.7-64 64v48c0 13.3 10.7 24 24 24s24-10.7 24-24v-48c0-8.8 7.2-16 16-16h56v56c0 6.5 3.9 12.3 9.9 14.8s12.9 1.1 17.4-3.5l80-80c6.2-6.2 6.2-16.4 0-22.6l-80-80z" fill="#4285F4" />
               </svg>
             </button>
