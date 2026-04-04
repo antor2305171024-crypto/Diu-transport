@@ -549,12 +549,16 @@ export default function StudentMap() {
         const bounds = new mapboxgl.LngLatBounds();
         route.stops.forEach(s => bounds.extend([s.longitude, s.latitude]));
         bounds.extend([selectedBus.longitude, selectedBus.latitude]);
-        // Extra bottom padding for the info panel
+        const isMobile = window.innerWidth < 640;
+        const pad = isMobile
+          ? { top: 60, bottom: 240, left: 30, right: 30 }
+          : { top: 80, bottom: 360, left: 60, right: 60 };
         setTimeout(() => {
           map.fitBounds(bounds, {
-            padding: { top: 80, bottom: 360, left: 60, right: 60 },
-            maxZoom: 14,
-            duration: 900,
+            padding: pad,
+            maxZoom: 15,
+            duration: 1200,
+            essential: true,
           });
         }, 100);
       }
