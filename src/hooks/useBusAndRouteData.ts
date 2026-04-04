@@ -66,7 +66,20 @@ export function useBusAndRouteData() {
     setSelectedBus(prev => {
       if (!prev) return null;
       const updated = mapped.find(b => b.id === prev.id);
-      return updated || prev;
+      if (!updated) return prev;
+      // Only return new reference if data actually changed
+      if (
+        updated.latitude === prev.latitude &&
+        updated.longitude === prev.longitude &&
+        updated.seat_status === prev.seat_status &&
+        updated.speed === prev.speed &&
+        updated.is_tracking === prev.is_tracking &&
+        updated.driver_name === prev.driver_name &&
+        updated.route_id === prev.route_id
+      ) {
+        return prev;
+      }
+      return updated;
     });
   };
 
