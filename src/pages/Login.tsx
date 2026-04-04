@@ -272,8 +272,8 @@ export default function Login() {
           </div>
 
           {/* Form card */}
-          <div className="rounded-3xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm p-8 shadow-2xl">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-1">
+          <div className="rounded-2xl bg-white/[0.03] border border-white/[0.06] backdrop-blur-sm p-5 sm:p-6 shadow-2xl">
+            <h2 className="text-xl sm:text-2xl font-bold text-white mb-0.5">
               {isSignUp ? 'Create Account' : isDriver ? 'Driver Sign In' : 'Welcome Back'}
             </h2>
             <p className="text-white/40 mb-5 text-xs">
