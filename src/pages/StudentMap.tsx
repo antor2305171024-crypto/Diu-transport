@@ -293,7 +293,7 @@ export default function StudentMap() {
     const el = document.createElement('div');
     el.style.zIndex = '999';
     el.innerHTML = `
-      <div style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;">
+      <div data-user-marker-pulse style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;will-change:transform;transform-origin:center center;">
         <div style="position:absolute;inset:-10px;border-radius:50%;background:rgba(185,28,28,0.18);animation:user-loc-wave 2.5s ease-out infinite;"></div>
         <div style="position:absolute;inset:0;border-radius:50%;background:rgba(185,28,28,0.15);animation:user-loc-wave 2.5s ease-out 0.7s infinite;"></div>
         <div style="position:absolute;inset:12px;border-radius:50%;background:rgba(185,28,28,0.12);animation:user-loc-wave 2.5s ease-out 1.4s infinite;"></div>
@@ -1231,7 +1231,7 @@ export default function StudentMap() {
   const bestBus = getBestBus();
 
   const pulseUserMarker = () => {
-    const markerEl = userMarkerRef.current?.getElement();
+    const markerEl = userMarkerRef.current?.getElement().querySelector<HTMLElement>('[data-user-marker-pulse]');
     if (!markerEl) return;
     markerEl.style.transition = 'transform 0.3s cubic-bezier(0.34,1.56,0.64,1)';
     markerEl.style.transform = 'scale(1.5)';
