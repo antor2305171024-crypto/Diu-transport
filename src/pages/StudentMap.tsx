@@ -1289,21 +1289,33 @@ export default function StudentMap() {
 
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-2 sm:p-4">
-        <div className="bg-background/40 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-2xl shadow-lg p-2 sm:p-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div className="w-10 h-10 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-[#0a1628] flex items-center justify-center shrink-0">
-              <img src="/university-bus.png" alt="UniTrack" className="w-7 h-7 sm:w-11 sm:h-11 object-contain" />
+        <motion.div
+          initial={{ y: -20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.5, type: 'spring', stiffness: 200, damping: 24 }}
+          className="bg-background/50 backdrop-blur-3xl border border-white/15 dark:border-white/[0.08] rounded-2xl shadow-xl p-2.5 sm:p-3 flex items-center justify-between"
+          style={{ boxShadow: '0 8px 32px -8px rgba(0,0,0,0.12), 0 0 0 1px rgba(255,255,255,0.05) inset' }}
+        >
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-gradient-to-br from-primary/90 to-accent/80 flex items-center justify-center shrink-0 shadow-md">
+              <img src="/university-bus.png" alt="UniTrack" className="w-7 h-7 sm:w-9 sm:h-9 object-contain drop-shadow-md" />
             </div>
             <div>
-              <h1 className="font-bold text-foreground text-xs sm:text-sm">UniTrack</h1>
-              <p className="text-[10px] sm:text-xs text-foreground">{buses.length} Buses Active</p>
+              <h1 className="font-extrabold text-foreground text-sm sm:text-base tracking-tight">UniTrack</h1>
+              <div className="flex items-center gap-1.5">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
+                </span>
+                <p className="text-[10px] sm:text-xs text-muted-foreground font-medium">{buses.length} Buses Active</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-0.5 sm:gap-1">
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-xl w-8 h-8 sm:w-10 sm:h-10"
+              className="relative rounded-xl w-9 h-9 sm:w-10 sm:h-10 hover:bg-primary/10 transition-colors"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
               <Route className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -1311,7 +1323,7 @@ export default function StudentMap() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-xl w-8 h-8 sm:w-10 sm:h-10"
+              className="relative rounded-xl w-9 h-9 sm:w-10 sm:h-10 hover:bg-primary/10 transition-colors"
               onClick={() => {
                 if (!showAnnouncements) {
                   const ids = announcements.map(a => a.id);
@@ -1326,20 +1338,20 @@ export default function StudentMap() {
               {(() => {
                 const unread = announcements.filter(a => !readAnnouncementIds.has(a.id)).length;
                 return unread > 0 ? (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full gradient-danger text-[10px] text-primary-foreground flex items-center justify-center">
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full gradient-danger text-[10px] text-primary-foreground flex items-center justify-center font-bold shadow-sm">
                     {unread}
                   </span>
                 ) : null;
               })()}
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-xl w-8 h-8 sm:w-10 sm:h-10" onClick={toggleTheme}>
+            <Button variant="ghost" size="icon" className="rounded-xl w-9 h-9 sm:w-10 sm:h-10 hover:bg-primary/10 transition-colors" onClick={toggleTheme}>
               {theme === 'dark' ? <Sun className="w-4 h-4 sm:w-5 sm:h-5" /> : <Moon className="w-4 h-4 sm:w-5 sm:h-5" />}
             </Button>
-            <Button variant="ghost" size="icon" className="rounded-xl w-8 h-8 sm:w-10 sm:h-10" onClick={signOut}>
+            <Button variant="ghost" size="icon" className="rounded-xl w-9 h-9 sm:w-10 sm:h-10 hover:bg-destructive/10 hover:text-destructive transition-colors" onClick={signOut}>
               <LogOut className="w-4 h-4 sm:w-5 sm:h-5" />
             </Button>
           </div>
-        </div>
+        </motion.div>
 
         {/* Route filter chips */}
         {routesWithStops.length > 0 && (
