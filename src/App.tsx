@@ -13,6 +13,8 @@ import DriverApp from "./pages/DriverApp";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
 import ResetPassword from "./pages/ResetPassword";
+import SetPassword from "./pages/SetPassword";
+import VerifyPassword from "./pages/VerifyPassword";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RootRoute from "./components/RootRoute";
 
