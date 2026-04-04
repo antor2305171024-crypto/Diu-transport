@@ -919,15 +919,23 @@ export default function DriverApp() {
             <Layers className={`w-4 h-4 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
           </button>
           {/* My Location */}
-          {currentLocation && (
-            <button
-              onClick={centerOnMe}
-              className="absolute bottom-5 right-5 w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all z-10"
-              title="আমার অবস্থান"
-            >
-              <Locate className="w-5 h-5 text-primary" />
-            </button>
-          )}
+          <button
+            onClick={() => {
+              if (currentLocation) {
+                centerOnMe();
+              } else {
+                navigator.geolocation?.getCurrentPosition(
+                  (pos) => setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+                  () => toast.error('GPS পারমিশন দিন'),
+                  { enableHighAccuracy: true, timeout: 10000 }
+                );
+              }
+            }}
+            className="absolute bottom-5 right-5 w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all z-10"
+            title="আমার অবস্থান"
+          >
+            <Locate className={`w-5 h-5 ${currentLocation ? 'text-primary' : 'text-muted-foreground'}`} />
+          </button>
         </motion.div>
 
         {/* Welcome Card */}
