@@ -1805,7 +1805,7 @@ export default function StudentMap() {
             )}
           </div>
           ) : !busesLoadedOnce ? (
-            <div className="glass-card w-full px-3 sm:px-4 py-1.5 text-center overflow-hidden" style={{ height: '38px' }}>
+            <div className="glass-card w-full px-4 sm:px-5 py-2 text-center overflow-hidden" style={{ height: '48px' }}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`loading-${tickerCycle}`}
