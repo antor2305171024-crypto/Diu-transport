@@ -98,6 +98,7 @@ export default function AdminDashboard() {
     fetchAnnouncements();
     fetchBusLocations();
     fetchAdminAccounts();
+    fetchSupportMessages();
   };
 
   const fetchBuses = async () => {
