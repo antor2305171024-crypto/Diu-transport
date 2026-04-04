@@ -619,6 +619,7 @@ export default function StudentMap() {
 
   // Track previous selectedRoute to only fitBounds on change
   const prevSelectedRouteRef = useRef<string | null>(null);
+  const prevRouteFlyCounterRef = useRef(0);
 
   // Draw route polylines and stop markers
   useEffect(() => {
