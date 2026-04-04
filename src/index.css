@@ -121,12 +121,16 @@
 
 @layer components {
   .glass-card {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50 rounded-2xl;
+    @apply bg-card/80 border border-border/50 rounded-2xl;
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
     box-shadow: var(--shadow-lg);
   }
 
   .glass-panel {
-    @apply backdrop-blur-xl rounded-2xl border;
+    @apply rounded-2xl border;
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
     background: hsl(var(--glass-bg));
     border-color: hsl(var(--glass-border));
   }
@@ -171,6 +175,7 @@
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+    -webkit-text-wrap: balance;
   }
 
   .no-scrollbar::-webkit-scrollbar {
