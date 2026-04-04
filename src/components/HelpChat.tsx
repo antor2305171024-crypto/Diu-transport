@@ -69,9 +69,17 @@ async function streamChat({
   }
 }
 
-export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boolean; onClose?: () => void }) {
+export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boolean; onClose?: () => void } = {}) {
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+  const setOpen = (v: boolean) => {
+    if (externalOpen !== undefined) {
+      if (!v && onClose) onClose();
+    } else {
+      setInternalOpen(v);
+    }
+  };
   const [mode, setMode] = useState<'menu' | 'ai' | 'support'>('menu');
   const [aiMessages, setAiMessages] = useState<Msg[]>([]);
   const [supportMsg, setSupportMsg] = useState('');
