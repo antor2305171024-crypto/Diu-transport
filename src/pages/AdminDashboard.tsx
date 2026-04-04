@@ -215,11 +215,12 @@ export default function AdminDashboard() {
   };
 
   const fetchSupportMessages = async () => {
-    const { data } = await supabase
-      .from('support_messages')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (data) setSupportMessages(data);
+    const [{ data: msgs }, { data: replies }] = await Promise.all([
+      supabase.from('support_messages').select('*').order('created_at', { ascending: false }),
+      supabase.from('support_replies').select('*').order('created_at', { ascending: true }),
+    ]);
+    if (msgs) setSupportMessages(msgs);
+    if (replies) setSupportReplies(replies);
   };
 
   const markSupportRead = async (id: string) => {
@@ -231,6 +232,26 @@ export default function AdminDashboard() {
     await supabase.from('support_messages').delete().eq('id', id);
     toast.success('মেসেজ মুছে ফেলা হয়েছে');
     fetchSupportMessages();
+  };
+
+  const sendReply = async (messageId: string) => {
+    const text = replyText.trim();
+    if (!text || !user) return;
+    setReplyingLoading(true);
+    const { error } = await supabase.from('support_replies').insert({
+      message_id: messageId,
+      admin_id: user.id,
+      reply_text: text,
+    });
+    if (error) {
+      toast.error('Reply পাঠাতে সমস্যা হয়েছে');
+    } else {
+      toast.success('Reply পাঠানো হয়েছে!');
+      setReplyText('');
+      setReplyingToId(null);
+      fetchSupportMessages();
+    }
+    setReplyingLoading(false);
   };
 
   const createAdminAccount = async () => {
