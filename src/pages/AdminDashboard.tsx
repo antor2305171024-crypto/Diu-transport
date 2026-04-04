@@ -12,7 +12,7 @@ import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
   Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound,
-  Eye, EyeOff, Search, Save, Wifi, WifiOff, Phone, Car, User, AlertTriangle, ArrowLeft, Shield
+  Eye, EyeOff, Search, Save, Wifi, WifiOff, Phone, Car, User, AlertTriangle, ArrowLeft, Shield, Headphones, Mail, CheckCheck
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
@@ -28,6 +28,7 @@ export default function AdminDashboard() {
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [busLocations, setBusLocations] = useState<any[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<any[]>([]);
+  const [supportMessages, setSupportMessages] = useState<any[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [newAdminName, setNewAdminName] = useState('');
@@ -97,6 +98,7 @@ export default function AdminDashboard() {
     fetchAnnouncements();
     fetchBusLocations();
     fetchAdminAccounts();
+    fetchSupportMessages();
   };
 
   const fetchBuses = async () => {
@@ -205,6 +207,25 @@ export default function AdminDashboard() {
       email: profileData?.find(p => p.user_id === r.user_id)?.email || '—',
     }));
     setAdminAccounts(merged);
+  };
+
+  const fetchSupportMessages = async () => {
+    const { data } = await supabase
+      .from('support_messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (data) setSupportMessages(data);
+  };
+
+  const markSupportRead = async (id: string) => {
+    await supabase.from('support_messages').update({ is_read: true }).eq('id', id);
+    fetchSupportMessages();
+  };
+
+  const deleteSupportMessage = async (id: string) => {
+    await supabase.from('support_messages').delete().eq('id', id);
+    toast.success('মেসেজ মুছে ফেলা হয়েছে');
+    fetchSupportMessages();
   };
 
   const createAdminAccount = async () => {
@@ -682,6 +703,14 @@ export default function AdminDashboard() {
               </TabsTrigger>
               <TabsTrigger value="admins" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(200_80%_50%/0.15)] text-sky-500 shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-sky-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105">
                 <Shield className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Admins
+              </TabsTrigger>
+              <TabsTrigger value="support" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(280_80%_55%/0.15)] text-purple-500 shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-purple-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105 relative">
+                <Headphones className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Support
+                {supportMessages.filter(m => !m.is_read).length > 0 && (
+                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-[9px] text-destructive-foreground flex items-center justify-center">
+                    {supportMessages.filter(m => !m.is_read).length}
+                  </span>
+                )}
               </TabsTrigger>
             </TabsList>
           </div>
@@ -1673,6 +1702,68 @@ export default function AdminDashboard() {
               </div>
             </motion.div>
           </TabsContent>
+
+          {/* SUPPORT TAB */}
+          <TabsContent value="support">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="glass-card p-3 sm:p-5">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="font-bold text-foreground text-sm sm:text-base">Support Messages</h3>
+                  <p className="text-[10px] text-muted-foreground">
+                    {supportMessages.length} মেসেজ • {supportMessages.filter(m => !m.is_read).length} অপঠিত
+                  </p>
+                </div>
+              </div>
+
+              {supportMessages.length === 0 ? (
+                <div className="text-center py-10">
+                  <Headphones className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground">কোনো support message নেই</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {supportMessages.map((msg: any) => (
+                    <div key={msg.id} className={`rounded-xl border p-3 transition-colors ${msg.is_read ? 'bg-muted/30 border-border' : 'bg-primary/5 border-primary/20'}`}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${msg.is_read ? 'bg-muted' : 'bg-primary/10'}`}>
+                            <Mail className={`w-4 h-4 ${msg.is_read ? 'text-muted-foreground' : 'text-primary'}`} />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-foreground truncate">{msg.user_name || 'Unknown'}</p>
+                            <p className="text-[10px] text-muted-foreground truncate">{msg.user_email}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                          {!msg.is_read && (
+                            <button
+                              onClick={() => markSupportRead(msg.id)}
+                              className="w-7 h-7 rounded-lg bg-primary/10 hover:bg-primary/20 flex items-center justify-center transition-colors"
+                              title="পঠিত হিসেবে চিহ্নিত করুন"
+                            >
+                              <CheckCheck className="w-3.5 h-3.5 text-primary" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => deleteSupportMessage(msg.id)}
+                            className="w-7 h-7 rounded-lg bg-destructive/10 hover:bg-destructive/20 flex items-center justify-center transition-colors"
+                            title="মুছে ফেলুন"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                          </button>
+                        </div>
+                      </div>
+                      <p className="text-xs text-foreground mt-2 whitespace-pre-wrap">{msg.message}</p>
+                      <p className="text-[9px] text-muted-foreground mt-1.5">
+                        {new Date(msg.created_at).toLocaleString('bn-BD')}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </TabsContent>
+
         </Tabs>
       </div>
 
