@@ -1749,6 +1749,7 @@ export default function StudentMap() {
           </div>
         )}
       </div>
+      )}
 
 
       <AnimatePresence>
