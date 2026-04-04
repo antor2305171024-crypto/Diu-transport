@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { MapPin, ArrowRight, Navigation, Zap, Shield, Wifi } from 'lucide-react';
 import { motion } from 'framer-motion';
 import SpaceBackground from '@/components/SpaceBackground';
+import HelpChat from '@/components/HelpChat';
 import { getDefaultRouteForRole } from '@/lib/authRouting';
 
 function PasswordStrength({ password }: { password: string }) {
@@ -432,6 +433,7 @@ export default function Login() {
           </div>
         </motion.div>
       </div>
+      <HelpChat />
     </div>
   );
 }
