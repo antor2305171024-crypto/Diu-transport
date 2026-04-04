@@ -305,7 +305,7 @@ export default function Login() {
               <div className="flex-1 h-px bg-white/[0.08]" />
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3">
               {isSignUp && (
                 <div className="space-y-1.5">
                   <Label htmlFor="name" className="text-white/60 text-xs font-medium uppercase tracking-wider">Full Name</Label>
