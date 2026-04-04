@@ -701,7 +701,15 @@ export default function DriverApp() {
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 200, damping: 15 }}
+                className="relative"
               >
+                <motion.div
+                  animate={{ y: [0, -6, 0] }}
+                  transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute -top-8 left-1/2 -translate-x-1/2 w-8 h-8 rounded-xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
+                >
+                  <Navigation className="w-4 h-4 text-[hsl(var(--primary))]" />
+                </motion.div>
                 <div className="w-12 h-12 rounded-xl bg-[#0a1628] flex items-center justify-center shadow-lg">
                   <img src="/university-bus.png" alt="UniTrack" className="w-8 h-8 object-contain" />
                 </div>
