@@ -1639,9 +1639,8 @@ export default function StudentMap() {
               className="relative rounded-xl w-9 h-9 sm:w-10 sm:h-10 hover:bg-primary/10 transition-colors"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
-              <svg viewBox="0 0 24 24" className="w-5 h-5 sm:w-6 sm:h-6" fill="none">
-                <rect x="3.51" y="3.51" width="16.97" height="16.97" rx="2.5" transform="rotate(45 12 12)" fill="hsl(var(--primary))" />
-                <path d="M14.5 8.5L14.5 11.5L11.5 11.5L11.5 15.5L9.5 15.5L9.5 9.5C9.5 8.95 9.95 8.5 10.5 8.5L14.5 8.5Z" fill="white" />
+              <svg viewBox="0 0 512 512" className="w-5 h-5 sm:w-6 sm:h-6">
+                <path d="M227.7 11.7c15.6-15.6 40.9-15.6 56.6 0l216 216c15.6 15.6 15.6 40.9 0 56.6l-216 216c-15.6 15.6-40.9 15.6-56.6 0l-216-216c-15.6-15.6-15.6-40.9 0-56.6l216-216zm87.6 137c-4.6-4.6-11.5-5.9-17.4-3.5s-9.9 8.3-9.9 14.8v56h-56c-35.3 0-64 28.7-64 64v48c0 13.3 10.7 24 24 24s24-10.7 24-24v-48c0-8.8 7.2-16 16-16h56v56c0 6.5 3.9 12.3 9.9 14.8s12.9 1.1 17.4-3.5l80-80c6.2-6.2 6.2-16.4 0-22.6l-80-80z" fill="hsl(var(--primary))" />
               </svg>
             </Button>
             <Button
