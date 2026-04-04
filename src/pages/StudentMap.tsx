@@ -330,6 +330,7 @@ export default function StudentMap() {
 
   useEffect(() => {
     if (!userLocation || !locateOnReadyRef.current) return;
+    if (userLockedRef.current) return;
 
     locateOnReadyRef.current = false;
     mapRef.current?.flyTo({
