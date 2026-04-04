@@ -11,6 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
+import HelpChat from '@/components/HelpChat';
 import {
   getRoutePath,
   parseStoredGeometry,
