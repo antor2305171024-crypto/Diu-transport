@@ -1638,6 +1638,7 @@ export default function StudentMap() {
       )}
 
       {/* Top bar */}
+      {!navigationActive && (
       <div className="absolute top-0 left-0 right-0 z-[1000] p-2 sm:p-4">
         <motion.div
           initial={{ y: -20, opacity: 0 }}
