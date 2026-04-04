@@ -1743,7 +1743,7 @@ export default function StudentMap() {
       {/* Unified bottom center ticker - single card, items slide up continuously */}
       {!selectedBus && (
         <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-2 sm:px-4" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="pointer-events-auto w-auto max-w-[340px] sm:max-w-sm">
+          <div className="pointer-events-auto w-auto max-w-[400px] sm:max-w-md">
           {unifiedTickerItems.length > 0 ? (
           <div className="relative">
             <button
@@ -1760,8 +1760,8 @@ export default function StudentMap() {
                   }
                 }
               }}
-              className="glass-card w-full px-4 sm:px-5 py-2 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
-              style={{ height: '48px' }}
+              className="glass-card w-full px-5 sm:px-6 py-2.5 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
+              style={{ height: '56px' }}
             >
               <AnimatePresence mode="wait">
                 <motion.div
@@ -1775,13 +1775,13 @@ export default function StudentMap() {
                   }}
                   className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap"
                 >
-                  <span className="text-base leading-none shrink-0">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
+                  <span className="text-lg leading-none shrink-0">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
                   <div className="flex flex-col min-w-0">
-                    <span className={`text-xs sm:text-sm font-semibold leading-tight truncate ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
+                    <span className={`text-sm sm:text-base font-semibold leading-tight truncate ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
                       {unifiedTickerItems[unifiedTickerIndex]?.text}
                     </span>
                     {unifiedTickerItems[unifiedTickerIndex]?.subText && (
-                      <span className="text-[9px] sm:text-[10px] text-muted-foreground leading-tight truncate">
+                      <span className="text-[10px] sm:text-xs text-muted-foreground leading-tight truncate">
                         {unifiedTickerItems[unifiedTickerIndex]?.subText}
                       </span>
                     )}
@@ -1805,7 +1805,7 @@ export default function StudentMap() {
             )}
           </div>
           ) : !busesLoadedOnce ? (
-            <div className="glass-card w-full px-4 sm:px-5 py-2 text-center overflow-hidden" style={{ height: '48px' }}>
+            <div className="glass-card w-full px-5 sm:px-6 py-2.5 text-center overflow-hidden" style={{ height: '56px' }}>
               <AnimatePresence mode="wait">
                 <motion.div
                   key={`loading-${tickerCycle}`}
