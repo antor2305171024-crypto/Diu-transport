@@ -198,7 +198,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               onClick={() => setOpen(true)}
-              className="fixed bottom-20 right-4 z-[1100] flex items-center gap-2 bg-primary text-primary-foreground rounded-full px-4 py-2.5 shadow-lg hover:opacity-90 active:scale-95 transition-all"
+              className="fixed bottom-20 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-4 z-[1100] flex items-center gap-2 bg-primary text-primary-foreground rounded-full px-4 py-2.5 shadow-lg hover:opacity-90 active:scale-95 transition-all"
             >
               <MessageCircle className="w-5 h-5" />
               <span className="text-xs font-semibold">Need Help?</span>
@@ -215,7 +215,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 100, scale: 0.9 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-4 right-4 z-[1200] w-[340px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[70vh] rounded-2xl border border-border bg-background shadow-2xl flex flex-col overflow-hidden"
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:right-4 z-[1200] w-[340px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[70vh] rounded-2xl border border-border bg-background shadow-2xl flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/50">
