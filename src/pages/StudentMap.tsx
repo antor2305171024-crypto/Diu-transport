@@ -1790,8 +1790,7 @@ export default function StudentMap() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="absolute z-[1001] left-3 right-3 px-0"
-            style={{ top: routesWithStops.length > 0 ? '108px' : '72px' }}
+            className="absolute z-[1001] left-2 right-2 sm:left-3 sm:right-3 top-2 sm:top-3"
           >
             <div className="bg-white dark:bg-card rounded-2xl shadow-[0_2px_12px_rgba(0,0,0,0.15)] px-4 py-3 flex items-center gap-3">
               <div className="flex flex-col items-center gap-0.5 shrink-0">
