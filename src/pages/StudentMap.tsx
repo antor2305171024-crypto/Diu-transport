@@ -1743,7 +1743,7 @@ export default function StudentMap() {
       {/* Unified bottom center ticker - single card, items slide up continuously */}
       {!selectedBus && (
         <div className="fixed inset-x-0 z-[1000] pointer-events-none flex justify-center px-2 sm:px-4" style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}>
-          <div className="pointer-events-auto w-auto max-w-[340px] sm:max-w-sm">
+          <div className="pointer-events-auto w-auto max-w-[400px] sm:max-w-md">
           {unifiedTickerItems.length > 0 ? (
           <div className="relative">
             <button
