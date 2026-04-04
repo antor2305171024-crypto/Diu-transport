@@ -209,6 +209,25 @@ export default function AdminDashboard() {
     setAdminAccounts(merged);
   };
 
+  const fetchSupportMessages = async () => {
+    const { data } = await supabase
+      .from('support_messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (data) setSupportMessages(data);
+  };
+
+  const markSupportRead = async (id: string) => {
+    await supabase.from('support_messages').update({ is_read: true }).eq('id', id);
+    fetchSupportMessages();
+  };
+
+  const deleteSupportMessage = async (id: string) => {
+    await supabase.from('support_messages').delete().eq('id', id);
+    toast.success('মেসেজ মুছে ফেলা হয়েছে');
+    fetchSupportMessages();
+  };
+
   const createAdminAccount = async () => {
     if (!newAdminEmail || !newAdminPassword) { toast.error('ইমেইল ও পাসওয়ার্ড দিন'); return; }
     if (newAdminPassword.length < 6) { toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে'); return; }
