@@ -1239,20 +1239,39 @@ export default function StudentMap() {
     }, 300);
   };
 
+  const locateTiltedRef = useRef(false);
+
   const cinematicFlyTo = (lng: number, lat: number) => {
     const map = mapRef.current;
     if (!map) return;
 
-    // Always fly to user location with a clean north-up view
-    map.flyTo({
-      center: [lng, lat],
-      zoom: 15,
-      bearing: 0,
-      pitch: 0,
-      duration: 1500,
-      essential: true,
-      curve: 1.2,
-    });
+    const isTilted = locateTiltedRef.current;
+
+    if (!isTilted) {
+      // First click: cinematic tilt + slight rotation like Google Maps
+      map.flyTo({
+        center: [lng, lat],
+        zoom: 16.5,
+        bearing: 25,
+        pitch: 50,
+        duration: 1200,
+        essential: true,
+        curve: 1.4,
+      });
+      locateTiltedRef.current = true;
+    } else {
+      // Second click: smooth reset to north-up flat view
+      map.flyTo({
+        center: [lng, lat],
+        zoom: 15,
+        bearing: 0,
+        pitch: 0,
+        duration: 1000,
+        essential: true,
+        curve: 1.2,
+      });
+      locateTiltedRef.current = false;
+    }
     map.once('moveend', pulseUserMarker);
   };
 
