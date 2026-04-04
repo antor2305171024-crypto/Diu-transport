@@ -65,11 +65,35 @@ export default function DriverApp() {
   const stopsDataRef = useRef<{ latitude: number; longitude: number }[]>([]);
   const sendLocationRef = useRef<((lat: number, lng: number, s?: string) => Promise<void>) | null>(null);
 
-  // Fetch buses and routes on mount
+  // Fetch buses and routes on mount + cleanup on unload
   useEffect(() => {
     fetchOptions();
-    return () => cleanup();
-  }, []);
+
+    // When driver closes/refreshes tab, stop tracking so students don't see stale bus
+    const handleBeforeUnload = () => {
+      if (isTracking && selectedBusId && busPasswordInput.trim()) {
+        const body = JSON.stringify({
+          bus_id: selectedBusId,
+          bus_password: busPasswordInput.trim(),
+          route_id: selectedRouteId || null,
+          latitude: currentLocation?.lat || 0,
+          longitude: currentLocation?.lng || 0,
+          seat_status: seatStatus,
+          is_tracking: false,
+        });
+        // Use sendBeacon for reliable delivery during page unload
+        const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/update-bus-location`;
+        navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      cleanup();
+    };
+  }, [isTracking, selectedBusId, busPasswordInput, selectedRouteId, currentLocation, seatStatus]);
 
   const cleanup = () => {
     if (watchIdRef.current !== null) {

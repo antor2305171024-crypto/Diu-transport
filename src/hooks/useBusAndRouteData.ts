@@ -74,7 +74,7 @@ export function useBusAndRouteData() {
     setSelectedBus(prev => {
       if (!prev) return null;
       const updated = mapped.find(b => b.id === prev.id);
-      if (!updated) return prev;
+      if (!updated) return null; // bus went stale or stopped — deselect
       // Only return new reference if data actually changed
       if (
         updated.latitude === prev.latitude &&
