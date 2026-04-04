@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTickerState } from '@/hooks/useTickerState';
 import { useBusAndRouteData } from '@/hooks/useBusAndRouteData';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers, MessageCircle, Compass } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Crosshair, Route, ChevronRight, Sun, Moon, Layers, MessageCircle, Compass, Navigation2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import HelpChat from '@/components/HelpChat';
