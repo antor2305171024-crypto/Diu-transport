@@ -608,9 +608,38 @@ export default function StudentMap() {
 
   // Update bus markers — filter by selected route
   const busFitDoneRef = useRef(false);
+  // Hide/show all map elements when navigation mode toggles
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
+
+    if (navigationActive) {
+      // Hide all stop markers
+      stopMarkersRef.current.forEach(m => m.remove());
+      // Hide all bus markers
+      busMarkersRef.current.forEach(m => m.remove());
+      // Hide all route layers
+      routeSourceIdsRef.current.forEach(id => {
+        if (map.getLayer(id + '-border')) map.setLayoutProperty(id + '-border', 'visibility', 'none');
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+      });
+    } else {
+      // Restore route layers visibility
+      routeSourceIdsRef.current.forEach(id => {
+        if (map.getLayer(id + '-border')) map.setLayoutProperty(id + '-border', 'visibility', 'visible');
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');
+      });
+      // Re-add stop markers
+      stopMarkersRef.current.forEach(m => m.addTo(map));
+      // Re-add bus markers
+      busMarkersRef.current.forEach(m => m.addTo(map));
+    }
+  }, [navigationActive, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    if (navigationActive) return; // Don't update bus markers while navigation is active
 
     // Filter buses: if a route is selected, only show buses on that route
     const activeRouteId = shouldForceAllRoutesView ? null : selectedRoute;
@@ -672,7 +701,7 @@ export default function StudentMap() {
       }
     });
 
-  }, [buses, selectedRoute, mapLoaded, shouldForceAllRoutesView]);
+  }, [buses, selectedRoute, mapLoaded, shouldForceAllRoutesView, navigationActive]);
 
   // Keep a ref of latest buses data for click handlers
   const busesDataRef = useRef<BusWithDetails[]>([]);
@@ -1609,6 +1638,7 @@ export default function StudentMap() {
       )}
 
       {/* Top bar */}
+      {!navigationActive && (
       <div className="absolute top-0 left-0 right-0 z-[1000] p-2 sm:p-4">
         <motion.div
           initial={{ y: -20, opacity: 0 }}
@@ -1677,7 +1707,7 @@ export default function StudentMap() {
         </motion.div>
 
         {/* Route filter chips */}
-        {routesWithStops.length > 0 && (
+        {routesWithStops.length > 0 && !navigationActive && (
           <div className="relative mt-2">
             <div className="flex gap-1.5 overflow-x-auto pb-2 route-chips-scroll">
               <motion.button
@@ -1719,6 +1749,7 @@ export default function StudentMap() {
           </div>
         )}
       </div>
+      )}
 
 
       <AnimatePresence>
@@ -2327,6 +2358,7 @@ export default function StudentMap() {
       </AnimatePresence>
 
       {/* Speed legend */}
+      {!navigationActive && (
       <div className="absolute top-40 right-2 sm:right-4 z-[900] glass-card px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl">
         <p className="text-[8px] sm:text-[9px] font-semibold text-muted-foreground mb-0.5 sm:mb-1">SPEED</p>
         <div className="flex flex-col gap-0.5">
@@ -2344,6 +2376,7 @@ export default function StudentMap() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Help Chat */}
       <HelpChat externalOpen={helpChatOpen} onClose={() => setHelpChatOpen(false)} />
