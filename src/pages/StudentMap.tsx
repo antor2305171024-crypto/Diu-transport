@@ -1775,13 +1775,13 @@ export default function StudentMap() {
                   }}
                   className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap"
                 >
-                  <span className="text-base leading-none shrink-0">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
+                  <span className="text-lg leading-none shrink-0">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
                   <div className="flex flex-col min-w-0">
-                    <span className={`text-xs sm:text-sm font-semibold leading-tight truncate ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
+                    <span className={`text-sm sm:text-base font-semibold leading-tight truncate ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
                       {unifiedTickerItems[unifiedTickerIndex]?.text}
                     </span>
                     {unifiedTickerItems[unifiedTickerIndex]?.subText && (
-                      <span className="text-[9px] sm:text-[10px] text-muted-foreground leading-tight truncate">
+                      <span className="text-[10px] sm:text-xs text-muted-foreground leading-tight truncate">
                         {unifiedTickerItems[unifiedTickerIndex]?.subText}
                       </span>
                     )}
