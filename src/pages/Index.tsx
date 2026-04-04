@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bus, MapPin, Navigation, Zap, Shield, Wifi, UserCog, GraduationCap, ArrowRight } from 'lucide-react';
 import SpaceBackground from '@/components/SpaceBackground';
+import HelpChat from '@/components/HelpChat';
 
 export default function Index() {
   const navigate = useNavigate();
