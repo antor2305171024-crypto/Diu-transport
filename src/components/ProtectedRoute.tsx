@@ -10,7 +10,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
-  const { user, role, loading } = useAuth();
+  const { user, role, hasPassword, loading } = useAuth();
 
   if (loading || (user && requiredRole && role === null)) {
     return (
@@ -23,6 +23,11 @@ const ProtectedRoute = ({ children, requiredRole }: ProtectedRouteProps) => {
   if (!user) {
     const loginPath = requiredRole === 'driver' ? '/login?role=driver' : '/login';
     return <Navigate to={loginPath} replace />;
+  }
+
+  // If user hasn't set password yet, redirect to set-password (except if already on that page)
+  if (hasPassword === false && requiredRole) {
+    return <Navigate to="/set-password" replace />;
   }
 
   if (requiredRole && role !== requiredRole && role !== 'admin' && role !== 'super_admin') {
