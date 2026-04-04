@@ -35,6 +35,8 @@ const App = () => {
               <Route path="/" element={<RootRoute />} />
               <Route path="/login" element={<Login />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/set-password" element={<ProtectedRoute><SetPassword /></ProtectedRoute>} />
+              <Route path="/verify-password" element={<VerifyPassword />} />
               <Route path="/map" element={<ProtectedRoute requiredRole="student"><StudentMap /></ProtectedRoute>} />
               <Route path="/driver" element={<DriverApp />} />
               <Route path="/admin" element={<ProtectedRoute requiredRole="admin"><AdminDashboard /></ProtectedRoute>} />
