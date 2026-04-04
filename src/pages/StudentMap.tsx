@@ -1278,8 +1278,8 @@ export default function StudentMap() {
             <MessageCircle className="w-5 h-5" />
           </motion.div>
           <motion.span
-            animate={{ opacity: [0.7, 1, 0.7] }}
-            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            animate={{ opacity: [0, 1, 1, 0] }}
+            transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', times: [0, 0.3, 0.7, 1] }}
             className="text-[9px] font-bold text-foreground bg-background/80 backdrop-blur-sm px-1.5 py-0.5 rounded-md shadow-sm border border-border/50"
           >
             Need Help?
