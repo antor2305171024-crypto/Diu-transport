@@ -28,6 +28,7 @@ export default function AdminDashboard() {
   const [announcements, setAnnouncements] = useState<any[]>([]);
   const [busLocations, setBusLocations] = useState<any[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<any[]>([]);
+  const [supportMessages, setSupportMessages] = useState<any[]>([]);
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [newAdminName, setNewAdminName] = useState('');
