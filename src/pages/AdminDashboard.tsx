@@ -12,7 +12,7 @@ import { motion } from 'framer-motion';
 import {
   Bus, Route, MapPin, Users, Plus, Trash2, Edit, LogOut, Bell, Activity,
   Power, PowerOff, UserPlus, LayoutDashboard, Map, Upload, Link, Check, X, Copy, KeyRound,
-  Eye, EyeOff, Search, Save, Wifi, WifiOff, Phone, Car, User, AlertTriangle, ArrowLeft, Shield
+  Eye, EyeOff, Search, Save, Wifi, WifiOff, Phone, Car, User, AlertTriangle, ArrowLeft, Shield, Headphones, Mail, CheckCheck
 } from 'lucide-react';
 import type { Bus as BusType, Route as RouteType, RouteStop } from '@/lib/types';
 import StopMapEditor from '@/components/StopMapEditor';
