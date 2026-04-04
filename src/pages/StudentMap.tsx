@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTickerState } from '@/hooks/useTickerState';
 import { useBusAndRouteData } from '@/hooks/useBusAndRouteData';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import HelpChat from '@/components/HelpChat';
@@ -161,6 +161,7 @@ export default function StudentMap() {
   const locateOnReadyRef = useRef(false);
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
+  const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
     [introDone, welcomeStep, routePromptDismissed, !!selectedBus]
@@ -1262,6 +1263,30 @@ export default function StudentMap() {
         </div>
       )}
 
+      {/* Need Help chat trigger - below locate button */}
+      {!helpChatOpen && (
+        <button
+          onClick={() => setHelpChatOpen(true)}
+          className="absolute bottom-[4.5rem] right-4 z-[900] flex flex-col items-center gap-0.5 group"
+          title="Need Help?"
+        >
+          <motion.div
+            animate={{ y: [0, -4, 0] }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            className="w-11 h-11 rounded-full bg-primary text-primary-foreground shadow-lg border-2 border-primary/30 flex items-center justify-center group-hover:scale-110 group-active:scale-95 transition-transform"
+          >
+            <MessageCircle className="w-5 h-5" />
+          </motion.div>
+          <motion.span
+            animate={{ opacity: [0.7, 1, 0.7] }}
+            transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+            className="text-[9px] font-bold text-foreground bg-background/80 backdrop-blur-sm px-1.5 py-0.5 rounded-md shadow-sm border border-border/50"
+          >
+            Need Help?
+          </motion.span>
+        </button>
+      )}
+
       {/* Top bar */}
       <div className="absolute top-0 left-0 right-0 z-[1000] p-2 sm:p-4">
         <div className="bg-background/40 backdrop-blur-2xl border border-white/20 dark:border-white/10 rounded-2xl shadow-lg p-2 sm:p-3 flex items-center justify-between">
@@ -1986,7 +2011,7 @@ export default function StudentMap() {
       </div>
 
       {/* Help Chat */}
-      <HelpChat />
+      <HelpChat externalOpen={helpChatOpen} onClose={() => setHelpChatOpen(false)} />
     </div>
   );
 }
