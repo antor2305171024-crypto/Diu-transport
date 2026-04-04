@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Bot, Headphones, ArrowLeft, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useLocation } from '@/hooks/useLocation';
 import { toast } from 'sonner';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
@@ -11,11 +12,13 @@ const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chat`;
 
 async function streamChat({
   messages,
+  userLocation,
   onDelta,
   onDone,
   onError,
 }: {
   messages: Msg[];
+  userLocation?: { lat: number; lng: number } | null;
   onDelta: (t: string) => void;
   onDone: () => void;
   onError: (e: string) => void;
@@ -27,7 +30,7 @@ async function streamChat({
         'Content-Type': 'application/json',
         Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
       },
-      body: JSON.stringify({ messages }),
+      body: JSON.stringify({ messages, userLocation }),
     });
 
     if (resp.status === 429) { onError('অনেক বেশি রিকোয়েস্ট হচ্ছে, কিছুক্ষণ পর আবার চেষ্টা করুন'); return; }
@@ -71,6 +74,7 @@ async function streamChat({
 
 export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boolean; onClose?: () => void } = {}) {
   const { user } = useAuth();
+  const { userLocation } = useLocation();
   const [internalOpen, setInternalOpen] = useState(false);
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
   const setOpen = (v: boolean) => {
@@ -114,6 +118,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
 
     await streamChat({
       messages: [...aiMessages, userMsg],
+      userLocation,
       onDelta: upsert,
       onDone: () => setLoading(false),
       onError: (e) => { toast.error(e); setLoading(false); },
