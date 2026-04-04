@@ -1985,6 +1985,8 @@ export default function StudentMap() {
         </div>
       </div>
 
+      {/* Help Chat */}
+      <HelpChat />
     </div>
   );
 }
