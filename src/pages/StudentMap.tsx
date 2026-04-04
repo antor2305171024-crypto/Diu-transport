@@ -608,9 +608,38 @@ export default function StudentMap() {
 
   // Update bus markers — filter by selected route
   const busFitDoneRef = useRef(false);
+  // Hide/show all map elements when navigation mode toggles
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapLoaded) return;
+
+    if (navigationActive) {
+      // Hide all stop markers
+      stopMarkersRef.current.forEach(m => m.remove());
+      // Hide all bus markers
+      busMarkersRef.current.forEach(m => m.remove());
+      // Hide all route layers
+      routeSourceIdsRef.current.forEach(id => {
+        if (map.getLayer(id + '-border')) map.setLayoutProperty(id + '-border', 'visibility', 'none');
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+      });
+    } else {
+      // Restore route layers visibility
+      routeSourceIdsRef.current.forEach(id => {
+        if (map.getLayer(id + '-border')) map.setLayoutProperty(id + '-border', 'visibility', 'visible');
+        if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible');
+      });
+      // Re-add stop markers
+      stopMarkersRef.current.forEach(m => m.addTo(map));
+      // Re-add bus markers
+      busMarkersRef.current.forEach(m => m.addTo(map));
+    }
+  }, [navigationActive, mapLoaded]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapLoaded) return;
+    if (navigationActive) return; // Don't update bus markers while navigation is active
 
     // Filter buses: if a route is selected, only show buses on that route
     const activeRouteId = shouldForceAllRoutesView ? null : selectedRoute;
