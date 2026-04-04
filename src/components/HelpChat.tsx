@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MessageCircle, X, Send, Bot, Headphones, ArrowLeft, Loader2, Shield } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -33,9 +34,20 @@ async function streamChat({
       body: JSON.stringify({ messages, userLocation }),
     });
 
-    if (resp.status === 429) { onError('অনেক বেশি রিকোয়েস্ট হচ্ছে, কিছুক্ষণ পর আবার চেষ্টা করুন'); return; }
-    if (resp.status === 402) { onError('AI সার্ভিস সাময়িকভাবে অনুপলব্ধ'); return; }
-    if (!resp.ok || !resp.body) { onError('AI সার্ভিসে সমস্যা হয়েছে'); return; }
+    if (resp.status === 429) {
+      onError('অনেক বেশি রিকোয়েস্ট হচ্ছে, কিছুক্ষণ পর আবার চেষ্টা করুন');
+      return;
+    }
+
+    if (resp.status === 402) {
+      onError('AI সার্ভিস সাময়িকভাবে অনুপলব্ধ');
+      return;
+    }
+
+    if (!resp.ok || !resp.body) {
+      onError('AI সার্ভিসে সমস্যা হয়েছে');
+      return;
+    }
 
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
@@ -54,18 +66,24 @@ async function streamChat({
         if (line.endsWith('\r')) line = line.slice(0, -1);
         if (line.startsWith(':') || line.trim() === '') continue;
         if (!line.startsWith('data: ')) continue;
+
         const json = line.slice(6).trim();
-        if (json === '[DONE]') { done = true; break; }
+        if (json === '[DONE]') {
+          done = true;
+          break;
+        }
+
         try {
           const parsed = JSON.parse(json);
-          const c = parsed.choices?.[0]?.delta?.content;
-          if (c) onDelta(c);
+          const content = parsed.choices?.[0]?.delta?.content;
+          if (content) onDelta(content);
         } catch {
           buf = line + '\n' + buf;
           break;
         }
       }
     }
+
     onDone();
   } catch {
     onError('নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন');
@@ -76,14 +94,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
   const { user } = useAuth();
   const { userLocation } = useLocation();
   const [internalOpen, setInternalOpen] = useState(false);
-  const open = externalOpen !== undefined ? externalOpen : internalOpen;
-  const setOpen = (v: boolean) => {
-    if (externalOpen !== undefined) {
-      if (!v && onClose) onClose();
-    } else {
-      setInternalOpen(v);
-    }
-  };
+  const [isMounted, setIsMounted] = useState(false);
   const [mode, setMode] = useState<'menu' | 'ai' | 'support'>('menu');
   const [aiMessages, setAiMessages] = useState<Msg[]>([]);
   const [supportMsg, setSupportMsg] = useState('');
@@ -95,6 +106,21 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
   const scrollRef = useRef<HTMLDivElement>(null);
   const supportScrollRef = useRef<HTMLDivElement>(null);
 
+  const open = externalOpen !== undefined ? externalOpen : internalOpen;
+
+  const setOpen = (value: boolean) => {
+    if (externalOpen !== undefined) {
+      if (!value && onClose) onClose();
+      return;
+    }
+
+    setInternalOpen(value);
+  };
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [aiMessages]);
@@ -103,13 +129,14 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
     supportScrollRef.current?.scrollTo({ top: supportScrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [sentMessages, adminReplies]);
 
-  // Fetch user's support conversation when entering support mode
   const fetchSupportConversation = async () => {
     if (!user) return;
+
     const [{ data: msgs }, { data: replies }] = await Promise.all([
       supabase.from('support_messages').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
       supabase.from('support_replies').select('*').order('created_at', { ascending: true }),
     ]);
+
     if (msgs) setSentMessages(msgs);
     if (replies) {
       const msgIds = new Set((msgs || []).map((m: any) => m.id));
@@ -128,18 +155,19 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
   const sendAi = async () => {
     const text = inputVal.trim();
     if (!text || loading) return;
+
     setInputVal('');
     const userMsg: Msg = { role: 'user', content: text };
-    setAiMessages(prev => [...prev, userMsg]);
+    setAiMessages((prev) => [...prev, userMsg]);
     setLoading(true);
 
     let soFar = '';
     const upsert = (chunk: string) => {
       soFar += chunk;
-      setAiMessages(prev => {
+      setAiMessages((prev) => {
         const last = prev[prev.length - 1];
         if (last?.role === 'assistant') {
-          return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: soFar } : m);
+          return prev.map((m, i) => (i === prev.length - 1 ? { ...m, content: soFar } : m));
         }
         return [...prev, { role: 'assistant', content: soFar }];
       });
@@ -150,13 +178,17 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
       userLocation,
       onDelta: upsert,
       onDone: () => setLoading(false),
-      onError: (e) => { toast.error(e); setLoading(false); },
+      onError: (error) => {
+        toast.error(error);
+        setLoading(false);
+      },
     });
   };
 
   const sendSupport = async () => {
     const text = supportMsg.trim();
     if (!text || !user || sending) return;
+
     setSending(true);
 
     const { data: profile } = await supabase
@@ -179,6 +211,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
       setSupportMsg('');
       fetchSupportConversation();
     }
+
     setSending(false);
   };
 
@@ -187,206 +220,224 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
     setMode('menu');
   };
 
-  return (
+  if (!isMounted) return null;
+
+  return createPortal(
     <>
-      {/* Built-in FAB - only when not externally controlled */}
       {externalOpen === undefined && (
         <AnimatePresence>
           {!open && (
-            <motion.button
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              exit={{ scale: 0 }}
-              onClick={() => setOpen(true)}
-              className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[1100] flex items-center gap-2 bg-primary text-primary-foreground rounded-full px-4 py-2.5 shadow-lg hover:opacity-90 active:scale-95 transition-all"
-            >
-              <MessageCircle className="w-5 h-5" />
-              <span className="text-xs font-semibold">Need Help?</span>
-            </motion.button>
+            <div className="fixed bottom-20 left-1/2 z-[1100] -translate-x-1/2">
+              <motion.button
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+                onClick={() => setOpen(true)}
+                className="flex items-center gap-2 rounded-full bg-primary px-4 py-2.5 text-primary-foreground shadow-lg transition-all hover:opacity-90 active:scale-95"
+              >
+                <MessageCircle className="h-5 w-5" />
+                <span className="text-xs font-semibold">Need Help?</span>
+              </motion.button>
+            </div>
           )}
         </AnimatePresence>
       )}
 
-      {/* Chat Panel */}
       <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 100, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 100, scale: 0.9 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 sm:translate-x-0 sm:left-auto sm:right-4 z-[1200] w-[340px] max-w-[calc(100vw-2rem)] h-[480px] max-h-[70vh] rounded-2xl border border-border bg-background shadow-2xl flex flex-col overflow-hidden"
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-muted/50">
-              <div className="flex items-center gap-2">
-                {mode !== 'menu' && (
-                  <button onClick={() => setMode('menu')} className="hover:bg-muted rounded-lg p-1 transition-colors">
-                    <ArrowLeft className="w-4 h-4 text-foreground" />
-                  </button>
-                )}
-                <span className="text-sm font-bold text-foreground">
-                  {mode === 'menu' ? '🆘 Need Help?' : mode === 'ai' ? '🤖 AI Assistant' : '📞 Admin Support'}
-                </span>
-              </div>
-              <button onClick={handleClose} className="hover:bg-muted rounded-lg p-1 transition-colors">
-                <X className="w-4 h-4 text-muted-foreground" />
-              </button>
-            </div>
-
-            {/* Body */}
-            <div className="flex-1 overflow-hidden flex flex-col">
-              {mode === 'menu' && (
-                <div className="flex-1 flex flex-col items-center justify-center gap-4 p-6">
-                  <p className="text-sm text-muted-foreground text-center mb-2">কিভাবে সাহায্য করতে পারি?</p>
-                  <button
-                    onClick={() => setMode('ai')}
-                    className="w-full flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:bg-muted/50 transition-colors group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                      <Bot className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="text-left">
-                      <p className="text-sm font-semibold text-foreground">AI Agent</p>
-                      <p className="text-[10px] text-muted-foreground">বাস, রুট, ট্র্যাকিং নিয়ে প্রশ্ন করুন</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => setMode('support')}
-                    className="w-full flex items-center gap-3 p-4 rounded-xl border border-border bg-card hover:bg-muted/50 transition-colors group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center group-hover:bg-accent/20 transition-colors">
-                      <Headphones className="w-5 h-5 text-accent" />
-                    </div>
-                    <div className="text-left">
-                      <p className="text-sm font-semibold text-foreground">Admin Support</p>
-                      <p className="text-[10px] text-muted-foreground">Admin কে সরাসরি মেসেজ পাঠান</p>
-                    </div>
-                  </button>
+          <div className="fixed bottom-4 left-1/2 z-[1200] -translate-x-1/2">
+            <motion.div
+              initial={{ opacity: 0, y: 100, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 100, scale: 0.9 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              className="flex h-[480px] max-h-[70vh] w-[340px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  {mode !== 'menu' && (
+                    <button onClick={() => setMode('menu')} className="rounded-lg p-1 transition-colors hover:bg-muted">
+                      <ArrowLeft className="h-4 w-4 text-foreground" />
+                    </button>
+                  )}
+                  <span className="text-sm font-bold text-foreground">
+                    {mode === 'menu' ? '🆘 Need Help?' : mode === 'ai' ? '🤖 AI Assistant' : '📞 Admin Support'}
+                  </span>
                 </div>
-              )}
+                <button onClick={handleClose} className="rounded-lg p-1 transition-colors hover:bg-muted">
+                  <X className="h-4 w-4 text-muted-foreground" />
+                </button>
+              </div>
 
-              {mode === 'ai' && (
-                <>
-                  <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-3">
-                    {aiMessages.length === 0 && (
-                      <div className="text-center py-8">
-                        <Bot className="w-10 h-10 text-primary/30 mx-auto mb-2" />
-                        <p className="text-xs text-muted-foreground">
-                          বাস, রুট, লাইভ ট্র্যাকিং, ETA নিয়ে<br />যেকোনো প্রশ্ন করুন!
-                        </p>
+              <div className="flex flex-1 flex-col overflow-hidden">
+                {mode === 'menu' && (
+                  <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
+                    <p className="mb-2 text-center text-sm text-muted-foreground">কিভাবে সাহায্য করতে পারি?</p>
+                    <button
+                      onClick={() => setMode('ai')}
+                      className="group flex w-full items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 transition-colors group-hover:bg-primary/20">
+                        <Bot className="h-5 w-5 text-primary" />
                       </div>
-                    )}
-                    {aiMessages.map((m, i) => (
-                      <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                        <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
-                          m.role === 'user'
-                            ? 'bg-primary text-primary-foreground rounded-br-md'
-                            : 'bg-muted text-foreground rounded-bl-md'
-                        }`}>
-                          {m.content}
-                        </div>
+                      <div className="text-left">
+                        <p className="text-sm font-semibold text-foreground">AI Agent</p>
+                        <p className="text-[10px] text-muted-foreground">বাস, রুট, ট্র্যাকিং নিয়ে প্রশ্ন করুন</p>
                       </div>
-                    ))}
-                    {loading && aiMessages[aiMessages.length - 1]?.role !== 'assistant' && (
-                      <div className="flex justify-start">
-                        <div className="bg-muted rounded-2xl rounded-bl-md px-3 py-2">
-                          <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                        </div>
+                    </button>
+                    <button
+                      onClick={() => setMode('support')}
+                      className="group flex w-full items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:bg-muted/50"
+                    >
+                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 transition-colors group-hover:bg-accent/20">
+                        <Headphones className="h-5 w-5 text-accent" />
                       </div>
-                    )}
+                      <div className="text-left">
+                        <p className="text-sm font-semibold text-foreground">Admin Support</p>
+                        <p className="text-[10px] text-muted-foreground">Admin কে সরাসরি মেসেজ পাঠান</p>
+                      </div>
+                    </button>
                   </div>
-                  <div className="p-3 border-t border-border">
-                    <div className="flex gap-2">
-                      <input
-                        value={inputVal}
-                        onChange={e => setInputVal(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendAi()}
-                        placeholder="প্রশ্ন লিখুন..."
-                        className="flex-1 text-xs rounded-xl border border-input bg-background px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
-                        disabled={loading}
-                      />
-                      <button
-                        onClick={sendAi}
-                        disabled={loading || !inputVal.trim()}
-                        className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all"
-                      >
-                        <Send className="w-4 h-4" />
-                      </button>
+                )}
+
+                {mode === 'ai' && (
+                  <>
+                    <div ref={scrollRef} className="flex-1 space-y-3 overflow-y-auto p-3">
+                      {aiMessages.length === 0 && (
+                        <div className="py-8 text-center">
+                          <Bot className="mx-auto mb-2 h-10 w-10 text-primary/30" />
+                          <p className="text-xs text-muted-foreground">
+                            বাস, রুট, লাইভ ট্র্যাকিং, ETA নিয়ে
+                            <br />
+                            যেকোনো প্রশ্ন করুন!
+                          </p>
+                        </div>
+                      )}
+
+                      {aiMessages.map((message, index) => (
+                        <div key={index} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                          <div
+                            className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                              message.role === 'user'
+                                ? 'rounded-br-md bg-primary text-primary-foreground'
+                                : 'rounded-bl-md bg-muted text-foreground'
+                            }`}
+                          >
+                            {message.content}
+                          </div>
+                        </div>
+                      ))}
+
+                      {loading && aiMessages[aiMessages.length - 1]?.role !== 'assistant' && (
+                        <div className="flex justify-start">
+                          <div className="rounded-2xl rounded-bl-md bg-muted px-3 py-2">
+                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                </>
-              )}
 
-              {mode === 'support' && (
-                <div className="flex-1 flex flex-col overflow-hidden">
-                  {/* Conversation thread */}
-                  <div ref={supportScrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
-                    {sentMessages.length === 0 ? (
-                      <div className="flex-1 flex flex-col items-center justify-center py-8">
-                        <Headphones className="w-10 h-10 text-accent/30 mb-2" />
-                        <p className="text-xs text-muted-foreground text-center">
-                          Admin কে আপনার সমস্যা জানান।<br />তারা এখানেই reply দেবেন।
-                        </p>
+                    <div className="border-t border-border p-3">
+                      <div className="flex gap-2">
+                        <input
+                          value={inputVal}
+                          onChange={(e) => setInputVal(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && sendAi()}
+                          placeholder="প্রশ্ন লিখুন..."
+                          className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary"
+                          disabled={loading}
+                        />
+                        <button
+                          onClick={sendAi}
+                          disabled={loading || !inputVal.trim()}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
+                        >
+                          <Send className="h-4 w-4" />
+                        </button>
                       </div>
-                    ) : (
-                      <>
-                        {/* Merge messages and replies chronologically */}
-                        {(() => {
+                    </div>
+                  </>
+                )}
+
+                {mode === 'support' && (
+                  <div className="flex flex-1 flex-col overflow-hidden">
+                    <div ref={supportScrollRef} className="flex-1 space-y-2 overflow-y-auto p-3">
+                      {sentMessages.length === 0 ? (
+                        <div className="flex flex-1 flex-col items-center justify-center py-8">
+                          <Headphones className="mb-2 h-10 w-10 text-accent/30" />
+                          <p className="text-center text-xs text-muted-foreground">
+                            Admin কে আপনার সমস্যা জানান।
+                            <br />
+                            তারা এখানেই reply দেবেন।
+                          </p>
+                        </div>
+                      ) : (
+                        (() => {
                           const items: Array<{ type: 'msg' | 'reply'; data: any; time: number }> = [];
-                          sentMessages.forEach(m => items.push({ type: 'msg', data: m, time: new Date(m.created_at).getTime() }));
-                          adminReplies.forEach(r => items.push({ type: 'reply', data: r, time: new Date(r.created_at).getTime() }));
+                          sentMessages.forEach((message) => {
+                            items.push({ type: 'msg', data: message, time: new Date(message.created_at).getTime() });
+                          });
+                          adminReplies.forEach((reply) => {
+                            items.push({ type: 'reply', data: reply, time: new Date(reply.created_at).getTime() });
+                          });
                           items.sort((a, b) => a.time - b.time);
-                          return items.map((item, i) => (
-                            <div key={i} className={`flex ${item.type === 'msg' ? 'justify-end' : 'justify-start'}`}>
-                              <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
-                                item.type === 'msg'
-                                  ? 'bg-accent text-accent-foreground rounded-br-md'
-                                  : 'bg-muted text-foreground rounded-bl-md'
-                              }`}>
+
+                          return items.map((item, index) => (
+                            <div key={index} className={`flex ${item.type === 'msg' ? 'justify-end' : 'justify-start'}`}>
+                              <div
+                                className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                                  item.type === 'msg'
+                                    ? 'rounded-br-md bg-accent text-accent-foreground'
+                                    : 'rounded-bl-md bg-muted text-foreground'
+                                }`}
+                              >
                                 {item.type === 'reply' && (
-                                  <div className="flex items-center gap-1 mb-1">
-                                    <Shield className="w-3 h-3 text-primary" />
+                                  <div className="mb-1 flex items-center gap-1">
+                                    <Shield className="h-3 w-3 text-primary" />
                                     <span className="text-[10px] font-semibold text-primary">Admin</span>
                                   </div>
                                 )}
                                 {item.type === 'msg' ? item.data.message : item.data.reply_text}
-                                <p className="text-[9px] opacity-60 mt-1">
-                                  {new Date(item.type === 'msg' ? item.data.created_at : item.data.created_at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}
+                                <p className="mt-1 text-[9px] opacity-60">
+                                  {new Date(item.data.created_at).toLocaleTimeString('bn-BD', {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
                                 </p>
                               </div>
                             </div>
                           ));
-                        })()}
-                      </>
-                    )}
-                  </div>
-                  {/* Input */}
-                  <div className="p-3 border-t border-border">
-                    <div className="flex gap-2">
-                      <input
-                        value={supportMsg}
-                        onChange={e => setSupportMsg(e.target.value)}
-                        onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendSupport()}
-                        placeholder="মেসেজ লিখুন..."
-                        className="flex-1 text-xs rounded-xl border border-input bg-background px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
-                        disabled={sending}
-                      />
-                      <button
-                        onClick={sendSupport}
-                        disabled={sending || !supportMsg.trim()}
-                        className="w-9 h-9 rounded-xl bg-accent text-accent-foreground flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all"
-                      >
-                        {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                      </button>
+                        })()
+                      )}
+                    </div>
+
+                    <div className="border-t border-border p-3">
+                      <div className="flex gap-2">
+                        <input
+                          value={supportMsg}
+                          onChange={(e) => setSupportMsg(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && sendSupport()}
+                          placeholder="মেসেজ লিখুন..."
+                          className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-xs outline-none focus:ring-1 focus:ring-primary"
+                          disabled={sending}
+                        />
+                        <button
+                          onClick={sendSupport}
+                          disabled={sending || !supportMsg.trim()}
+                          className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-accent-foreground transition-all hover:opacity-90 disabled:opacity-50"
+                        >
+                          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </motion.div>
+                )}
+              </div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
-    </>
+    </>,
+    document.body
   );
 }
