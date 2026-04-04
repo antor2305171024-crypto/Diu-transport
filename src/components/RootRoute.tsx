@@ -4,7 +4,7 @@ import Index from '@/pages/Index';
 import { getDefaultRouteForRole } from '@/lib/authRouting';
 
 const RootRoute = () => {
-  const { user, role, loading } = useAuth();
+  const { user, role, hasPassword, loading } = useAuth();
 
   if (loading || (user && role === null)) {
     return (
@@ -16,6 +16,11 @@ const RootRoute = () => {
 
   if (!user) {
     return <Index />;
+  }
+
+  // Google OAuth user without password → set password
+  if (hasPassword === false) {
+    return <Navigate to="/set-password" replace />;
   }
 
   return <Navigate to={getDefaultRouteForRole(role ?? 'student')} replace />;

@@ -7,10 +7,12 @@ interface AuthContextType {
   session: Session | null;
   user: User | null;
   role: AppRole | null;
+  hasPassword: boolean | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -19,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [hasPassword, setHasPassword] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [authReady, setAuthReady] = useState(false);
 
@@ -62,6 +65,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const fetchHasPassword = async (userId: string): Promise<boolean> => {
+    const { data } = await supabase
+      .from('profiles')
+      .select('has_password')
+      .eq('user_id', userId)
+      .maybeSingle();
+    return (data as any)?.has_password ?? false;
+  };
+
+  const refreshProfile = async () => {
+    if (!user) return;
+    const hp = await fetchHasPassword(user.id);
+    setHasPassword(hp);
+  };
+
   useEffect(() => {
     let isMounted = true;
 
@@ -70,14 +88,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!user) {
         setRole(null);
+        setHasPassword(null);
         setLoading(false);
         return;
       }
 
       setLoading(true);
-      const nextRole = await fetchRole(user.id);
+      const [nextRole, hp] = await Promise.all([
+        fetchRole(user.id),
+        fetchHasPassword(user.id),
+      ]);
       if (!isMounted) return;
       setRole(nextRole);
+      setHasPassword(hp);
       setLoading(false);
     };
 
@@ -109,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUser(null);
     setRole(null);
+    setHasPassword(null);
     try {
       await supabase.auth.signOut();
     } catch (_) {
@@ -118,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ session, user, role, loading, signIn, signUp, signOut }}>
+    <AuthContext.Provider value={{ session, user, role, hasPassword, loading, signIn, signUp, signOut, refreshProfile }}>
       {children}
     </AuthContext.Provider>
   );

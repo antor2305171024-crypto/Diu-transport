@@ -54,7 +54,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [emailSuggestion, setEmailSuggestion] = useState('');
-  const { signIn, signUp, user, role, loading: authLoading } = useAuth();
+  const { signIn, signUp, user, role, hasPassword, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(window.location.search);
   const loginRole = searchParams.get('role') || 'student';
@@ -71,10 +71,18 @@ export default function Login() {
 
   useEffect(() => {
     if (authLoading || !user || !role) return;
+    if (hasPassword === false) {
+      navigate('/set-password', { replace: true });
+      return;
+    }
     navigate(getDefaultRouteForRole(role), { replace: true });
-  }, [authLoading, user, role, navigate]);
+  }, [authLoading, user, role, hasPassword, navigate]);
 
   const handleGoogleSignIn = async () => {
+    if (!isSignUp) {
+      // For login mode, Google button should just select the account
+      // After OAuth, the auth state change will handle redirect to verify-password
+    }
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -95,22 +103,54 @@ export default function Login() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+      toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে');
       return;
     }
     setLoading(true);
 
     if (isSignUp) {
+      // Check if email already exists
+      const { data: existingProfile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('email', email)
+        .maybeSingle();
+
+      if (existingProfile) {
+        toast.error('এই জিমেইলটি ইতিমধ্যে নিবন্ধিত, দয়া করে লগইন করুন।');
+        setLoading(false);
+        return;
+      }
+
       const { error } = await signUp(email, password, fullName);
       if (error) {
         toast.error(error.message);
       } else {
-        toast.success('Account created! You can now sign in.');
+        // Mark has_password for email signup users
+        // The trigger creates the profile, we need to update it after a short delay
+        setTimeout(async () => {
+          const { data: { user: newUser } } = await supabase.auth.getUser();
+          if (newUser) {
+            await supabase.from('profiles').update({ has_password: true } as any).eq('user_id', newUser.id);
+          }
+        }, 1000);
+        toast.success('অ্যাকাউন্ট তৈরি হয়েছে! এখন সাইন ইন করুন।');
       }
     } else {
       const { error } = await signIn(email, password);
       if (error) {
-        toast.error(error.message);
+        // Check if the email exists at all
+        const { data: existingProfile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('email', email)
+          .maybeSingle();
+
+        if (!existingProfile) {
+          toast.error('এই জিমেইল দিয়ে কোনো অ্যাকাউন্ট নেই, আগে রেজিস্ট্রেশন সম্পন্ন করুন।');
+        } else {
+          toast.error('ভুল পাসওয়ার্ড, আবার চেষ্টা করুন।');
+        }
       } else {
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition(() => {}, () => {}, {
