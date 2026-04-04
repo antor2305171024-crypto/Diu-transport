@@ -132,6 +132,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUser(null);
     setRole(null);
+    setHasPassword(null);
     try {
       await supabase.auth.signOut();
     } catch (_) {
