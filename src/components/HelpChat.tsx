@@ -253,18 +253,16 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
               className="flex h-[480px] max-h-[70vh] w-[340px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-3">
-                <div className="flex items-center gap-2">
-                  {mode !== 'menu' && (
-                    <button onClick={() => setMode('menu')} className="rounded-lg p-1 transition-colors hover:bg-muted">
-                      <ArrowLeft className="h-4 w-4 text-foreground" />
-                    </button>
-                  )}
-                  <span className="text-sm font-bold text-foreground">
-                    {mode === 'menu' ? '🆘 Need Help?' : mode === 'ai' ? '🤖 AI Assistant' : '📞 Admin Support'}
-                  </span>
-                </div>
-                <button onClick={handleClose} className="rounded-lg p-1 transition-colors hover:bg-muted">
+              <div className="relative flex items-center justify-center border-b border-border bg-muted/50 px-4 py-3">
+                {mode !== 'menu' && (
+                  <button onClick={() => setMode('menu')} className="absolute left-3 rounded-lg p-1 transition-colors hover:bg-muted">
+                    <ArrowLeft className="h-4 w-4 text-foreground" />
+                  </button>
+                )}
+                <span className="text-sm font-bold text-foreground">
+                  {mode === 'menu' ? '🆘 Need Help?' : mode === 'ai' ? '🤖 AI Assistant' : '📞 Admin Support'}
+                </span>
+                <button onClick={handleClose} className="absolute right-3 rounded-lg p-1 transition-colors hover:bg-muted">
                   <X className="h-4 w-4 text-muted-foreground" />
                 </button>
               </div>
