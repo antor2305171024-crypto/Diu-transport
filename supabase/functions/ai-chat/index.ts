@@ -67,9 +67,53 @@ serve(async (req) => {
       ? announcements.map((a: any) => `- ${a.title}: ${a.message}`).join("\n")
       : "No active announcements";
 
-    const systemPrompt = `You are UniTrack AI Assistant - a helpful chatbot for a university bus tracking system. You help students, drivers, and admins with questions about bus routes, schedules, live tracking, stops, and general information.
+    // User location context
+    let userLocationInfo = "User's current location: UNKNOWN (GPS not available or permission not granted)";
+    if (userLocation && typeof userLocation.lat === 'number' && typeof userLocation.lng === 'number') {
+      userLocationInfo = `User's current GPS location: ${userLocation.lat.toFixed(6)}, ${userLocation.lng.toFixed(6)}`;
+      
+      // Calculate distances from user to each live bus
+      const busDistances = liveLocations.map((loc: any) => {
+        const bus = buses.find((b: any) => b.id === loc.bus_id);
+        const route = routes.find((r: any) => r.id === loc.route_id);
+        const dLat = (loc.latitude - userLocation.lat) * Math.PI / 180;
+        const dLon = (loc.longitude - userLocation.lng) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) + 
+                  Math.cos(userLocation.lat * Math.PI / 180) * Math.cos(loc.latitude * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const distKm = 6371 * c;
+        const speed = loc.speed || 20; // assume 20 km/h avg if stopped
+        const etaMin = Math.round((distKm / speed) * 60);
+        return `Bus ${bus?.bus_number || loc.bus_id} (${route?.name || 'unknown route'}): ~${distKm.toFixed(1)} km away, estimated ${etaMin} min (at ${speed} km/h)`;
+      });
+      
+      if (busDistances.length > 0) {
+        userLocationInfo += `\nDistances from user to active buses:\n${busDistances.join('\n')}`;
+      }
+      
+      // Calculate distances from user to nearest stops
+      const stopDistances = stops.map((s: any) => {
+        const route = routes.find((r: any) => r.id === s.route_id);
+        const dLat = (s.latitude - userLocation.lat) * Math.PI / 180;
+        const dLon = (s.longitude - userLocation.lng) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) + 
+                  Math.cos(userLocation.lat * Math.PI / 180) * Math.cos(s.latitude * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        const distKm = 6371 * c;
+        return { name: s.name, routeName: route?.name || 'unknown', distKm };
+      }).sort((a: any, b: any) => a.distKm - b.distKm).slice(0, 5);
+      
+      userLocationInfo += `\nNearest bus stops to user:\n${stopDistances.map((s: any) => `- ${s.name} (${s.routeName}): ${s.distKm.toFixed(2)} km`).join('\n')}`;
+    }
+
+    const systemPrompt = `You are UniTrack AI Assistant - a helpful chatbot for a university bus tracking system. You help students with questions about bus routes, live tracking, ETAs, and nearest stops.
 
 CURRENT SYSTEM DATA:
+=== User Location ===
+${userLocationInfo}
+
 === Routes & Stops ===
 ${routeInfo || "No routes configured"}
 
@@ -84,13 +128,15 @@ ${announcementInfo}
 
 INSTRUCTIONS:
 - Answer in the same language the user writes in (Bengali/Bangla or English)
-- Be concise and helpful
-- If asked about live bus locations, use the LIVE data above
+- Be concise, friendly, and helpful
+- IMPORTANT: You KNOW the user's live GPS location (if provided above). Use it to calculate approximate distances and ETAs WITHOUT asking them where they are.
+- When asked about ETA or "koto somoy lagbe", calculate using the distance and speed data above. Give a clear approximate answer like "প্রায় ১৫-২০ মিনিট"
+- Account for Dhaka traffic: multiply raw ETA by 1.5-2x for realistic estimates
+- Tell the user which is their nearest stop and how far
+- If bus is stopped (0 km/h), mention it might be at a stop or in traffic, and estimate based on average speed of 15-20 km/h in Dhaka
 - If asked about routes, list the stops in order
-- If asked about ETAs, estimate based on distance and current speed
-- If you don't have enough data, say so honestly
 - Never make up information not present in the data above
-- For admin-specific operations (creating buses, routes etc.), guide them to the Admin Dashboard`;
+- For admin operations, guide them to Admin Dashboard`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
