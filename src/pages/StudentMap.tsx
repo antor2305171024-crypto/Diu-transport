@@ -1353,8 +1353,10 @@ export default function StudentMap() {
     if (!map) return;
 
     if (locateCenteredRef.current) {
-      // Second click: reset to north-up flat view
+      // Second click: reset to north-up flat view + deactivate compass
       locateCenteredRef.current = false;
+      setCompassActive(false);
+      setCompassPaused(false);
       map.flyTo({
         center: [lng, lat],
         zoom: 15,
@@ -1368,7 +1370,7 @@ export default function StudentMap() {
       return;
     }
 
-    // First click: cinematic tilt + rotate
+    // First click: cinematic tilt + activate compass
     locateCenteredRef.current = true;
     map.flyTo({
       center: [lng, lat],
@@ -1379,7 +1381,10 @@ export default function StudentMap() {
       essential: true,
       curve: 1.42,
     });
-    map.once('moveend', pulseUserMarker);
+    map.once('moveend', () => {
+      pulseUserMarker();
+      activateCompass();
+    });
   };
 
   const handleLocateClick = () => {
