@@ -109,6 +109,7 @@ export default function Index() {
           ))}
         </motion.div>
       </motion.div>
+      <HelpChat />
     </div>
   );
 }
