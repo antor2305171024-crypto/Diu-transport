@@ -112,6 +112,7 @@ export default function StudentMap() {
   } = useBusAndRouteData();
 
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
+  const [routeFlyCounter, setRouteFlyCounter] = useState(0);
   const [readAnnouncementIds, setReadAnnouncementIds] = useState<Set<string>>(() => {
     try {
       const stored = localStorage.getItem('readAnnouncementIds');
@@ -618,6 +619,7 @@ export default function StudentMap() {
 
   // Track previous selectedRoute to only fitBounds on change
   const prevSelectedRouteRef = useRef<string | null>(null);
+  const prevRouteFlyCounterRef = useRef(0);
 
   // Draw route polylines and stop markers
   useEffect(() => {
@@ -643,8 +645,9 @@ export default function StudentMap() {
       ? routesWithStops.filter(r => r.id === activeRouteId)
       : routesWithStops;
 
-    const routeSelectionChanged = prevSelectedRouteRef.current !== activeRouteId;
+    const routeSelectionChanged = prevSelectedRouteRef.current !== activeRouteId || prevRouteFlyCounterRef.current !== routeFlyCounter;
     prevSelectedRouteRef.current = activeRouteId;
+    prevRouteFlyCounterRef.current = routeFlyCounter;
 
     // Fly to route bounds when selection changes (only after intro is done)
     if (routeSelectionChanged && !selectedBusRef.current && introDone && !userLockedRef.current) {
@@ -753,7 +756,7 @@ export default function StudentMap() {
     return () => {
       cancelled = true;
     };
-  }, [routesWithStops, selectedRoute, mapLoaded, introDone, shouldForceAllRoutesView]);
+  }, [routesWithStops, selectedRoute, routeFlyCounter, mapLoaded, introDone, shouldForceAllRoutesView]);
 
   // Nearest stop helpers
   const findNearestStop = (bus: BusWithDetails) => {
@@ -1579,7 +1582,7 @@ export default function StudentMap() {
                   transition={{ duration: 0.35, delay: 0.08 * (index + 1), type: 'spring', stiffness: 260, damping: 20 }}
                   whileTap={{ scale: 0.92 }}
                   whileHover={{ scale: 1.05, y: -1 }}
-                  onClick={() => { setSelectedBus(null); setSelectedRoute(selectedRoute === route.id ? null : route.id); setRoutePromptDismissed(true); }}
+                  onClick={() => { setSelectedBus(null); setSelectedRoute(prev => { if (prev === route.id) { setRouteFlyCounter(c => c + 1); return route.id; } return route.id; }); setRoutePromptDismissed(true); }}
                   className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                     selectedRoute === route.id ? 'text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                   }`}
