@@ -641,7 +641,7 @@ export default function StudentMap() {
     prevSelectedRouteRef.current = activeRouteId;
 
     // Fly to route bounds when selection changes (only after intro is done)
-    if (routeSelectionChanged && !selectedBusRef.current && introDone) {
+    if (routeSelectionChanged && !selectedBusRef.current && introDone && !userLockedRef.current) {
       const allRouteStops = routesToShow.flatMap(r => r.stops);
       if (allRouteStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
