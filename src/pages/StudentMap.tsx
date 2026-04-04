@@ -161,6 +161,7 @@ export default function StudentMap() {
   const locateOnReadyRef = useRef(false);
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
+  const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
     [introDone, welcomeStep, routePromptDismissed, !!selectedBus]
