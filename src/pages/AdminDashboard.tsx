@@ -711,7 +711,7 @@ export default function AdminDashboard() {
 
         <Tabs defaultValue="buses" className="w-full">
           <div className="sticky top-0 z-30 -mx-3 sm:-mx-4 lg:-mx-6 px-3 sm:px-4 lg:px-6 py-2 bg-background/90 backdrop-blur-lg">
-            <TabsList className="w-full flex gap-1.5 sm:gap-2 bg-transparent p-0 h-auto overflow-x-auto no-scrollbar">
+            <TabsList className="w-full flex gap-1.5 sm:gap-2 bg-transparent p-0 pt-3 h-auto overflow-x-auto overflow-y-visible no-scrollbar">
               <TabsTrigger value="buses" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(217_91%_60%/0.15)] text-primary shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-lg data-[state=active]:scale-105">
                 <Bus className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Buses
               </TabsTrigger>
