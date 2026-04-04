@@ -1044,6 +1044,8 @@ export default function DriverApp() {
         </motion.div>
       </div>
 
+      {/* Help Chat */}
+      <HelpChat />
     </div>
   );
 }
