@@ -1296,7 +1296,7 @@ export default function StudentMap() {
             </div>
             <div>
               <h1 className="font-bold text-foreground text-xs sm:text-sm">UniTrack</h1>
-              <p className="text-[10px] sm:text-xs text-primary/80 dark:text-blue-300">{buses.length} Buses Active</p>
+              <p className="text-[10px] sm:text-xs text-foreground">{buses.length} Buses Active</p>
             </div>
           </div>
           <div className="flex items-center gap-1 sm:gap-2">
