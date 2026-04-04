@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
+import HelpChat from '@/components/HelpChat';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { supabase } from '@/integrations/supabase/client';
@@ -1043,6 +1044,8 @@ export default function DriverApp() {
         </motion.div>
       </div>
 
+      {/* Help Chat */}
+      <HelpChat />
     </div>
   );
 }
