@@ -1783,6 +1783,54 @@ export default function AdminDashboard() {
                       <p className="text-[9px] text-muted-foreground mt-1.5">
                         {new Date(msg.created_at).toLocaleString('bn-BD')}
                       </p>
+
+                      {/* Existing replies */}
+                      {supportReplies.filter(r => r.message_id === msg.id).map((r: any) => (
+                        <div key={r.id} className="mt-2 ml-4 pl-3 border-l-2 border-primary/30">
+                          <div className="flex items-center gap-1.5">
+                            <Shield className="w-3 h-3 text-primary" />
+                            <span className="text-[10px] font-semibold text-primary">Admin Reply</span>
+                            <span className="text-[9px] text-muted-foreground ml-auto">
+                              {new Date(r.created_at).toLocaleString('bn-BD')}
+                            </span>
+                          </div>
+                          <p className="text-xs text-foreground mt-1 whitespace-pre-wrap">{r.reply_text}</p>
+                        </div>
+                      ))}
+
+                      {/* Reply button / input */}
+                      {replyingToId === msg.id ? (
+                        <div className="mt-2 flex gap-2">
+                          <input
+                            value={replyText}
+                            onChange={e => setReplyText(e.target.value)}
+                            onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendReply(msg.id)}
+                            placeholder="Reply লিখুন..."
+                            className="flex-1 text-xs rounded-lg border border-input bg-background px-3 py-1.5 outline-none focus:ring-1 focus:ring-primary"
+                            autoFocus
+                          />
+                          <button
+                            onClick={() => sendReply(msg.id)}
+                            disabled={replyingLoading || !replyText.trim()}
+                            className="w-8 h-8 rounded-lg bg-primary text-primary-foreground flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => { setReplyingToId(null); setReplyText(''); }}
+                            className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center hover:bg-muted/80 transition-all"
+                          >
+                            <X className="w-3.5 h-3.5 text-muted-foreground" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => { setReplyingToId(msg.id); setReplyText(''); }}
+                          className="mt-2 flex items-center gap-1.5 text-[10px] text-primary hover:text-primary/80 transition-colors"
+                        >
+                          <Reply className="w-3 h-3" /> Reply দিন
+                        </button>
+                      )}
                     </div>
                   ))}
                 </div>
