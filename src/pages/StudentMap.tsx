@@ -1638,7 +1638,7 @@ export default function StudentMap() {
               className="relative rounded-xl w-9 h-9 sm:w-10 sm:h-10 hover:bg-primary/10 transition-colors"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
-              <Route className="w-4 h-4 sm:w-5 sm:h-5" />
+              <img src={locateIconImg} alt="Route" className="w-5 h-5 sm:w-6 sm:h-6" />
             </Button>
             <Button
               variant="ghost"
