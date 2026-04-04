@@ -1666,7 +1666,7 @@ export default function StudentMap() {
             <Button
               variant="ghost"
               size="icon"
-              className="relative rounded-xl w-20 h-20 sm:w-24 sm:h-24 hover:bg-blue-50 transition-colors"
+              className="relative rounded-xl w-10 h-10 sm:w-12 sm:h-12 hover:bg-blue-50 transition-colors p-0"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
               <svg viewBox="0 0 512 512" className="w-16 h-16 sm:w-20 sm:h-20">
