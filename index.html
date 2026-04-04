@@ -2,18 +2,52 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="description" content="UniTrack - AI Smart University Bus Tracking with real-time seat availability and arrival predictions" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>UniTrack - Smart University Bus Tracking</title>
+    <meta name="description" content="Real-time university bus tracking with live seat availability, route maps, and smart arrival predictions. Track your campus bus instantly." />
     <meta name="theme-color" content="#0f172a" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://route-guide-smart.lovable.app/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://route-guide-smart.lovable.app/" />
+    <meta property="og:title" content="UniTrack - Smart University Bus Tracking" />
+    <meta property="og:description" content="Real-time university bus tracking with live seat availability, route maps, and smart arrival predictions." />
+    <meta property="og:image" content="https://route-guide-smart.lovable.app/pwa-icon-512.png" />
+    <meta property="og:site_name" content="UniTrack" />
+    <meta property="og:locale" content="en_US" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="UniTrack - Smart University Bus Tracking" />
+    <meta name="twitter:description" content="Real-time university bus tracking with live seat availability, route maps, and smart arrival predictions." />
+    <meta name="twitter:image" content="https://route-guide-smart.lovable.app/pwa-icon-512.png" />
+
+    <!-- PWA / Mobile -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="UniTrack" />
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" href="/pwa-icon-192.png" />
-    <meta property="og:title" content="UniTrack - Smart University Bus Tracking" />
-    <meta property="og:description" content="Real-time bus tracking with seat availability and AI arrival predictions" />
-    <meta property="og:type" content="website" />
-    <title>UniTrack - Smart University Bus Tracking</title>
+
+    <!-- JSON-LD Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "UniTrack",
+      "url": "https://route-guide-smart.lovable.app",
+      "description": "Real-time university bus tracking with live seat availability, route maps, and smart arrival predictions.",
+      "applicationCategory": "TransportApplication",
+      "operatingSystem": "Web",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>

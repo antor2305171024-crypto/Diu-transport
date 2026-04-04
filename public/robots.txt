@@ -12,3 +12,7 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /driver
+
+Sitemap: https://route-guide-smart.lovable.app/sitemap.xml
