@@ -99,6 +99,32 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [aiMessages]);
 
+  useEffect(() => {
+    supportScrollRef.current?.scrollTo({ top: supportScrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [sentMessages, adminReplies]);
+
+  // Fetch user's support conversation when entering support mode
+  const fetchSupportConversation = async () => {
+    if (!user) return;
+    const [{ data: msgs }, { data: replies }] = await Promise.all([
+      supabase.from('support_messages').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
+      supabase.from('support_replies').select('*').order('created_at', { ascending: true }),
+    ]);
+    if (msgs) setSentMessages(msgs);
+    if (replies) {
+      const msgIds = new Set((msgs || []).map((m: any) => m.id));
+      setAdminReplies((replies || []).filter((r: any) => msgIds.has(r.message_id)));
+    }
+  };
+
+  useEffect(() => {
+    if (mode === 'support' && user) {
+      fetchSupportConversation();
+      const interval = setInterval(fetchSupportConversation, 10000);
+      return () => clearInterval(interval);
+    }
+  }, [mode, user]);
+
   const sendAi = async () => {
     const text = inputVal.trim();
     if (!text || loading) return;
