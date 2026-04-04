@@ -12,6 +12,7 @@ import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Se
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import HelpChat from '@/components/HelpChat';
+import { toast } from 'sonner';
 import {
   getRoutePath,
   parseStoredGeometry,
@@ -161,6 +162,8 @@ export default function StudentMap() {
   const locateOnReadyRef = useRef(false);
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
+  const [locatePulsing, setLocatePulsing] = useState(false);
+  const [showDeniedModal, setShowDeniedModal] = useState(false);
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
@@ -1188,18 +1191,74 @@ export default function StudentMap() {
   const bestBus = getBestBus();
 
   const handleLocateClick = () => {
+    // If we already have location, just fly there fast
     if (userLocation) {
       mapRef.current?.flyTo({
         center: [userLocation.lng, userLocation.lat],
         zoom: 16,
-        duration: 800,
+        duration: 1000,
         essential: true,
       });
       return;
     }
 
-    locateOnReadyRef.current = true;
-    requestLocation();
+    // Start pulse effect immediately for feedback
+    setLocatePulsing(true);
+
+    // Check if permission was previously denied
+    if (navigator.permissions?.query) {
+      navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
+        if (perm.state === 'denied') {
+          setLocatePulsing(false);
+          setShowDeniedModal(true);
+          return;
+        }
+        // Call native API directly in the user gesture context
+        callNativeGeolocation();
+      }).catch(() => {
+        // Fallback: just call native API
+        callNativeGeolocation();
+      });
+    } else {
+      // No permissions API — call native directly
+      callNativeGeolocation();
+    }
+  };
+
+  const callNativeGeolocation = () => {
+    if (!navigator.geolocation) {
+      setLocatePulsing(false);
+      toast.error('আপনার ব্রাউজার GPS সাপোর্ট করে না');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocatePulsing(false);
+        const { latitude, longitude } = position.coords;
+        // Update context too
+        requestLocation();
+        // Fast fly to location
+        mapRef.current?.flyTo({
+          center: [longitude, latitude],
+          zoom: 16,
+          duration: 1000,
+          essential: true,
+        });
+      },
+      (err) => {
+        setLocatePulsing(false);
+        if (err.code === 1) {
+          // Permission denied
+          setShowDeniedModal(true);
+        } else if (err.code === 2) {
+          toast.error('ফোনের Location/GPS চালু করে আবার চাপুন');
+        } else {
+          toast.error('লোকেশন পাওয়া যায়নি, আবার চেষ্টা করুন');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
+    );
   };
 
   const locationStatusMessage = !userLocation
@@ -1249,19 +1308,82 @@ export default function StudentMap() {
             ? 'bg-background border-border hover:bg-muted'
             : 'bg-primary border-primary/20 hover:opacity-90'
         }`}
-        title={locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
-        aria-label={locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+        title={locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+        aria-label={locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
       >
-        <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locationLoading ? 'animate-pulse' : ''}`} />
-        {locationLoading && !userLocation && (
-          <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full border border-background bg-accent animate-pulse" />
+        <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locatePulsing || locationLoading ? 'animate-pulse' : ''}`} />
+        {(locatePulsing || (locationLoading && !userLocation)) && (
+          <>
+            <span className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-40" />
+            <span className="absolute -top-1 -right-1 h-3 w-3 rounded-full border border-background bg-accent animate-pulse" />
+          </>
         )}
       </button>
-      {locationStatusMessage && (
+      {locationStatusMessage && !showDeniedModal && (
         <div className="absolute bottom-32 right-20 z-[900] max-w-[220px] rounded-2xl border border-border bg-background/95 px-3 py-2 text-xs font-medium text-foreground shadow-lg backdrop-blur-sm">
           {locationStatusMessage}
         </div>
       )}
+
+      {/* Location Permission Denied Modal */}
+      <AnimatePresence>
+        {showDeniedModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={() => setShowDeniedModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-background rounded-2xl border border-border shadow-2xl max-w-sm w-full p-6 space-y-4"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center">
+                  <MapPin className="w-5 h-5 text-destructive" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground">Location Permission বন্ধ আছে</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                আপনার ব্রাউজার Location access block করে রেখেছে। চালু করতে নিচের ধাপগুলো অনুসরণ করুন:
+              </p>
+              <div className="bg-muted/50 rounded-xl p-4 space-y-2 text-sm text-foreground">
+                <p className="font-medium">📱 মোবাইল (Chrome):</p>
+                <p>Address bar-এর 🔒 আইকনে ক্লিক করুন → Permissions → Location → Allow</p>
+                <p className="font-medium mt-3">🍎 মোবাইল (Safari):</p>
+                <p>Settings → Safari → Location → Allow</p>
+                <p className="font-medium mt-3">💻 Desktop (Chrome):</p>
+                <p>Address bar-এ 🔒 ক্লিক → Site settings → Location → Allow</p>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Permission দেওয়ার পর পেজ রিফ্রেশ করুন, তারপর আবার Locate button-এ ক্লিক করুন।
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setShowDeniedModal(false)}
+                >
+                  বন্ধ করুন
+                </Button>
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    setShowDeniedModal(false);
+                    window.location.reload();
+                  }}
+                >
+                  রিফ্রেশ করুন
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Need Help chat trigger - below locate button */}
       {!helpChatOpen && (
