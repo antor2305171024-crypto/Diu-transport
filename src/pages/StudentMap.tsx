@@ -549,12 +549,16 @@ export default function StudentMap() {
         const bounds = new mapboxgl.LngLatBounds();
         route.stops.forEach(s => bounds.extend([s.longitude, s.latitude]));
         bounds.extend([selectedBus.longitude, selectedBus.latitude]);
-        // Extra bottom padding for the info panel
+        const isMobile = window.innerWidth < 640;
+        const pad = isMobile
+          ? { top: 60, bottom: 240, left: 30, right: 30 }
+          : { top: 80, bottom: 360, left: 60, right: 60 };
         setTimeout(() => {
           map.fitBounds(bounds, {
-            padding: { top: 80, bottom: 360, left: 60, right: 60 },
-            maxZoom: 14,
-            duration: 900,
+            padding: pad,
+            maxZoom: 15,
+            duration: 1200,
+            essential: true,
           });
         }, 100);
       }
@@ -594,13 +598,18 @@ export default function StudentMap() {
     const routeSelectionChanged = prevSelectedRouteRef.current !== activeRouteId;
     prevSelectedRouteRef.current = activeRouteId;
 
-    // Fit bounds immediately when selection changes (only after intro is done)
+    // Fly to route bounds when selection changes (only after intro is done)
     if (routeSelectionChanged && !selectedBusRef.current && introDone) {
       const allRouteStops = routesToShow.flatMap(r => r.stops);
       if (allRouteStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
         allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
-        map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14, duration: 800 });
+        // Responsive padding — smaller on mobile
+        const isMobile = window.innerWidth < 640;
+        const pad = isMobile
+          ? { top: 80, bottom: 140, left: 30, right: 30 }
+          : { top: 120, bottom: 200, left: 50, right: 50 };
+        map.fitBounds(bounds, { padding: pad, maxZoom: 15, duration: 1400, essential: true });
         hasFitBoundsRef.current = true;
       }
     }
@@ -1312,7 +1321,7 @@ export default function StudentMap() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.05, type: 'spring', stiffness: 260, damping: 20 }}
                 whileTap={{ scale: 0.92 }}
-                onClick={() => { setSelectedRoute(null); setRoutePromptDismissed(true); }}
+                onClick={() => { setSelectedBus(null); setSelectedRoute(null); setRoutePromptDismissed(true); }}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   !selectedRoute ? 'bg-primary text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                 }`}
@@ -1327,7 +1336,7 @@ export default function StudentMap() {
                   transition={{ duration: 0.35, delay: 0.08 * (index + 1), type: 'spring', stiffness: 260, damping: 20 }}
                   whileTap={{ scale: 0.92 }}
                   whileHover={{ scale: 1.05, y: -1 }}
-                  onClick={() => { setSelectedRoute(selectedRoute === route.id ? null : route.id); setRoutePromptDismissed(true); }}
+                  onClick={() => { setSelectedBus(null); setSelectedRoute(selectedRoute === route.id ? null : route.id); setRoutePromptDismissed(true); }}
                   className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                     selectedRoute === route.id ? 'text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                   }`}
