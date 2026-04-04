@@ -1639,7 +1639,10 @@ export default function StudentMap() {
               className="relative rounded-xl w-9 h-9 sm:w-10 sm:h-10 hover:bg-primary/10 transition-colors"
               onClick={() => { setShowRouteSearch(!showRouteSearch); setShowAnnouncements(false); }}
             >
-              <img src={locateIconImg} alt="Route" className="w-5 h-5 sm:w-6 sm:h-6" />
+              <svg viewBox="0 0 24 24" className="w-5 h-5 sm:w-6 sm:h-6" fill="none">
+                <rect x="3.51" y="3.51" width="16.97" height="16.97" rx="2.5" transform="rotate(45 12 12)" fill="hsl(var(--primary))" />
+                <path d="M14.5 8.5L14.5 11.5L11.5 11.5L11.5 15.5L9.5 15.5L9.5 9.5C9.5 8.95 9.95 8.5 10.5 8.5L14.5 8.5Z" fill="white" />
+              </svg>
             </Button>
             <Button
               variant="ghost"
