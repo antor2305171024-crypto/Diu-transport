@@ -12,6 +12,7 @@ import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Se
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import HelpChat from '@/components/HelpChat';
+import { toast } from 'sonner';
 import {
   getRoutePath,
   parseStoredGeometry,
