@@ -166,12 +166,6 @@ export default function StudentMap() {
   const [isSatellite, setIsSatellite] = useState(false);
   const [locatePulsing, setLocatePulsing] = useState(false);
   const [showDeniedModal, setShowDeniedModal] = useState(false);
-  const [compassActive, setCompassActive] = useState(false);
-  const [compassPaused, setCompassPaused] = useState(false);
-  const compassHeadingRef = useRef<number>(0);
-  const compassAnimRef = useRef<number | null>(null);
-  const userInteractingRef = useRef(false);
-  const coneDivRef = useRef<HTMLDivElement | null>(null);
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
