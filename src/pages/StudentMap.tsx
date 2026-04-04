@@ -1476,18 +1476,40 @@ export default function StudentMap() {
         <Layers className={`w-5 h-5 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
       </button>
 
+      {/* Compass Reset button — shown when compass is paused by user gesture */}
+      <AnimatePresence>
+        {compassActive && compassPaused && (
+          <motion.button
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            onClick={resetCompass}
+            className="absolute bottom-[11.5rem] right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
+            title="কম্পাস রিসেট করুন"
+          >
+            <Compass className="w-5 h-5 text-primary" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+
       {/* My Location button (Google Maps style) */}
       <button
         onClick={handleLocateClick}
         className={`absolute bottom-32 right-4 z-[900] w-11 h-11 rounded-full shadow-lg border flex items-center justify-center active:scale-95 transition-all ${
-          userLocation || locationGranted
-            ? 'bg-background border-border hover:bg-muted'
-            : 'bg-primary border-primary/20 hover:opacity-90'
+          compassActive && !compassPaused
+            ? 'bg-primary border-primary/20 ring-2 ring-primary/30'
+            : userLocation || locationGranted
+              ? 'bg-background border-border hover:bg-muted'
+              : 'bg-primary border-primary/20 hover:opacity-90'
         }`}
-        title={locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
-        aria-label={locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+        title={compassActive ? 'কম্পাস মোড চালু' : locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+        aria-label={compassActive ? 'কম্পাস মোড চালু' : locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
       >
-        <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locatePulsing || locationLoading ? 'animate-pulse' : ''}`} />
+        {compassActive && !compassPaused ? (
+          <Navigation className="w-5 h-5 text-primary-foreground" />
+        ) : (
+          <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locatePulsing || locationLoading ? 'animate-pulse' : ''}`} />
+        )}
         {(locatePulsing || (locationLoading && !userLocation)) && (
           <>
             <span className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-40" />
