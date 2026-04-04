@@ -1706,7 +1706,7 @@ export default function StudentMap() {
         </motion.div>
 
         {/* Route filter chips */}
-        {routesWithStops.length > 0 && (
+        {routesWithStops.length > 0 && !navigationActive && (
           <div className="relative mt-2">
             <div className="flex gap-1.5 overflow-x-auto pb-2 route-chips-scroll">
               <motion.button
