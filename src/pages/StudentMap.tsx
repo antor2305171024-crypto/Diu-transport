@@ -112,6 +112,7 @@ export default function StudentMap() {
   } = useBusAndRouteData();
 
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
+  const [routeFlyCounter, setRouteFlyCounter] = useState(0);
   const [readAnnouncementIds, setReadAnnouncementIds] = useState<Set<string>>(() => {
     try {
       const stored = localStorage.getItem('readAnnouncementIds');
