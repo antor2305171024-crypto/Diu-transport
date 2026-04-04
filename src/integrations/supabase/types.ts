@@ -377,6 +377,38 @@ export type Database = {
         }
         Relationships: []
       }
+      support_replies: {
+        Row: {
+          admin_id: string
+          created_at: string
+          id: string
+          message_id: string
+          reply_text: string
+        }
+        Insert: {
+          admin_id: string
+          created_at?: string
+          id?: string
+          message_id: string
+          reply_text: string
+        }
+        Update: {
+          admin_id?: string
+          created_at?: string
+          id?: string
+          message_id?: string
+          reply_text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_replies_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "support_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tracking_logs: {
         Row: {
           bus_id: string
