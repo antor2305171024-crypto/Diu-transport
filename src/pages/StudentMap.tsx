@@ -2011,7 +2011,7 @@ export default function StudentMap() {
       </div>
 
       {/* Help Chat */}
-      <HelpChat />
+      <HelpChat externalOpen={helpChatOpen} onClose={() => setHelpChatOpen(false)} />
     </div>
   );
 }
