@@ -288,7 +288,7 @@ export default function Login() {
               variant="outline"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="w-full h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white hover:bg-white/[0.1] mb-5 flex items-center justify-center gap-3"
+              className="w-full h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white text-sm hover:bg-white/[0.1] mb-4 flex items-center justify-center gap-2.5"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
