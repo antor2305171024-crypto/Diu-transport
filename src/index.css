@@ -175,6 +175,7 @@
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+    -webkit-text-wrap: balance;
   }
 
   .no-scrollbar::-webkit-scrollbar {
