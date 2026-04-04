@@ -1246,6 +1246,9 @@ export default function StudentMap() {
     const map = mapRef.current;
     if (!map) return;
 
+    // Lock camera so other effects don't steal focus
+    userLockedRef.current = true;
+
     const isTilted = locateTiltedRef.current;
 
     if (!isTilted) {
@@ -1273,7 +1276,11 @@ export default function StudentMap() {
       });
       locateTiltedRef.current = false;
     }
-    map.once('moveend', pulseUserMarker);
+    map.once('moveend', () => {
+      pulseUserMarker();
+      // Keep locked for a short grace period to block competing effects
+      setTimeout(() => { userLockedRef.current = false; }, 500);
+    });
   };
 
   const handleLocateClick = () => {
