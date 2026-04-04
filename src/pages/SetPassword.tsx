@@ -46,7 +46,7 @@ export default function SetPassword() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const { user } = useAuth();
+  const { user, refreshProfile, signOut } = useAuth();
   const navigate = useNavigate();
 
   const handleSetPassword = async (e: React.FormEvent) => {
@@ -72,6 +72,7 @@ export default function SetPassword() {
       if (user) {
         await supabase.from('profiles').update({ has_password: true } as any).eq('user_id', user.id);
       }
+      await refreshProfile();
       toast.success('পাসওয়ার্ড সফলভাবে সেট করা হয়েছে!');
       navigate('/', { replace: true });
     } catch {
@@ -151,6 +152,14 @@ export default function SetPassword() {
                 </>
               )}
             </Button>
+
+            <button
+              type="button"
+              onClick={() => signOut()}
+              className="w-full text-center text-white/40 hover:text-white/60 text-xs mt-3 transition-colors"
+            >
+              অন্য অ্যাকাউন্ট ব্যবহার করুন
+            </button>
           </form>
         </div>
       </motion.div>
