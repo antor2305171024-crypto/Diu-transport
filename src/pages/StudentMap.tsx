@@ -1579,7 +1579,7 @@ export default function StudentMap() {
                   transition={{ duration: 0.35, delay: 0.08 * (index + 1), type: 'spring', stiffness: 260, damping: 20 }}
                   whileTap={{ scale: 0.92 }}
                   whileHover={{ scale: 1.05, y: -1 }}
-                  onClick={() => { setSelectedBus(null); setSelectedRoute(selectedRoute === route.id ? null : route.id); setRoutePromptDismissed(true); }}
+                  onClick={() => { setSelectedBus(null); setSelectedRoute(prev => { if (prev === route.id) { setRouteFlyCounter(c => c + 1); return route.id; } return route.id; }); setRoutePromptDismissed(true); }}
                   className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors flex items-center gap-1.5 ${
                     selectedRoute === route.id ? 'text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                   }`}
