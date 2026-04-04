@@ -307,14 +307,14 @@ export default function Login() {
 
             <form onSubmit={handleSubmit} className="space-y-3">
               {isSignUp && (
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <Label htmlFor="name" className="text-white/60 text-xs font-medium uppercase tracking-wider">Full Name</Label>
                   <Input
                     id="name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Mahir Islam"
-                    className="h-12 rounded-xl bg-white/[0.06] border-white/[0.1] text-white placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
+                    className="h-10 rounded-xl bg-white/[0.06] border-white/[0.1] text-white text-sm placeholder:text-white/25 focus:border-[hsl(var(--primary))] focus:ring-[hsl(var(--primary)/0.3)] transition-all"
                     required
                   />
                 </div>
