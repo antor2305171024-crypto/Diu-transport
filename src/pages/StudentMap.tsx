@@ -701,7 +701,7 @@ export default function StudentMap() {
       }
     });
 
-  }, [buses, selectedRoute, mapLoaded, shouldForceAllRoutesView]);
+  }, [buses, selectedRoute, mapLoaded, shouldForceAllRoutesView, navigationActive]);
 
   // Keep a ref of latest buses data for click handlers
   const busesDataRef = useRef<BusWithDetails[]>([]);
