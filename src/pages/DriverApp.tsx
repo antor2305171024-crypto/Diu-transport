@@ -677,14 +677,6 @@ export default function DriverApp() {
               ))}
             </div>
 
-            {/* Floating animation */}
-            <motion.div
-              animate={{ y: [0, -12, 0] }}
-              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              className="absolute -bottom-16 -right-8 w-20 h-20 rounded-2xl bg-gradient-to-br from-[hsl(var(--primary)/0.15)] to-[hsl(var(--accent)/0.1)] border border-white/[0.06] flex items-center justify-center backdrop-blur-sm"
-            >
-              <Navigation className="w-8 h-8 text-[hsl(var(--primary))]" />
-            </motion.div>
           </motion.div>
         </div>
 
