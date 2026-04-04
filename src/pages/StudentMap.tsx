@@ -222,6 +222,12 @@ export default function StudentMap() {
         setGlobeSpinComplete(true);
       }, 3000);
 
+      // Reset camera lock when user manually interacts with map
+      map.on('dragstart', () => {
+        userLockedRef.current = false;
+        locateTiltedRef.current = false;
+      });
+
       setMapLoaded(true);
     });
 
