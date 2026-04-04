@@ -161,6 +161,7 @@ export default function StudentMap() {
   const selectedBusRef = useRef<BusWithDetails | null>(null);
   const userMarkerRef = useRef<mapboxgl.Marker | null>(null);
   const locateOnReadyRef = useRef(false);
+  const userLockedRef = useRef(false);
   
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
