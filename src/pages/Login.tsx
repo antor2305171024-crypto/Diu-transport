@@ -299,7 +299,7 @@ export default function Login() {
               Continue with Google
             </Button>
 
-            <div className="flex items-center gap-3 mb-5">
+            <div className="flex items-center gap-3 mb-4">
               <div className="flex-1 h-px bg-white/[0.08]" />
               <span className="text-white/30 text-xs uppercase tracking-wider">or</span>
               <div className="flex-1 h-px bg-white/[0.08]" />
