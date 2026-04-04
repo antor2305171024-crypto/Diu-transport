@@ -730,10 +730,10 @@ export default function AdminDashboard() {
               <TabsTrigger value="admins" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(200_80%_50%/0.15)] text-sky-500 shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-sky-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105">
                 <Shield className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Admins
               </TabsTrigger>
-              <TabsTrigger value="support" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(280_80%_55%/0.15)] text-purple-500 shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-purple-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105 relative">
-                <Headphones className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />Support
+              <TabsTrigger value="support" className="flex-shrink-0 flex-1 min-w-[60px] rounded-2xl text-[10px] sm:text-xs font-bold py-2 sm:py-3 border-0 transition-all duration-300 bg-[hsl(280_80%_55%/0.15)] text-purple-500 shadow-sm hover:shadow-md hover:scale-[1.03] data-[state=active]:bg-purple-500 data-[state=active]:text-white data-[state=active]:shadow-lg data-[state=active]:scale-105 relative overflow-visible">
+                <Headphones className="w-3 h-3 sm:w-4 sm:h-4 mr-1" /><span>Support</span>
                 {supportMessages.filter(m => !m.is_read).length > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-destructive text-[9px] text-destructive-foreground flex items-center justify-center">
+                  <span className="absolute -top-2 -right-2 z-10 min-w-5 h-5 px-1 rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground flex items-center justify-center shadow-lg ring-2 ring-background">
                     {supportMessages.filter(m => !m.is_read).length}
                   </span>
                 )}
