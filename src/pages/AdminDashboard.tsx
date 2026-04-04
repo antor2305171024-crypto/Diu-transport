@@ -29,6 +29,11 @@ export default function AdminDashboard() {
   const [busLocations, setBusLocations] = useState<any[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<any[]>([]);
   const [supportMessages, setSupportMessages] = useState<any[]>([]);
+  const [replyingToId, setReplyingToId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState('');
+  const [replyingLoading, setReplyingLoading] = useState(false);
+  const [supportReplies, setSupportReplies] = useState<any[]>([]);
+  const [expandedMsgId, setExpandedMsgId] = useState<string | null>(null);
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [newAdminPassword, setNewAdminPassword] = useState('');
   const [newAdminName, setNewAdminName] = useState('');
