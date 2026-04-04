@@ -44,7 +44,15 @@ export function useBusAndRouteData() {
       return;
     }
 
-    const mapped: BusWithDetails[] = (data ?? []).map((d: any) => {
+    // Filter out stale buses — no update in last 5 minutes means driver session ended
+    const STALE_MS = 5 * 60 * 1000;
+    const now = Date.now();
+    const fresh = (data ?? []).filter((d: any) => {
+      const updatedAt = new Date(d.updated_at).getTime();
+      return now - updatedAt < STALE_MS;
+    });
+
+    const mapped: BusWithDetails[] = fresh.map((d: any) => {
       const inferredBusNumber =
         d.buses_public?.bus_number ||
         (typeof d.driver_name === 'string' && d.driver_name.trim().length > 0
