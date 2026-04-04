@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Bot, Headphones, ArrowLeft, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, Headphones, ArrowLeft, Loader2, Shield } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocation } from '@/hooks/useLocation';
@@ -87,14 +87,43 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
   const [mode, setMode] = useState<'menu' | 'ai' | 'support'>('menu');
   const [aiMessages, setAiMessages] = useState<Msg[]>([]);
   const [supportMsg, setSupportMsg] = useState('');
+  const [sentMessages, setSentMessages] = useState<any[]>([]);
+  const [adminReplies, setAdminReplies] = useState<any[]>([]);
   const [inputVal, setInputVal] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const supportScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [aiMessages]);
+
+  useEffect(() => {
+    supportScrollRef.current?.scrollTo({ top: supportScrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [sentMessages, adminReplies]);
+
+  // Fetch user's support conversation when entering support mode
+  const fetchSupportConversation = async () => {
+    if (!user) return;
+    const [{ data: msgs }, { data: replies }] = await Promise.all([
+      supabase.from('support_messages').select('*').eq('user_id', user.id).order('created_at', { ascending: true }),
+      supabase.from('support_replies').select('*').order('created_at', { ascending: true }),
+    ]);
+    if (msgs) setSentMessages(msgs);
+    if (replies) {
+      const msgIds = new Set((msgs || []).map((m: any) => m.id));
+      setAdminReplies((replies || []).filter((r: any) => msgIds.has(r.message_id)));
+    }
+  };
+
+  useEffect(() => {
+    if (mode === 'support' && user) {
+      fetchSupportConversation();
+      const interval = setInterval(fetchSupportConversation, 10000);
+      return () => clearInterval(interval);
+    }
+  }, [mode, user]);
 
   const sendAi = async () => {
     const text = inputVal.trim();
@@ -148,6 +177,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
     } else {
       toast.success('Admin কে মেসেজ পাঠানো হয়েছে!');
       setSupportMsg('');
+      fetchSupportConversation();
     }
     setSending(false);
   };
@@ -289,29 +319,68 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
               )}
 
               {mode === 'support' && (
-                <div className="flex-1 flex flex-col p-4 gap-3">
-                  <div className="flex-1 flex flex-col items-center justify-center gap-3">
-                    <Headphones className="w-10 h-10 text-accent/30" />
-                    <p className="text-xs text-muted-foreground text-center">
-                      Admin কে আপনার সমস্যা বা মতামত জানান।<br />
-                      তারা Admin Panel থেকে আপনার মেসেজ দেখবেন।
-                    </p>
+                <div className="flex-1 flex flex-col overflow-hidden">
+                  {/* Conversation thread */}
+                  <div ref={supportScrollRef} className="flex-1 overflow-y-auto p-3 space-y-2">
+                    {sentMessages.length === 0 ? (
+                      <div className="flex-1 flex flex-col items-center justify-center py-8">
+                        <Headphones className="w-10 h-10 text-accent/30 mb-2" />
+                        <p className="text-xs text-muted-foreground text-center">
+                          Admin কে আপনার সমস্যা জানান।<br />তারা এখানেই reply দেবেন।
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        {/* Merge messages and replies chronologically */}
+                        {(() => {
+                          const items: Array<{ type: 'msg' | 'reply'; data: any; time: number }> = [];
+                          sentMessages.forEach(m => items.push({ type: 'msg', data: m, time: new Date(m.created_at).getTime() }));
+                          adminReplies.forEach(r => items.push({ type: 'reply', data: r, time: new Date(r.created_at).getTime() }));
+                          items.sort((a, b) => a.time - b.time);
+                          return items.map((item, i) => (
+                            <div key={i} className={`flex ${item.type === 'msg' ? 'justify-end' : 'justify-start'}`}>
+                              <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap ${
+                                item.type === 'msg'
+                                  ? 'bg-accent text-accent-foreground rounded-br-md'
+                                  : 'bg-muted text-foreground rounded-bl-md'
+                              }`}>
+                                {item.type === 'reply' && (
+                                  <div className="flex items-center gap-1 mb-1">
+                                    <Shield className="w-3 h-3 text-primary" />
+                                    <span className="text-[10px] font-semibold text-primary">Admin</span>
+                                  </div>
+                                )}
+                                {item.type === 'msg' ? item.data.message : item.data.reply_text}
+                                <p className="text-[9px] opacity-60 mt-1">
+                                  {new Date(item.type === 'msg' ? item.data.created_at : item.data.created_at).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' })}
+                                </p>
+                              </div>
+                            </div>
+                          ));
+                        })()}
+                      </>
+                    )}
                   </div>
-                  <textarea
-                    value={supportMsg}
-                    onChange={e => setSupportMsg(e.target.value)}
-                    placeholder="আপনার মেসেজ লিখুন..."
-                    className="w-full text-xs rounded-xl border border-input bg-background px-3 py-2 outline-none focus:ring-1 focus:ring-primary resize-none h-24"
-                    maxLength={1000}
-                  />
-                  <button
-                    onClick={sendSupport}
-                    disabled={sending || !supportMsg.trim()}
-                    className="w-full py-2.5 rounded-xl bg-accent text-accent-foreground text-xs font-semibold hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 transition-all"
-                  >
-                    {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                    {sending ? 'পাঠানো হচ্ছে...' : 'মেসেজ পাঠান'}
-                  </button>
+                  {/* Input */}
+                  <div className="p-3 border-t border-border">
+                    <div className="flex gap-2">
+                      <input
+                        value={supportMsg}
+                        onChange={e => setSupportMsg(e.target.value)}
+                        onKeyDown={e => e.key === 'Enter' && !e.shiftKey && sendSupport()}
+                        placeholder="মেসেজ লিখুন..."
+                        className="flex-1 text-xs rounded-xl border border-input bg-background px-3 py-2 outline-none focus:ring-1 focus:ring-primary"
+                        disabled={sending}
+                      />
+                      <button
+                        onClick={sendSupport}
+                        disabled={sending || !supportMsg.trim()}
+                        className="w-9 h-9 rounded-xl bg-accent text-accent-foreground flex items-center justify-center hover:opacity-90 disabled:opacity-50 transition-all"
+                      >
+                        {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
