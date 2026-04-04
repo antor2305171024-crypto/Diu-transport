@@ -245,7 +245,7 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
 
       <AnimatePresence>
         {open && (
-          <div className="fixed bottom-4 left-1/2 z-[1200] -translate-x-1/2">
+          <div className={`fixed z-[1200] ${externalOpen !== undefined ? 'bottom-4 right-4' : 'bottom-4 left-1/2 -translate-x-1/2'}`}>
             <motion.div
               initial={{ opacity: 0, y: 100, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
