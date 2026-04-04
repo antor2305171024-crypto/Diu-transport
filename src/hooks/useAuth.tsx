@@ -7,10 +7,12 @@ interface AuthContextType {
   session: Session | null;
   user: User | null;
   role: AppRole | null;
+  hasPassword: boolean | null;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signUp: (email: string, password: string, fullName: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
