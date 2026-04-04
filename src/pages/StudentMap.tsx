@@ -319,7 +319,136 @@ export default function StudentMap() {
     userMarkerRef.current = marker;
   }, [userLocation, mapLoaded]);
 
-  // Keep refs in sync
+  // ─── Compass orientation: device heading → map bearing + cone ───
+  useEffect(() => {
+    if (!compassActive || compassPaused) {
+      // Hide cone when compass is off
+      if (coneDivRef.current) coneDivRef.current.style.opacity = '0';
+      if (compassAnimRef.current) cancelAnimationFrame(compassAnimRef.current);
+      compassAnimRef.current = null;
+      return;
+    }
+
+    // Show cone
+    if (coneDivRef.current) coneDivRef.current.style.opacity = '1';
+
+    let currentBearing = compassHeadingRef.current;
+    let targetBearing = currentBearing;
+
+    const lerp = (a: number, b: number, t: number) => {
+      // Handle wrapping around 360
+      let diff = b - a;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      return a + diff * t;
+    };
+
+    const animate = () => {
+      currentBearing = lerp(currentBearing, targetBearing, 0.1);
+      const map = mapRef.current;
+      if (map && !userInteractingRef.current) {
+        map.setBearing(-currentBearing);
+        // Keep centered on user
+        const loc = userLocationRef.current;
+        if (loc) {
+          map.setCenter([loc.lng, loc.lat]);
+        }
+      }
+      // Rotate the cone to match heading relative to map bearing
+      if (coneDivRef.current) {
+        coneDivRef.current.style.transform = `rotate(${currentBearing}deg)`;
+      }
+      compassAnimRef.current = requestAnimationFrame(animate);
+    };
+
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      // Use webkitCompassHeading for iOS, alpha for Android
+      const heading = (e as any).webkitCompassHeading ?? (e.alpha != null ? 360 - e.alpha : null);
+      if (heading != null) {
+        targetBearing = heading;
+        compassHeadingRef.current = heading;
+      }
+    };
+
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    compassAnimRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      window.removeEventListener('deviceorientation', handleOrientation, true);
+      if (compassAnimRef.current) cancelAnimationFrame(compassAnimRef.current);
+      compassAnimRef.current = null;
+    };
+  }, [compassActive, compassPaused]);
+
+  // ─── Detect manual map interaction → pause compass ───
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !compassActive) return;
+
+    const onInteractionStart = () => {
+      userInteractingRef.current = true;
+      if (compassActive && !compassPaused) {
+        setCompassPaused(true);
+      }
+    };
+    const onInteractionEnd = () => {
+      userInteractingRef.current = false;
+    };
+
+    map.on('dragstart', onInteractionStart);
+    map.on('rotatestart', onInteractionStart);
+    map.on('dragend', onInteractionEnd);
+    map.on('rotateend', onInteractionEnd);
+
+    return () => {
+      map.off('dragstart', onInteractionStart);
+      map.off('rotatestart', onInteractionStart);
+      map.off('dragend', onInteractionEnd);
+      map.off('rotateend', onInteractionEnd);
+    };
+  }, [compassActive, compassPaused]);
+
+  // ─── Request iOS DeviceOrientation permission ───
+  const requestCompassPermission = useCallback(async () => {
+    const DOE = DeviceOrientationEvent as any;
+    if (typeof DOE.requestPermission === 'function') {
+      try {
+        const result = await DOE.requestPermission();
+        return result === 'granted';
+      } catch {
+        return false;
+      }
+    }
+    // Android / desktop — no permission needed
+    return true;
+  }, []);
+
+  const activateCompass = useCallback(async () => {
+    const granted = await requestCompassPermission();
+    if (!granted) {
+      toast.error('Compass permission প্রয়োজন। Settings থেকে Motion & Orientation access দিন।');
+      return;
+    }
+    setCompassActive(true);
+    setCompassPaused(false);
+  }, [requestCompassPermission]);
+
+  const resetCompass = useCallback(() => {
+    setCompassPaused(false);
+    const map = mapRef.current;
+    const loc = userLocationRef.current;
+    if (map && loc) {
+      map.flyTo({
+        center: [loc.lng, loc.lat],
+        zoom: 15,
+        pitch: 45,
+        duration: 1000,
+        essential: true,
+      });
+    }
+  }, []);
+
+
   useEffect(() => {
     userLocationRef.current = userLocation;
   }, [userLocation]);
