@@ -74,6 +74,7 @@ async function streamChat({
 
 export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boolean; onClose?: () => void } = {}) {
   const { user } = useAuth();
+  const { userLocation } = useLocation();
   const [internalOpen, setInternalOpen] = useState(false);
   const open = externalOpen !== undefined ? externalOpen : internalOpen;
   const setOpen = (v: boolean) => {
