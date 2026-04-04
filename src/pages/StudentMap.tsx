@@ -594,13 +594,18 @@ export default function StudentMap() {
     const routeSelectionChanged = prevSelectedRouteRef.current !== activeRouteId;
     prevSelectedRouteRef.current = activeRouteId;
 
-    // Fit bounds immediately when selection changes (only after intro is done)
+    // Fly to route bounds when selection changes (only after intro is done)
     if (routeSelectionChanged && !selectedBusRef.current && introDone) {
       const allRouteStops = routesToShow.flatMap(r => r.stops);
       if (allRouteStops.length > 0) {
         const bounds = new mapboxgl.LngLatBounds();
         allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
-        map.fitBounds(bounds, { padding: { top: 120, bottom: 200, left: 50, right: 50 }, maxZoom: 14, duration: 800 });
+        // Responsive padding — smaller on mobile
+        const isMobile = window.innerWidth < 640;
+        const pad = isMobile
+          ? { top: 80, bottom: 140, left: 30, right: 30 }
+          : { top: 120, bottom: 200, left: 50, right: 50 };
+        map.fitBounds(bounds, { padding: pad, maxZoom: 15, duration: 1400, essential: true });
         hasFitBoundsRef.current = true;
       }
     }
