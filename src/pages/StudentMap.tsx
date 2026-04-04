@@ -1648,7 +1648,7 @@ export default function StudentMap() {
           style={{ boxShadow: '0 8px 32px -8px rgba(0,0,0,0.12), 0 0 0 1px rgba(255,255,255,0.05) inset' }}
         >
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-gradient-to-br from-primary/90 to-accent/80 flex items-center justify-center shrink-0 shadow-md">
+            <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-gradient-to-br from-primary/90 to-accent/80 flex items-center justify-center shrink-0 shadow-md border-2 border-foreground/25">
               <img src="/university-bus.png" alt="UniTrack" className="w-7 h-7 sm:w-9 sm:h-9 object-contain drop-shadow-md" />
             </div>
             <div>
