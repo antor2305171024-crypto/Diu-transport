@@ -87,10 +87,13 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
   const [mode, setMode] = useState<'menu' | 'ai' | 'support'>('menu');
   const [aiMessages, setAiMessages] = useState<Msg[]>([]);
   const [supportMsg, setSupportMsg] = useState('');
+  const [sentMessages, setSentMessages] = useState<any[]>([]);
+  const [adminReplies, setAdminReplies] = useState<any[]>([]);
   const [inputVal, setInputVal] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const supportScrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
