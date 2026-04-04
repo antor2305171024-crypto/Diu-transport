@@ -1506,9 +1506,9 @@ export default function StudentMap() {
         aria-label={compassActive ? 'কম্পাস মোড চালু' : locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
       >
         {compassActive && !compassPaused ? (
-          <Navigation className="w-5 h-5 text-primary-foreground" />
+          <Navigation2 className="w-5 h-5 text-primary-foreground" />
         ) : (
-          <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locatePulsing || locationLoading ? 'animate-pulse' : ''}`} />
+          <Crosshair className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locatePulsing || locationLoading ? 'animate-pulse' : ''}`} />
         )}
         {(locatePulsing || (locationLoading && !userLocation)) && (
           <>
