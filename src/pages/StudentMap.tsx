@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTickerState } from '@/hooks/useTickerState';
 import { useBusAndRouteData } from '@/hooks/useBusAndRouteData';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers, MessageCircle } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers, MessageCircle, Compass } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import HelpChat from '@/components/HelpChat';
@@ -165,6 +165,12 @@ export default function StudentMap() {
   const [isSatellite, setIsSatellite] = useState(false);
   const [locatePulsing, setLocatePulsing] = useState(false);
   const [showDeniedModal, setShowDeniedModal] = useState(false);
+  const [compassActive, setCompassActive] = useState(false);
+  const [compassPaused, setCompassPaused] = useState(false);
+  const compassHeadingRef = useRef<number>(0);
+  const compassAnimRef = useRef<number | null>(null);
+  const userInteractingRef = useRef(false);
+  const coneDivRef = useRef<HTMLDivElement | null>(null);
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
@@ -286,6 +292,9 @@ export default function StudentMap() {
     el.style.zIndex = '999';
     el.innerHTML = `
       <div style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;">
+        <div class="compass-cone" style="position:absolute;width:80px;height:80px;pointer-events:none;opacity:0;transition:opacity 0.3s;">
+          <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:32px solid rgba(185,28,28,0.25);filter:blur(2px);"></div>
+        </div>
         <div style="position:absolute;inset:-10px;border-radius:50%;background:rgba(185,28,28,0.18);animation:user-loc-wave 2.5s ease-out infinite;"></div>
         <div style="position:absolute;inset:0;border-radius:50%;background:rgba(185,28,28,0.15);animation:user-loc-wave 2.5s ease-out 0.7s infinite;"></div>
         <div style="position:absolute;inset:12px;border-radius:50%;background:rgba(185,28,28,0.12);animation:user-loc-wave 2.5s ease-out 1.4s infinite;"></div>
@@ -293,6 +302,8 @@ export default function StudentMap() {
         <div style="width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#b91c1c,#7f1d1d);border:3.5px solid white;box-shadow:0 0 16px rgba(185,28,28,0.7),0 0 32px rgba(153,27,27,0.4),0 2px 6px rgba(0,0,0,0.2);position:relative;z-index:2;"></div>
       </div>
     `;
+
+    coneDivRef.current = el.querySelector('.compass-cone') as HTMLDivElement;
 
     const marker = new mapboxgl.Marker({ element: el, anchor: 'center' })
       .setLngLat([userLocation.lng, userLocation.lat])
@@ -308,7 +319,136 @@ export default function StudentMap() {
     userMarkerRef.current = marker;
   }, [userLocation, mapLoaded]);
 
-  // Keep refs in sync
+  // ─── Compass orientation: device heading → map bearing + cone ───
+  useEffect(() => {
+    if (!compassActive || compassPaused) {
+      // Hide cone when compass is off
+      if (coneDivRef.current) coneDivRef.current.style.opacity = '0';
+      if (compassAnimRef.current) cancelAnimationFrame(compassAnimRef.current);
+      compassAnimRef.current = null;
+      return;
+    }
+
+    // Show cone
+    if (coneDivRef.current) coneDivRef.current.style.opacity = '1';
+
+    let currentBearing = compassHeadingRef.current;
+    let targetBearing = currentBearing;
+
+    const lerp = (a: number, b: number, t: number) => {
+      // Handle wrapping around 360
+      let diff = b - a;
+      if (diff > 180) diff -= 360;
+      if (diff < -180) diff += 360;
+      return a + diff * t;
+    };
+
+    const animate = () => {
+      currentBearing = lerp(currentBearing, targetBearing, 0.1);
+      const map = mapRef.current;
+      if (map && !userInteractingRef.current) {
+        map.setBearing(-currentBearing);
+        // Keep centered on user
+        const loc = userLocationRef.current;
+        if (loc) {
+          map.setCenter([loc.lng, loc.lat]);
+        }
+      }
+      // Rotate the cone to match heading relative to map bearing
+      if (coneDivRef.current) {
+        coneDivRef.current.style.transform = `rotate(${currentBearing}deg)`;
+      }
+      compassAnimRef.current = requestAnimationFrame(animate);
+    };
+
+    const handleOrientation = (e: DeviceOrientationEvent) => {
+      // Use webkitCompassHeading for iOS, alpha for Android
+      const heading = (e as any).webkitCompassHeading ?? (e.alpha != null ? 360 - e.alpha : null);
+      if (heading != null) {
+        targetBearing = heading;
+        compassHeadingRef.current = heading;
+      }
+    };
+
+    window.addEventListener('deviceorientation', handleOrientation, true);
+    compassAnimRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      window.removeEventListener('deviceorientation', handleOrientation, true);
+      if (compassAnimRef.current) cancelAnimationFrame(compassAnimRef.current);
+      compassAnimRef.current = null;
+    };
+  }, [compassActive, compassPaused]);
+
+  // ─── Detect manual map interaction → pause compass ───
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !compassActive) return;
+
+    const onInteractionStart = () => {
+      userInteractingRef.current = true;
+      if (compassActive && !compassPaused) {
+        setCompassPaused(true);
+      }
+    };
+    const onInteractionEnd = () => {
+      userInteractingRef.current = false;
+    };
+
+    map.on('dragstart', onInteractionStart);
+    map.on('rotatestart', onInteractionStart);
+    map.on('dragend', onInteractionEnd);
+    map.on('rotateend', onInteractionEnd);
+
+    return () => {
+      map.off('dragstart', onInteractionStart);
+      map.off('rotatestart', onInteractionStart);
+      map.off('dragend', onInteractionEnd);
+      map.off('rotateend', onInteractionEnd);
+    };
+  }, [compassActive, compassPaused]);
+
+  // ─── Request iOS DeviceOrientation permission ───
+  const requestCompassPermission = useCallback(async () => {
+    const DOE = DeviceOrientationEvent as any;
+    if (typeof DOE.requestPermission === 'function') {
+      try {
+        const result = await DOE.requestPermission();
+        return result === 'granted';
+      } catch {
+        return false;
+      }
+    }
+    // Android / desktop — no permission needed
+    return true;
+  }, []);
+
+  const activateCompass = useCallback(async () => {
+    const granted = await requestCompassPermission();
+    if (!granted) {
+      toast.error('Compass permission প্রয়োজন। Settings থেকে Motion & Orientation access দিন।');
+      return;
+    }
+    setCompassActive(true);
+    setCompassPaused(false);
+  }, [requestCompassPermission]);
+
+  const resetCompass = useCallback(() => {
+    setCompassPaused(false);
+    const map = mapRef.current;
+    const loc = userLocationRef.current;
+    if (map && loc) {
+      map.flyTo({
+        center: [loc.lng, loc.lat],
+        zoom: 15,
+        pitch: 45,
+        duration: 1000,
+        essential: true,
+      });
+    }
+  }, []);
+
+
   useEffect(() => {
     userLocationRef.current = userLocation;
   }, [userLocation]);
@@ -1213,8 +1353,10 @@ export default function StudentMap() {
     if (!map) return;
 
     if (locateCenteredRef.current) {
-      // Second click: reset to north-up flat view
+      // Second click: reset to north-up flat view + deactivate compass
       locateCenteredRef.current = false;
+      setCompassActive(false);
+      setCompassPaused(false);
       map.flyTo({
         center: [lng, lat],
         zoom: 15,
@@ -1228,7 +1370,7 @@ export default function StudentMap() {
       return;
     }
 
-    // First click: cinematic tilt + rotate
+    // First click: cinematic tilt + activate compass
     locateCenteredRef.current = true;
     map.flyTo({
       center: [lng, lat],
@@ -1239,7 +1381,10 @@ export default function StudentMap() {
       essential: true,
       curve: 1.42,
     });
-    map.once('moveend', pulseUserMarker);
+    map.once('moveend', () => {
+      pulseUserMarker();
+      activateCompass();
+    });
   };
 
   const handleLocateClick = () => {
@@ -1331,18 +1476,40 @@ export default function StudentMap() {
         <Layers className={`w-5 h-5 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
       </button>
 
+      {/* Compass Reset button — shown when compass is paused by user gesture */}
+      <AnimatePresence>
+        {compassActive && compassPaused && (
+          <motion.button
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            onClick={resetCompass}
+            className="absolute bottom-[11.5rem] right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
+            title="কম্পাস রিসেট করুন"
+          >
+            <Compass className="w-5 h-5 text-primary" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+
       {/* My Location button (Google Maps style) */}
       <button
         onClick={handleLocateClick}
         className={`absolute bottom-32 right-4 z-[900] w-11 h-11 rounded-full shadow-lg border flex items-center justify-center active:scale-95 transition-all ${
-          userLocation || locationGranted
-            ? 'bg-background border-border hover:bg-muted'
-            : 'bg-primary border-primary/20 hover:opacity-90'
+          compassActive && !compassPaused
+            ? 'bg-primary border-primary/20 ring-2 ring-primary/30'
+            : userLocation || locationGranted
+              ? 'bg-background border-border hover:bg-muted'
+              : 'bg-primary border-primary/20 hover:opacity-90'
         }`}
-        title={locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
-        aria-label={locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+        title={compassActive ? 'কম্পাস মোড চালু' : locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : locationLoading ? 'লোকেশন খোঁজা হচ্ছে' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
+        aria-label={compassActive ? 'কম্পাস মোড চালু' : locatePulsing ? 'লোকেশন খোঁজা হচ্ছে...' : userLocation ? 'আমার অবস্থান' : 'লোকেশন চালু করুন'}
       >
-        <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locatePulsing || locationLoading ? 'animate-pulse' : ''}`} />
+        {compassActive && !compassPaused ? (
+          <Navigation className="w-5 h-5 text-primary-foreground" />
+        ) : (
+          <Locate className={`w-5 h-5 ${userLocation || locationGranted ? 'text-primary' : 'text-primary-foreground'} ${locatePulsing || locationLoading ? 'animate-pulse' : ''}`} />
+        )}
         {(locatePulsing || (locationLoading && !userLocation)) && (
           <>
             <span className="absolute inset-0 rounded-full border-2 border-primary animate-ping opacity-40" />
