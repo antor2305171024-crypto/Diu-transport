@@ -797,7 +797,7 @@ export default function StudentMap() {
 
   // ── Location status for ticker ──────────────────────────────
   const locationStatusMessage = !userLocation && locationError
-    ? 'Manually Device Location On করে আবার Try করুন'
+    ? 'আপনের live location পাওয়া যাইনি, Device Location Manually on করুন'
     : null;
 
   // ── Ticker (isolated hook) ─────────────────────────────────
