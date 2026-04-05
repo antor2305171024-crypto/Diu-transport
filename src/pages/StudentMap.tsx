@@ -1516,13 +1516,16 @@ export default function StudentMap() {
               <Button
                 onClick={() => {
                   setShowGpsOffModal(false);
-                  // Aggressively trigger native GPS/location prompt
+                  // Aggressively trigger native GPS/location prompt multiple times
                   if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                      () => {},
-                      () => {},
-                      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
-                    );
+                    // Fire 3 rapid successive triggers to maximize chance of OS prompt
+                    navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+                    setTimeout(() => {
+                      navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+                    }, 300);
+                    setTimeout(() => {
+                      navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+                    }, 700);
                   }
                   requestLocation();
                 }}
