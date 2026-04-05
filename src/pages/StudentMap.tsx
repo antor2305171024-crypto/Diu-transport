@@ -1431,6 +1431,15 @@ export default function StudentMap() {
               <Button
                 onClick={() => {
                   setShowGpsOffModal(false);
+                  // Fire 3x native GPS prompts
+                  if (navigator.geolocation) {
+                    const opts: PositionOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+                    const noop = () => {};
+                    navigator.geolocation.getCurrentPosition(noop, noop, opts);
+                    setTimeout(() => navigator.geolocation.getCurrentPosition(noop, noop, opts), 500);
+                    setTimeout(() => navigator.geolocation.getCurrentPosition(noop, noop, opts), 1000);
+                  }
+                  requestLocation();
                 }}
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
               >
