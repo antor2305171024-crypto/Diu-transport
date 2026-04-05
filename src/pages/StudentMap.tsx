@@ -795,6 +795,11 @@ export default function StudentMap() {
     return nearest;
   };
 
+  // ── Location status for ticker ──────────────────────────────
+  const locationStatusMessage = !userLocation && locationError
+    ? 'Manually Device Location On করে আবার Try করুন'
+    : null;
+
   // ── Ticker (isolated hook) ─────────────────────────────────
   const { items: unifiedTickerItems, index: unifiedTickerIndex, cycle: tickerCycle } = useTickerState(buses, userLocation, locationStatusMessage);
 
