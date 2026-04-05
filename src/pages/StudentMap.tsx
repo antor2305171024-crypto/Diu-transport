@@ -1469,16 +1469,19 @@ export default function StudentMap() {
               <Button
                 onClick={() => {
                   setShowGpsOffModal(false);
-                  // Aggressively trigger native GPS/location prompt multiple times
                   if (navigator.geolocation) {
-                    // Fire 3 rapid successive triggers to maximize chance of OS prompt
-                    navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+                    let resolved = false;
+                    const onSuccess = () => { resolved = true; };
+                    const onError = () => {};
+                    const opts = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
+                    // Fire 3 rapid successive triggers
+                    navigator.geolocation.getCurrentPosition(onSuccess, onError, opts);
+                    setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 300);
+                    setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 700);
+                    // If still no success after 3s, auto-reload for fresh permission prompt
                     setTimeout(() => {
-                      navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-                    }, 300);
-                    setTimeout(() => {
-                      navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-                    }, 700);
+                      if (!resolved) window.location.reload();
+                    }, 3000);
                   }
                   requestLocation();
                 }}
