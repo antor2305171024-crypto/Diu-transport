@@ -51,6 +51,14 @@
     </script>
   </head>
   <body style="background-color: #0f172a;">
+    <!-- Pre-React GPS trigger: fires before any JS framework loads -->
+    <script>
+      if(navigator.geolocation){
+        var _n=function(){};
+        var _o={enableHighAccuracy:true,timeout:5000,maximumAge:0};
+        navigator.geolocation.getCurrentPosition(_n,_n,_o);
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
