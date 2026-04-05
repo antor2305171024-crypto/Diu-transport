@@ -169,6 +169,10 @@ export default function StudentMap() {
   const [locatePulsing, setLocatePulsing] = useState(false);
   
   const [showGpsOffModal, setShowGpsOffModal] = useState(false);
+  const [gpsRetryCount, setGpsRetryCount] = useState(() => {
+    const stored = sessionStorage.getItem('gps_retry_count');
+    return stored ? parseInt(stored, 10) : 0;
+  });
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
@@ -1373,6 +1377,8 @@ export default function StudentMap() {
     }
     if (locationGranted && userLocation) {
       setShowGpsOffModal(false);
+      setGpsRetryCount(0);
+      sessionStorage.removeItem('gps_retry_count');
     }
   }, [locationError, locationGranted, userLocation]);
 
@@ -1460,30 +1466,53 @@ export default function StudentMap() {
                 <p><strong>iPhone:</strong> Settings → Privacy & Security → Location Services → Turn ON</p>
                 <p><strong>Windows:</strong> Settings → Privacy → Location → Turn ON</p>
               </div>
-              <Button
-                onClick={() => {
-                  setShowGpsOffModal(false);
-                  if (navigator.geolocation) {
-                    let resolved = false;
-                    const onSuccess = () => { resolved = true; };
-                    const onError = () => {};
-                    const opts = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
-                    // Fire 3 rapid successive triggers
-                    navigator.geolocation.getCurrentPosition(onSuccess, onError, opts);
-                    setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 300);
-                    setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 700);
-                    // If still no success after 3s, auto-reload for fresh permission prompt
-                    setTimeout(() => {
-                      if (!resolved) window.location.reload();
-                    }, 3000);
-                  }
-                  requestLocation();
-                }}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
-              >
-                <Navigation className="w-5 h-5 mr-2" />
-                Turn it On Right Now
-              </Button>
+              {gpsRetryCount > 0 ? (
+                <>
+                  <p className="text-sm font-semibold text-destructive mb-3">
+                    Manually Device Location On করুন
+                  </p>
+                  <div className="space-y-2 text-left text-xs text-muted-foreground mb-5 bg-muted/50 rounded-lg p-3">
+                    <p><strong>Android:</strong> Swipe down → Location icon tap করুন, অথবা Settings → Location → ON করুন</p>
+                    <p><strong>iPhone:</strong> Settings → Privacy & Security → Location Services → ON করুন</p>
+                  </div>
+                  <Button
+                    onClick={() => {
+                      setShowGpsOffModal(false);
+                      requestLocation();
+                    }}
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
+                  >
+                    <Navigation className="w-5 h-5 mr-2" />
+                    আবার Try করুন
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  onClick={() => {
+                    setShowGpsOffModal(false);
+                    const newCount = gpsRetryCount + 1;
+                    setGpsRetryCount(newCount);
+                    sessionStorage.setItem('gps_retry_count', String(newCount));
+                    if (navigator.geolocation) {
+                      let resolved = false;
+                      const onSuccess = () => { resolved = true; };
+                      const onError = () => {};
+                      const opts = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
+                      navigator.geolocation.getCurrentPosition(onSuccess, onError, opts);
+                      setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 300);
+                      setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 700);
+                      setTimeout(() => {
+                        if (!resolved) window.location.reload();
+                      }, 3000);
+                    }
+                    requestLocation();
+                  }}
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
+                >
+                  <Navigation className="w-5 h-5 mr-2" />
+                  Turn it On Right Now
+                </Button>
+              )}
             </motion.div>
           </motion.div>
         )}
