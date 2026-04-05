@@ -1316,59 +1316,29 @@ export default function StudentMap() {
       return;
     }
 
-    setLocatePulsing(true);
-
-    if (navigator.permissions?.query) {
-      navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
-        if (perm.state === 'denied') {
-          setLocatePulsing(false);
-          setShowGpsOffModal(true);
-          return;
-        }
-        callNativeGeolocation();
-      }).catch(() => callNativeGeolocation());
-    } else {
-      callNativeGeolocation();
-    }
-  };
-
-  const callNativeGeolocation = () => {
-    if (!navigator.geolocation) {
-      setLocatePulsing(false);
-      toast.error('আপনার ব্রাউজার GPS সাপোর্ট করে না');
-      return;
-    }
-
-    setLocatePulsing(true);
-    setShowGpsOffModal(false);
-
-    const nativeOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
-    const triggerNativePrompt = () => {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocatePulsing(false);
-          const { latitude, longitude } = position.coords;
-          requestLocation();
-          cinematicFlyTo(longitude, latitude);
-        },
-        (err) => {
-          if (err.code === 1) {
+    // Trigger 3x native GPS prompts internally
+    if (navigator.geolocation) {
+      const nativeOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+      const triggerNativePrompt = () => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
             setLocatePulsing(false);
-            setShowGpsOffModal(true);
-            return;
-          }
+            const { latitude, longitude } = position.coords;
+            requestLocation();
+            cinematicFlyTo(longitude, latitude);
+            setShowGpsOffModal(false);
+          },
+          () => {},
+          nativeOptions,
+        );
+      };
+      triggerNativePrompt();
+      setTimeout(triggerNativePrompt, 500);
+      setTimeout(triggerNativePrompt, 1000);
+    }
 
-          if (err.code === 2) {
-            setShowGpsOffModal(true);
-          }
-        },
-        nativeOptions,
-      );
-    };
-
-    triggerNativePrompt();
-    setTimeout(triggerNativePrompt, 250);
-    setTimeout(triggerNativePrompt, 600);
+    // Always show the modal with manual instructions
+    setShowGpsOffModal(true);
   };
 
 
