@@ -82,7 +82,7 @@ export function useTickerState(
           type: 'prediction',
           icon: '🔴',
           text: `${bus.bus_number || 'Bus'} ${getSeatLabel(bus.seat_status).toLowerCase()}`,
-          color: 'text-destructive',
+          color: 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]',
           bus,
         });
       }
