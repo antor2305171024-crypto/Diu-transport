@@ -175,7 +175,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
     // If not granted yet, keep retrying every 8 seconds until user accepts
     const retryInterval = setInterval(() => {
-      if (locationGranted) {
+      if (locationGranted && resolved.current) {
         clearInterval(retryInterval);
         return;
       }

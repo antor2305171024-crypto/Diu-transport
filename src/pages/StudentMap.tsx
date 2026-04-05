@@ -168,6 +168,7 @@ export default function StudentMap() {
   const [isSatellite, setIsSatellite] = useState(false);
   const [locatePulsing, setLocatePulsing] = useState(false);
   const [showDeniedModal, setShowDeniedModal] = useState(false);
+  const [showGpsOffModal, setShowGpsOffModal] = useState(false);
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
@@ -1341,7 +1342,7 @@ export default function StudentMap() {
         if (err.code === 1) {
           setShowDeniedModal(true);
         } else if (err.code === 2) {
-          toast.error('ফোনের Location/GPS চালু করে আবার চাপুন');
+          setShowGpsOffModal(true);
         } else {
           toast.error('লোকেশন পাওয়া যায়নি, আবার চেষ্টা করুন');
         }
@@ -1359,6 +1360,13 @@ export default function StudentMap() {
           ? 'লোকেশন পাওয়া যায়নি, আবার চাপুন'
           : null
     : null;
+
+  // Auto-show GPS off modal when device location is unavailable
+  useEffect(() => {
+    if (locationError === 'unavailable' && !showGpsOffModal) {
+      setShowGpsOffModal(true);
+    }
+  }, [locationError]);
 
   // Reset pill visibility when best bus changes
   useEffect(() => {
@@ -1474,7 +1482,64 @@ export default function StudentMap() {
         )}
       </AnimatePresence>
 
-      {/* Need Help chat trigger - below locate button */}
+      {/* Device GPS/Location Off Modal */}
+      <AnimatePresence>
+        {showGpsOffModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+            onClick={() => setShowGpsOffModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="bg-background rounded-2xl border border-border shadow-2xl max-w-sm w-full p-6 space-y-4"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-accent/20 flex items-center justify-center">
+                  <MapPin className="w-5 h-5 text-accent" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground">ফোনের Location বন্ধ আছে</h3>
+              </div>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                আপনার ডিভাইসের Location/GPS চালু নেই। Live location দেখতে হলে ফোনের Location সার্ভিস চালু করুন।
+              </p>
+              <div className="bg-muted/50 rounded-xl p-4 space-y-2 text-sm text-foreground">
+                <p className="font-medium">📱 Android:</p>
+                <p>ফোনের উপর থেকে টানুন → Location আইকনে ক্লিক করুন → ON করুন</p>
+                <p className="font-medium mt-3">🍎 iPhone:</p>
+                <p>Settings → Privacy & Security → Location Services → ON</p>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Location চালু করার পর নিচের বাটনে ক্লিক করুন।
+              </p>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setShowGpsOffModal(false)}
+                >
+                  বন্ধ করুন
+                </Button>
+                <Button
+                  className="flex-1"
+                  onClick={() => {
+                    setShowGpsOffModal(false);
+                    requestLocation();
+                  }}
+                >
+                  আবার চেষ্টা করুন
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {!helpChatOpen && (
         <button
           onClick={() => setHelpChatOpen(true)}
