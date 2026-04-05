@@ -1978,7 +1978,7 @@ export default function StudentMap() {
                   }
                 }
               }}
-              className="glass-card w-full px-5 sm:px-6 py-2.5 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors"
+              className={`glass-card w-full px-5 sm:px-6 py-2.5 overflow-hidden cursor-pointer hover:bg-accent/10 transition-colors ${unifiedTickerItems[unifiedTickerIndex]?.isLocationWarning ? '!bg-black/80 dark:!bg-black/90 border-destructive/40' : ''}`}
               style={{ minHeight: '56px' }}
             >
               <AnimatePresence mode="wait">
