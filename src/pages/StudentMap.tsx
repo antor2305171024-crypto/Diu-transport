@@ -650,18 +650,25 @@ export default function StudentMap() {
     prevRouteFlyCounterRef.current = routeFlyCounter;
 
     // Fly to route bounds when selection changes (only after intro is done)
+    // Retry up to 3 times to ensure the map responds even if busy/animating
     if (routeSelectionChanged && !selectedBusRef.current && introDone && !userLockedRef.current) {
       const allRouteStops = routesToShow.flatMap(r => r.stops);
       if (allRouteStops.length > 0) {
-        const bounds = new mapboxgl.LngLatBounds();
-        allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
-        // Responsive padding — smaller on mobile
-        const isMobile = window.innerWidth < 640;
-        const pad = isMobile
-          ? { top: 80, bottom: 140, left: 30, right: 30 }
-          : { top: 120, bottom: 200, left: 50, right: 50 };
-        map.fitBounds(bounds, { padding: pad, maxZoom: 15, duration: 1400, essential: true });
-        hasFitBoundsRef.current = true;
+        const doFit = () => {
+          if (cancelled) return;
+          const bounds = new mapboxgl.LngLatBounds();
+          allRouteStops.forEach(s => bounds.extend([s.longitude, s.latitude]));
+          const isMobile = window.innerWidth < 640;
+          const pad = isMobile
+            ? { top: 80, bottom: 140, left: 30, right: 30 }
+            : { top: 120, bottom: 200, left: 50, right: 50 };
+          map.fitBounds(bounds, { padding: pad, maxZoom: 15, duration: 1400, essential: true });
+          hasFitBoundsRef.current = true;
+        };
+        // Immediate + 2 retries to guarantee response
+        doFit();
+        setTimeout(doFit, 150);
+        setTimeout(doFit, 500);
       }
     }
 
