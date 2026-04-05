@@ -9,7 +9,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { useTickerState } from '@/hooks/useTickerState';
 import { useBusAndRouteData } from '@/hooks/useBusAndRouteData';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers, MessageCircle } from 'lucide-react';
+import { Bus, Clock, Users, Navigation, LogOut, Bell, X, Star, MapPin, Gauge, Search, ArrowRight, Locate, Route, ChevronRight, Sun, Moon, Layers, MessageCircle, AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { getSeatColor, getSeatLabel, calculateETA, getDistanceKm, type BusLocation } from '@/lib/types';
 import HelpChat from '@/components/HelpChat';
@@ -1994,7 +1994,7 @@ export default function StudentMap() {
                   className={`flex items-center gap-2 sm:gap-2.5 ${unifiedTickerItems[unifiedTickerIndex]?.type === 'prediction' && !unifiedTickerItems[unifiedTickerIndex]?.bus ? 'whitespace-normal' : 'whitespace-nowrap'}`}
                 >
                   <span className="text-lg leading-none shrink-0">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
-                  <div className="flex flex-col min-w-0">
+                  <div className="flex flex-col min-w-0 flex-1">
                     <span className={`text-sm sm:text-base font-semibold leading-snug ${unifiedTickerItems[unifiedTickerIndex]?.bus ? 'truncate' : ''} ${unifiedTickerItems[unifiedTickerIndex]?.color}`}>
                       {unifiedTickerItems[unifiedTickerIndex]?.text}
                     </span>
@@ -2004,6 +2004,9 @@ export default function StudentMap() {
                       </span>
                     )}
                   </div>
+                  {unifiedTickerItems[unifiedTickerIndex]?.isLocationWarning && (
+                    <AlertTriangle className="shrink-0 text-destructive animate-pulse" size={20} />
+                  )}
                 </motion.div>
               </AnimatePresence>
             </button>

@@ -10,6 +10,7 @@ interface TickerItem {
   subText?: string;
   bus?: BusWithDetails;
   seatStatus?: string;
+  isLocationWarning?: boolean;
 }
 
 export function useTickerState(
@@ -29,7 +30,8 @@ export function useTickerState(
         type: 'prediction',
         icon: '📍',
         text: locationMessage,
-        color: 'text-destructive-foreground bg-destructive/90 rounded-md px-2 py-0.5',
+        color: 'text-destructive',
+        isLocationWarning: true,
       });
     }
 
