@@ -64,6 +64,10 @@ export default function DriverApp() {
   const routeSourceIdRef = useRef<string | null>(null);
   const stopsDataRef = useRef<{ latitude: number; longitude: number }[]>([]);
   const sendLocationRef = useRef<((lat: number, lng: number, s?: string) => Promise<void>) | null>(null);
+  const isTrackingRef = useRef(false);
+
+  // Keep ref in sync with state so visibility handler can read latest value
+  useEffect(() => { isTrackingRef.current = isTracking; }, [isTracking]);
 
   // Fetch buses and routes on mount + cleanup on unload
   useEffect(() => {
@@ -102,6 +106,50 @@ export default function DriverApp() {
       cleanup();
     };
   }, [isTracking, selectedBusId, busPasswordInput, selectedRouteId, currentLocation, seatStatus]);
+
+  // Resume tracking immediately when app returns from background / screen unlock
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!isTrackingRef.current) return;
+      if (!navigator.geolocation) return;
+
+      // Immediately grab fresh GPS and send to server
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          setCurrentLocation({ lat, lng });
+          sendLocationRef.current?.(lat, lng);
+        },
+        () => {},
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
+      );
+
+      // Restart the interval if it was throttled/killed by OS
+      if (intervalRef.current) clearInterval(intervalRef.current);
+      intervalRef.current = setInterval(() => {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => sendLocationRef.current?.(pos.coords.latitude, pos.coords.longitude),
+          () => {},
+          { enableHighAccuracy: true },
+        );
+      }, 5000);
+
+      // Restart watchPosition in case OS killed it
+      if (watchIdRef.current !== null) {
+        navigator.geolocation.clearWatch(watchIdRef.current);
+      }
+      watchIdRef.current = navigator.geolocation.watchPosition(
+        (pos) => setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+        (err) => console.error('GPS error:', err),
+        { enableHighAccuracy: true },
+      );
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, []);
 
   const cleanup = () => {
     if (watchIdRef.current !== null) {
