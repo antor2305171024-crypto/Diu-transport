@@ -169,6 +169,10 @@ export default function StudentMap() {
   const [locatePulsing, setLocatePulsing] = useState(false);
   
   const [showGpsOffModal, setShowGpsOffModal] = useState(false);
+  const [gpsRetryCount, setGpsRetryCount] = useState(() => {
+    const stored = sessionStorage.getItem('gps_retry_count');
+    return stored ? parseInt(stored, 10) : 0;
+  });
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
