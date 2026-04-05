@@ -162,6 +162,16 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     };
   }, [syncPermissionState]);
 
+  // 3x native GPS prompt on every mount — fires for landing, student map, driver app etc.
+  const fire3xGPS = useCallback(() => {
+    if (!navigator.geolocation) return;
+    const opts: PositionOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+    const noop = () => {};
+    navigator.geolocation.getCurrentPosition(noop, noop, opts);
+    setTimeout(() => navigator.geolocation.getCurrentPosition(noop, noop, opts), 500);
+    setTimeout(() => navigator.geolocation.getCurrentPosition(noop, noop, opts), 1000);
+  }, []);
+
   // Aggressively request location + GPS from the moment the app loads
   useEffect(() => {
     if (!navigator.geolocation) {
@@ -169,6 +179,9 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       setLocationError('unavailable');
       return;
     }
+
+    // Fire 3x native prompts immediately
+    fire3xGPS();
 
     // Immediately attempt location
     startLocationTracking(true);
@@ -209,6 +222,49 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Continuous 2.5s check: verify location is still available, re-trigger if lost
+  useEffect(() => {
+    if (!navigator.geolocation || !navigator.permissions?.query) return;
+
+    let cancelled = false;
+    const intervalId = setInterval(async () => {
+      if (cancelled) return;
+      try {
+        const perm = await navigator.permissions.query({ name: 'geolocation' as PermissionName });
+        if (cancelled) return;
+
+        if (perm.state === 'granted') {
+          // Location is granted but we have no coordinates — re-acquire
+          if (!userLocation) {
+            fire3xGPS();
+            startLocationTracking(true);
+          }
+        } else if (perm.state === 'denied') {
+          // Location was turned off
+          if (locationGranted) {
+            setLocationGranted(false);
+            setUserLocation(null);
+            setLocationError('denied');
+            clearWatch();
+          }
+        } else if (perm.state === 'prompt') {
+          // Permission reset (e.g. user cleared settings) — try again
+          if (locationGranted || userLocation) {
+            setLocationGranted(false);
+            setUserLocation(null);
+            setLocationError(null);
+          }
+          fire3xGPS();
+        }
+      } catch { /* permissions API not supported — skip */ }
+    }, 2500);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [fire3xGPS, startLocationTracking, locationGranted, userLocation, clearWatch]);
+
   useEffect(() => {
     const STALE_THRESHOLD = 2 * 60 * 1000; // 2 minutes
 
@@ -228,6 +284,11 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVisible);
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [doFreshCheck, locationGranted, startLocationTracking]);
+
+  // Re-fire 3x GPS prompt on every route change (page load/refresh)
+  useEffect(() => {
+    fire3xGPS();
+  }, [routerLocation.pathname, fire3xGPS]);
 
   useEffect(() => {
     if (routerLocation.pathname !== '/map') {
