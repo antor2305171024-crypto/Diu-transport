@@ -1361,6 +1361,13 @@ export default function StudentMap() {
           : null
     : null;
 
+  // Auto-show GPS off modal when device location is unavailable
+  useEffect(() => {
+    if (locationError === 'unavailable' && !showGpsOffModal) {
+      setShowGpsOffModal(true);
+    }
+  }, [locationError]);
+
   // Reset pill visibility when best bus changes
   useEffect(() => {
     if (bestBus) setShowBestBusPill(true);
