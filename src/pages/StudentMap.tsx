@@ -168,7 +168,7 @@ export default function StudentMap() {
   const [isSatellite, setIsSatellite] = useState(false);
   const [locatePulsing, setLocatePulsing] = useState(false);
   const [showDeniedModal, setShowDeniedModal] = useState(false);
-  const [_showGpsOffModal, setShowGpsOffModal] = useState(false);
+  const [showGpsOffModal, setShowGpsOffModal] = useState(false);
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
@@ -1361,7 +1361,15 @@ export default function StudentMap() {
           : null
     : null;
 
-  // GPS unavailable — just keep retrying via the global location hook (native prompts)
+  // Show GPS-off modal when location is unavailable or timeout with permission granted
+  useEffect(() => {
+    if (locationError === 'unavailable' || (locationError === 'timeout' && !locationGranted)) {
+      setShowGpsOffModal(true);
+    }
+    if (locationGranted && userLocation) {
+      setShowGpsOffModal(false);
+    }
+  }, [locationError, locationGranted, userLocation]);
 
   // Reset pill visibility when best bus changes
   useEffect(() => {
@@ -1477,7 +1485,47 @@ export default function StudentMap() {
         )}
       </AnimatePresence>
 
-      {/* GPS modal removed — native OS prompt handles this now */}
+      {/* GPS Off Modal */}
+      <AnimatePresence>
+        {showGpsOffModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.85, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.85, opacity: 0 }}
+              className="mx-6 max-w-sm w-full rounded-2xl bg-card border border-border shadow-2xl p-6 text-center"
+            >
+              <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-destructive/10 flex items-center justify-center">
+                <Navigation className="w-8 h-8 text-destructive" />
+              </div>
+              <h3 className="text-xl font-bold text-foreground mb-2">Location Services Off</h3>
+              <p className="text-muted-foreground text-sm mb-4">
+                Please turn on your device's Location/GPS to use the map.
+              </p>
+              <div className="space-y-2 text-left text-xs text-muted-foreground mb-5 bg-muted/50 rounded-lg p-3">
+                <p className="font-semibold text-foreground text-sm">How to enable:</p>
+                <p><strong>Android:</strong> Swipe down → tap Location icon, or go to Settings → Location → Turn ON</p>
+                <p><strong>iPhone:</strong> Settings → Privacy & Security → Location Services → Turn ON</p>
+                <p><strong>Windows:</strong> Settings → Privacy → Location → Turn ON</p>
+              </div>
+              <Button
+                onClick={() => {
+                  setShowGpsOffModal(false);
+                  requestLocation();
+                }}
+                className="w-full"
+              >
+                I've turned it on — Retry
+              </Button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {!helpChatOpen && (
         <button
