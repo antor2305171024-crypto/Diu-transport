@@ -328,8 +328,9 @@ export default function HelpChat({ externalOpen, onClose }: { externalOpen?: boo
 
                       {loading && aiMessages[aiMessages.length - 1]?.role !== 'assistant' && (
                         <div className="flex justify-start">
-                          <div className="rounded-2xl rounded-bl-md bg-muted px-3 py-2">
-                            <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                          <div className="flex items-center gap-2 rounded-2xl rounded-bl-md bg-muted px-3 py-2">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+                            <span className="text-[11px] text-muted-foreground animate-pulse">চিন্তা করছি...</span>
                           </div>
                         </div>
                       )}
