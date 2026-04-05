@@ -1,5 +1,5 @@
 {
-  "name": "UniTrack - Smart University Bus Tracking",
+  "name": "UniTrack",
   "short_name": "UniTrack",
   "description": "Real-time university bus tracking with live seat availability, route maps, and smart arrival predictions.",
   "start_url": "/",
