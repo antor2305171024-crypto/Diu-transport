@@ -1342,7 +1342,7 @@ export default function StudentMap() {
         if (err.code === 1) {
           setShowDeniedModal(true);
         } else if (err.code === 2) {
-          toast.error('ফোনের Location/GPS চালু করে আবার চাপুন');
+          setShowGpsOffModal(true);
         } else {
           toast.error('লোকেশন পাওয়া যায়নি, আবার চেষ্টা করুন');
         }
