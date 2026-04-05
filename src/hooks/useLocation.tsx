@@ -285,6 +285,11 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [doFreshCheck, locationGranted, startLocationTracking]);
 
+  // Re-fire 3x GPS prompt on every route change (page load/refresh)
+  useEffect(() => {
+    fire3xGPS();
+  }, [routerLocation.pathname, fire3xGPS]);
+
   useEffect(() => {
     if (routerLocation.pathname !== '/map') {
       clearWatch();
