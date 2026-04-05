@@ -10,6 +10,7 @@ interface TickerItem {
   subText?: string;
   bus?: BusWithDetails;
   seatStatus?: string;
+  isLocationWarning?: boolean;
 }
 
 export function useTickerState(
