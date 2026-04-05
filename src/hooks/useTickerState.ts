@@ -70,7 +70,7 @@ export function useTickerState(
           type: 'bus',
           icon: '🚌',
           text: `${bus.bus_number || 'Bus'} • Active`,
-          color: 'text-foreground',
+          color: 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]',
           subText: getSeatLabel(bus.seat_status),
           bus,
           seatStatus: bus.seat_status,
