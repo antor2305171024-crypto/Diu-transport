@@ -1999,7 +1999,7 @@ export default function StudentMap() {
                       {unifiedTickerItems[unifiedTickerIndex]?.text}
                     </span>
                     {unifiedTickerItems[unifiedTickerIndex]?.subText && (
-                      <span className="text-[10px] sm:text-xs text-muted-foreground leading-tight truncate">
+                      <span className="text-[10px] sm:text-xs text-yellow-400 drop-shadow-[0_0_6px_rgba(250,204,21,0.4)] leading-tight truncate">
                         {unifiedTickerItems[unifiedTickerIndex]?.subText}
                       </span>
                     )}
