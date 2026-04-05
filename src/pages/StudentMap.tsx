@@ -1516,11 +1516,20 @@ export default function StudentMap() {
               <Button
                 onClick={() => {
                   setShowGpsOffModal(false);
+                  // Aggressively trigger native GPS/location prompt
+                  if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                      () => {},
+                      () => {},
+                      { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+                    );
+                  }
                   requestLocation();
                 }}
-                className="w-full"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
               >
-                I've turned it on — Retry
+                <Navigation className="w-5 h-5 mr-2" />
+                Turn it On Right Now
               </Button>
             </motion.div>
           </motion.div>
