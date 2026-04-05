@@ -1991,7 +1991,7 @@ export default function StudentMap() {
                     duration: 0.6,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap"
+                  className={`flex items-center gap-2 sm:gap-2.5 ${unifiedTickerItems[unifiedTickerIndex]?.type === 'prediction' && !unifiedTickerItems[unifiedTickerIndex]?.bus ? 'whitespace-normal' : 'whitespace-nowrap'}`}
                 >
                   <span className="text-lg leading-none shrink-0">{unifiedTickerItems[unifiedTickerIndex]?.icon}</span>
                   <div className="flex flex-col min-w-0">
