@@ -1313,7 +1313,7 @@ export default function StudentMap() {
       navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
         if (perm.state === 'denied') {
           setLocatePulsing(false);
-          setShowDeniedModal(true);
+          setShowGpsOffModal(true);
           return;
         }
         callNativeGeolocation();
