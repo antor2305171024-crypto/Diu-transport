@@ -101,8 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setLoading(true);
-      const [nextRole, hp] = await Promise.all([
+      // Only show loading if role isn't already known for this user
+      if (role === null) setLoading(true);
         fetchRole(user.id),
         fetchHasPassword(user.id),
       ]);
