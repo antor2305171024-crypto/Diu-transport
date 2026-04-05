@@ -15,6 +15,7 @@ interface TickerItem {
 export function useTickerState(
   buses: BusWithDetails[],
   userLocation: { lat: number; lng: number } | null,
+  locationMessage?: string | null,
 ) {
   const [index, setIndex] = useState(0);
   const [cycle, setCycle] = useState(0);
