@@ -1430,7 +1430,7 @@ export default function StudentMap() {
           </>
         )}
       </button>
-      {locationStatusMessage && !showDeniedModal && (
+      {locationStatusMessage && !showGpsOffModal && (
         <div className="absolute bottom-32 right-20 z-[900] max-w-[220px] rounded-2xl border border-border bg-background/95 px-3 py-2 text-xs font-medium text-foreground shadow-lg backdrop-blur-sm">
           {locationStatusMessage}
         </div>
