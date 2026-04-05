@@ -1331,7 +1331,6 @@ export default function StudentMap() {
     }
 
     setLocatePulsing(true);
-    setShowDeniedModal(false);
     setShowGpsOffModal(false);
 
     const nativeOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
