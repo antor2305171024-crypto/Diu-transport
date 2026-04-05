@@ -1330,25 +1330,37 @@ export default function StudentMap() {
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocatePulsing(false);
-        const { latitude, longitude } = position.coords;
-        requestLocation();
-        cinematicFlyTo(longitude, latitude);
-      },
-      (err) => {
-        setLocatePulsing(false);
-        if (err.code === 1) {
-          setShowDeniedModal(true);
-        } else if (err.code === 2) {
-          setShowGpsOffModal(true);
-        } else {
-          toast.error('লোকেশন পাওয়া যায়নি, আবার চেষ্টা করুন');
-        }
-      },
-      { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 },
-    );
+    setLocatePulsing(true);
+    setShowDeniedModal(false);
+    setShowGpsOffModal(false);
+
+    const nativeOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+    const triggerNativePrompt = () => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setLocatePulsing(false);
+          const { latitude, longitude } = position.coords;
+          requestLocation();
+          cinematicFlyTo(longitude, latitude);
+        },
+        (err) => {
+          if (err.code === 1) {
+            setLocatePulsing(false);
+            setShowDeniedModal(true);
+            return;
+          }
+
+          if (err.code === 2) {
+            setShowGpsOffModal(true);
+          }
+        },
+        nativeOptions,
+      );
+    };
+
+    triggerNativePrompt();
+    setTimeout(triggerNativePrompt, 250);
+    setTimeout(triggerNativePrompt, 600);
   };
 
   const locationStatusMessage = !userLocation
