@@ -1371,7 +1371,7 @@ export default function StudentMap() {
           setIsSatellite(newSat);
           map.setStyle(newSat ? 'mapbox://styles/mapbox/satellite-streets-v12' : MAPBOX_STYLE);
         }}
-        className="absolute bottom-44 right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
+        className="absolute bottom-48 right-4 z-[900] w-11 h-11 rounded-full bg-background shadow-lg border border-border flex items-center justify-center hover:bg-muted active:scale-95 transition-all"
         title={isSatellite ? 'Map View' : 'Satellite View'}
       >
         <Layers className={`w-5 h-5 ${isSatellite ? 'text-primary' : 'text-muted-foreground'}`} />
@@ -1380,7 +1380,7 @@ export default function StudentMap() {
       {/* My Location button (Google Maps style) */}
       <button
         onClick={handleLocateClick}
-        className={`absolute bottom-32 right-4 z-[900] w-11 h-11 rounded-full shadow-lg border flex items-center justify-center active:scale-95 transition-all ${
+        className={`absolute bottom-36 right-4 z-[900] w-11 h-11 rounded-full shadow-lg border flex items-center justify-center active:scale-95 transition-all ${
           userLocation || locationGranted
             ? 'bg-background border-border hover:bg-muted'
             : 'bg-primary border-primary/20 hover:opacity-90'
