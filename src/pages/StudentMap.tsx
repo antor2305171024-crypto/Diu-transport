@@ -1446,7 +1446,7 @@ export default function StudentMap() {
       {!helpChatOpen && (
         <button
           onClick={() => setHelpChatOpen(true)}
-          className="absolute bottom-[2.5rem] right-4 z-[900] flex flex-col items-center gap-0.5 group"
+          className="absolute bottom-[3.5rem] right-4 z-[900] flex flex-col items-center gap-0.5 group"
           title="Need Help?"
         >
           <motion.div
