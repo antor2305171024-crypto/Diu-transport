@@ -1463,19 +1463,13 @@ export default function StudentMap() {
               <p className="text-sm text-muted-foreground leading-relaxed">
                 আপনার ব্রাউজার Location access block করে রেখেছে। চালু করতে নিচের ধাপগুলো অনুসরণ করুন:
               </p>
-              <div className="bg-muted/50 rounded-xl p-4 space-y-3 text-sm text-foreground">
-                <div>
-                  <p className="font-medium">📱 মোবাইল (Chrome):</p>
-                  <p className="text-muted-foreground">Address bar-এর 🔒 আইকনে ক্লিক করুন → Permissions → Location → Allow</p>
-                </div>
-                <div>
-                  <p className="font-medium">🍎 মোবাইল (Safari):</p>
-                  <p className="text-muted-foreground">Settings → Safari → Location → Allow</p>
-                </div>
-                <div>
-                  <p className="font-medium">💻 Desktop (Chrome):</p>
-                  <p className="text-muted-foreground">Address bar-এ 🔒 ক্লিক → Site settings → Location → Allow</p>
-                </div>
+              <div className="bg-muted/50 rounded-xl p-4 space-y-2 text-sm text-foreground">
+                <p className="font-medium">📱 মোবাইল (Chrome):</p>
+                <p>Address bar-এর 🔒 আইকনে ক্লিক করুন → Permissions → Location → Allow</p>
+                <p className="font-medium mt-3">🍎 মোবাইল (Safari):</p>
+                <p>Settings → Safari → Location → Allow</p>
+                <p className="font-medium mt-3">💻 Desktop (Chrome):</p>
+                <p>Address bar-এ 🔒 ক্লিক → Site settings → Location → Allow</p>
               </div>
               <p className="text-xs text-muted-foreground">
                 Permission দেওয়ার পর পেজ রিফ্রেশ করুন, তারপর আবার Locate button-এ ক্লিক করুন।
