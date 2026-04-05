@@ -1574,7 +1574,7 @@ export default function StudentMap() {
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{ duration: 0.35, delay: 0.05, type: 'spring', stiffness: 260, damping: 20 }}
                 whileTap={{ scale: 0.92 }}
-                onClick={() => { setSelectedBus(null); setSelectedRoute(null); setRoutePromptDismissed(true); }}
+                onClick={() => { setSelectedBus(null); setSelectedRoute(null); setRouteFlyCounter(c => c + 1); setRoutePromptDismissed(true); }}
                 className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                   !selectedRoute ? 'bg-primary text-primary-foreground shadow-md' : 'bg-background/40 backdrop-blur-xl border border-white/20 dark:border-white/10 text-foreground'
                 }`}
