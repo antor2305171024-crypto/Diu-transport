@@ -162,20 +162,45 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     };
   }, [syncPermissionState]);
 
-  // Auto-start tracking when permission is already granted on mount
+  // Aggressively request location from the moment the app loads
   useEffect(() => {
-    if (!navigator.permissions?.query) {
-      // Can't check — don't auto-start, wait for user tap
+    if (!navigator.geolocation) {
       setLocationLoading(false);
+      setLocationError('unavailable');
       return;
     }
 
-    navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
-      if (perm.state === 'granted') {
+    // Always attempt to get location on mount
+    startLocationTracking(true);
+
+    // If not granted yet, keep retrying every 8 seconds until user accepts
+    const retryInterval = setInterval(() => {
+      if (locationGranted) {
+        clearInterval(retryInterval);
+        return;
+      }
+
+      // Check permission state before re-prompting
+      if (navigator.permissions?.query) {
+        navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
+          if (perm.state === 'denied') {
+            // Browser hard-denied — stop retrying, user must change in settings
+            clearInterval(retryInterval);
+            return;
+          }
+          // 'prompt' or 'granted' — try again
+          startLocationTracking(true);
+        }).catch(() => {
+          startLocationTracking(true);
+        });
+      } else {
         startLocationTracking(true);
       }
-    }).catch(() => {});
-  }, [startLocationTracking]);
+    }, 8000);
+
+    return () => clearInterval(retryInterval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const STALE_THRESHOLD = 2 * 60 * 1000; // 2 minutes
