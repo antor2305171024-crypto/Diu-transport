@@ -167,7 +167,7 @@ export default function StudentMap() {
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
   const [locatePulsing, setLocatePulsing] = useState(false);
-  const [showDeniedModal, setShowDeniedModal] = useState(false);
+  
   const [showGpsOffModal, setShowGpsOffModal] = useState(false);
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
@@ -1313,7 +1313,7 @@ export default function StudentMap() {
       navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
         if (perm.state === 'denied') {
           setLocatePulsing(false);
-          setShowDeniedModal(true);
+          setShowGpsOffModal(true);
           return;
         }
         callNativeGeolocation();
@@ -1331,7 +1331,6 @@ export default function StudentMap() {
     }
 
     setLocatePulsing(true);
-    setShowDeniedModal(false);
     setShowGpsOffModal(false);
 
     const nativeOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
@@ -1346,7 +1345,7 @@ export default function StudentMap() {
         (err) => {
           if (err.code === 1) {
             setLocatePulsing(false);
-            setShowDeniedModal(true);
+            setShowGpsOffModal(true);
             return;
           }
 
@@ -1431,71 +1430,13 @@ export default function StudentMap() {
           </>
         )}
       </button>
-      {locationStatusMessage && !showDeniedModal && (
+      {locationStatusMessage && !showGpsOffModal && (
         <div className="absolute bottom-32 right-20 z-[900] max-w-[220px] rounded-2xl border border-border bg-background/95 px-3 py-2 text-xs font-medium text-foreground shadow-lg backdrop-blur-sm">
           {locationStatusMessage}
         </div>
       )}
 
-      {/* Location Permission Denied Modal */}
-      <AnimatePresence>
-        {showDeniedModal && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-            onClick={() => setShowDeniedModal(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="bg-background rounded-2xl border border-border shadow-2xl max-w-sm w-full p-6 space-y-4"
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center">
-                  <MapPin className="w-5 h-5 text-destructive" />
-                </div>
-                <h3 className="text-lg font-semibold text-foreground">Location Permission বন্ধ আছে</h3>
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                আপনার ব্রাউজার Location access block করে রেখেছে। চালু করতে নিচের ধাপগুলো অনুসরণ করুন:
-              </p>
-              <div className="bg-muted/50 rounded-xl p-4 space-y-2 text-sm text-foreground">
-                <p className="font-medium">📱 মোবাইল (Chrome):</p>
-                <p>Address bar-এর 🔒 আইকনে ক্লিক করুন → Permissions → Location → Allow</p>
-                <p className="font-medium mt-3">🍎 মোবাইল (Safari):</p>
-                <p>Settings → Safari → Location → Allow</p>
-                <p className="font-medium mt-3">💻 Desktop (Chrome):</p>
-                <p>Address bar-এ 🔒 ক্লিক → Site settings → Location → Allow</p>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Permission দেওয়ার পর পেজ রিফ্রেশ করুন, তারপর আবার Locate button-এ ক্লিক করুন।
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => setShowDeniedModal(false)}
-                >
-                  বন্ধ করুন
-                </Button>
-                <Button
-                  className="flex-1"
-                  onClick={() => {
-                    setShowDeniedModal(false);
-                    window.location.reload();
-                  }}
-                >
-                  রিফ্রেশ করুন
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      
 
       {/* GPS Off Modal */}
       <AnimatePresence>
@@ -1528,16 +1469,19 @@ export default function StudentMap() {
               <Button
                 onClick={() => {
                   setShowGpsOffModal(false);
-                  // Aggressively trigger native GPS/location prompt multiple times
                   if (navigator.geolocation) {
-                    // Fire 3 rapid successive triggers to maximize chance of OS prompt
-                    navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
+                    let resolved = false;
+                    const onSuccess = () => { resolved = true; };
+                    const onError = () => {};
+                    const opts = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
+                    // Fire 3 rapid successive triggers
+                    navigator.geolocation.getCurrentPosition(onSuccess, onError, opts);
+                    setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 300);
+                    setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 700);
+                    // If still no success after 3s, auto-reload for fresh permission prompt
                     setTimeout(() => {
-                      navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-                    }, 300);
-                    setTimeout(() => {
-                      navigator.geolocation.getCurrentPosition(() => {}, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 });
-                    }, 700);
+                      if (!resolved) window.location.reload();
+                    }, 3000);
                   }
                   requestLocation();
                 }}
