@@ -1362,14 +1362,8 @@ export default function StudentMap() {
     setTimeout(triggerNativePrompt, 600);
   };
 
-  const locationStatusMessage = !userLocation
-    ? locationError === 'denied'
-      ? 'ব্রাউজার সেটিংস থেকে location permission চালু করুন'
-      : locationError === 'unavailable'
-        ? 'ফোনের Location/GPS চালু করে আবার চাপুন'
-        : locationError === 'timeout'
-          ? 'লোকেশন পাওয়া যায়নি, আবার চাপুন'
-          : null
+  const locationStatusMessage = !userLocation && locationError
+    ? 'Manually Device Location On করে আবার Try করুন'
     : null;
 
   // Show GPS-off modal when location is unavailable or timeout with permission granted
