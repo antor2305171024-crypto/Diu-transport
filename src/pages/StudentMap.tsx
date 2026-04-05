@@ -792,7 +792,8 @@ export default function StudentMap() {
   };
 
   // ── Location status for ticker ──────────────────────────────
-  const locationStatusMessage = !userLocation && locationError
+  // Warning stays visible until we actually have coordinates — not just until error clears
+  const locationStatusMessage = !userLocation
     ? 'আপনের live location পাওয়া যাইনি, Device Location Manually on করুন'
     : null;
 
