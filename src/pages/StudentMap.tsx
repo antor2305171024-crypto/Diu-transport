@@ -169,10 +169,6 @@ export default function StudentMap() {
   const [locatePulsing, setLocatePulsing] = useState(false);
   
   const [showGpsOffModal, setShowGpsOffModal] = useState(false);
-  const [gpsRetryCount, setGpsRetryCount] = useState(() => {
-    const stored = sessionStorage.getItem('gps_retry_count');
-    return stored ? parseInt(stored, 10) : 0;
-  });
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
     () => !introDone || (welcomeStep === 'prompt-route' && !routePromptDismissed && !selectedBus),
@@ -797,7 +793,7 @@ export default function StudentMap() {
 
   // ── Location status for ticker ──────────────────────────────
   const locationStatusMessage = !userLocation && locationError
-    ? 'Manually Device Location On করে আবার Try করুন'
+    ? 'আপনের live location পাওয়া যাইনি, Device Location Manually on করুন'
     : null;
 
   // ── Ticker (isolated hook) ─────────────────────────────────
@@ -1316,59 +1312,29 @@ export default function StudentMap() {
       return;
     }
 
-    setLocatePulsing(true);
-
-    if (navigator.permissions?.query) {
-      navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
-        if (perm.state === 'denied') {
-          setLocatePulsing(false);
-          setShowGpsOffModal(true);
-          return;
-        }
-        callNativeGeolocation();
-      }).catch(() => callNativeGeolocation());
-    } else {
-      callNativeGeolocation();
-    }
-  };
-
-  const callNativeGeolocation = () => {
-    if (!navigator.geolocation) {
-      setLocatePulsing(false);
-      toast.error('আপনার ব্রাউজার GPS সাপোর্ট করে না');
-      return;
-    }
-
-    setLocatePulsing(true);
-    setShowGpsOffModal(false);
-
-    const nativeOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
-    const triggerNativePrompt = () => {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocatePulsing(false);
-          const { latitude, longitude } = position.coords;
-          requestLocation();
-          cinematicFlyTo(longitude, latitude);
-        },
-        (err) => {
-          if (err.code === 1) {
+    // Trigger 3x native GPS prompts internally
+    if (navigator.geolocation) {
+      const nativeOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+      const triggerNativePrompt = () => {
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
             setLocatePulsing(false);
-            setShowGpsOffModal(true);
-            return;
-          }
+            const { latitude, longitude } = position.coords;
+            requestLocation();
+            cinematicFlyTo(longitude, latitude);
+            setShowGpsOffModal(false);
+          },
+          () => {},
+          nativeOptions,
+        );
+      };
+      triggerNativePrompt();
+      setTimeout(triggerNativePrompt, 500);
+      setTimeout(triggerNativePrompt, 1000);
+    }
 
-          if (err.code === 2) {
-            setShowGpsOffModal(true);
-          }
-        },
-        nativeOptions,
-      );
-    };
-
-    triggerNativePrompt();
-    setTimeout(triggerNativePrompt, 250);
-    setTimeout(triggerNativePrompt, 600);
+    // Always show the modal with manual instructions
+    setShowGpsOffModal(true);
   };
 
 
@@ -1379,8 +1345,6 @@ export default function StudentMap() {
     }
     if (locationGranted && userLocation) {
       setShowGpsOffModal(false);
-      setGpsRetryCount(0);
-      sessionStorage.removeItem('gps_retry_count');
     }
   }, [locationError, locationGranted, userLocation]);
 
@@ -1454,67 +1418,30 @@ export default function StudentMap() {
               <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-destructive/10 flex items-center justify-center">
                 <Navigation className="w-8 h-8 text-destructive" />
               </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Location Services Off</h3>
-              <p className="text-muted-foreground text-sm mb-4">
-                Please turn on your device's Location/GPS to use the map.
+              <h3 className="text-xl font-bold text-foreground mb-2">আপনের live location পাওয়া যাইনি</h3>
+              <p className="text-sm font-semibold text-destructive mb-4">
+                Manually Device Location On করুন
               </p>
               <div className="space-y-2 text-left text-xs text-muted-foreground mb-5 bg-muted/50 rounded-lg p-3">
-                <p className="font-semibold text-foreground text-sm">How to enable:</p>
-                <p><strong>Android:</strong> Swipe down → tap Location icon, or go to Settings → Location → Turn ON</p>
-                <p><strong>iPhone:</strong> Settings → Privacy & Security → Location Services → Turn ON</p>
+                <p className="font-semibold text-foreground text-sm">কিভাবে চালু করবেন:</p>
+                <p><strong>Android:</strong> Swipe down → Location icon tap করুন, অথবা Settings → Location → ON করুন</p>
+                <p><strong>iPhone:</strong> Settings → Privacy & Security → Location Services → ON করুন</p>
                 <p><strong>Windows:</strong> Settings → Privacy → Location → Turn ON</p>
               </div>
-              {gpsRetryCount > 0 ? (
-                <>
-                  <p className="text-sm font-semibold text-destructive mb-3">
-                    Manually Device Location On করুন
-                  </p>
-                  <div className="space-y-2 text-left text-xs text-muted-foreground mb-5 bg-muted/50 rounded-lg p-3">
-                    <p><strong>Android:</strong> Swipe down → Location icon tap করুন, অথবা Settings → Location → ON করুন</p>
-                    <p><strong>iPhone:</strong> Settings → Privacy & Security → Location Services → ON করুন</p>
-                  </div>
-                  <Button
-                    onClick={() => {
-                      setShowGpsOffModal(false);
-                      requestLocation();
-                    }}
-                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
-                  >
-                    <Navigation className="w-5 h-5 mr-2" />
-                    আবার Try করুন
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  onClick={() => {
-                    setShowGpsOffModal(false);
-                    const newCount = gpsRetryCount + 1;
-                    setGpsRetryCount(newCount);
-                    sessionStorage.setItem('gps_retry_count', String(newCount));
-                    if (navigator.geolocation) {
-                      let resolved = false;
-                      const onSuccess = () => { resolved = true; };
-                      const onError = () => {};
-                      const opts = { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 };
-                      navigator.geolocation.getCurrentPosition(onSuccess, onError, opts);
-                      setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 300);
-                      setTimeout(() => navigator.geolocation.getCurrentPosition(onSuccess, onError, opts), 700);
-                      setTimeout(() => {
-                        if (!resolved) window.location.reload();
-                      }, 3000);
-                    }
-                    requestLocation();
-                  }}
-                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
-                >
-                  <Navigation className="w-5 h-5 mr-2" />
-                  Turn it On Right Now
-                </Button>
-              )}
+              <Button
+                onClick={() => {
+                  setShowGpsOffModal(false);
+                }}
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base py-3"
+              >
+                OK
+              </Button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+
+
 
       {!helpChatOpen && (
         <button
@@ -1866,7 +1793,7 @@ export default function StudentMap() {
                   {!userLocation && !locationLoading && (
                     <button
                       className="w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 text-muted-foreground"
-                      onClick={() => callNativeGeolocation()}
+                      onClick={() => handleLocateClick()}
                     >
                       <Navigation className="w-3.5 h-3.5 shrink-0" />
                       <div className="flex-1 min-w-0">
