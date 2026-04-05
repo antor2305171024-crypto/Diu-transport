@@ -1836,7 +1836,7 @@ export default function StudentMap() {
                   {!userLocation && !locationLoading && (
                     <button
                       className="w-full text-left px-3 py-1.5 rounded-lg text-xs transition-colors hover:bg-primary/10 flex items-center gap-2 text-muted-foreground"
-                      onClick={() => callNativeGeolocation()}
+                      onClick={() => handleLocateClick()}
                     >
                       <Navigation className="w-3.5 h-3.5 shrink-0" />
                       <div className="flex-1 min-w-0">
