@@ -795,8 +795,13 @@ export default function StudentMap() {
     return nearest;
   };
 
+  // ── Location status for ticker ──────────────────────────────
+  const locationStatusMessage = !userLocation && locationError
+    ? 'Manually Device Location On করে আবার Try করুন'
+    : null;
+
   // ── Ticker (isolated hook) ─────────────────────────────────
-  const { items: unifiedTickerItems, index: unifiedTickerIndex, cycle: tickerCycle } = useTickerState(buses, userLocation);
+  const { items: unifiedTickerItems, index: unifiedTickerIndex, cycle: tickerCycle } = useTickerState(buses, userLocation, locationStatusMessage);
 
 
   // Stop search
@@ -1366,9 +1371,6 @@ export default function StudentMap() {
     setTimeout(triggerNativePrompt, 600);
   };
 
-  const locationStatusMessage = !userLocation && locationError
-    ? 'Manually Device Location On করে আবার Try করুন'
-    : null;
 
   // Show GPS-off modal when location is unavailable or timeout with permission granted
   useEffect(() => {
@@ -1430,11 +1432,7 @@ export default function StudentMap() {
           </>
         )}
       </button>
-      {locationStatusMessage && !showGpsOffModal && (
-        <div className="absolute bottom-32 right-20 z-[900] max-w-[220px] rounded-2xl border border-border bg-background/95 px-3 py-2 text-xs font-medium text-foreground shadow-lg backdrop-blur-sm">
-          {locationStatusMessage}
-        </div>
-      )}
+      {/* Location status message is now shown inside the ticker */}
 
       
 

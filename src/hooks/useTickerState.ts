@@ -15,13 +15,25 @@ interface TickerItem {
 export function useTickerState(
   buses: BusWithDetails[],
   userLocation: { lat: number; lng: number } | null,
+  locationMessage?: string | null,
 ) {
   const [index, setIndex] = useState(0);
   const [cycle, setCycle] = useState(0);
 
   const items: TickerItem[] = useMemo(() => {
-    if (buses.length === 0) return [];
     const result: TickerItem[] = [];
+
+    // Inject location warning message into ticker rotation
+    if (locationMessage) {
+      result.push({
+        type: 'prediction',
+        icon: '📍',
+        text: locationMessage,
+        color: 'text-destructive',
+      });
+    }
+
+    if (buses.length === 0) return result;
 
     const sorted = userLocation
       ? [...buses].sort((a, b) => {
@@ -75,7 +87,7 @@ export function useTickerState(
     });
 
     return result;
-  }, [buses, userLocation]);
+  }, [buses, userLocation, locationMessage]);
 
   // Auto-cycle
   useEffect(() => {
