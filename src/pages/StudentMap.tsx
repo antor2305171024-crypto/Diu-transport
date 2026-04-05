@@ -796,7 +796,7 @@ export default function StudentMap() {
   };
 
   // ── Ticker (isolated hook) ─────────────────────────────────
-  const { items: unifiedTickerItems, index: unifiedTickerIndex, cycle: tickerCycle } = useTickerState(buses, userLocation);
+  const { items: unifiedTickerItems, index: unifiedTickerIndex, cycle: tickerCycle } = useTickerState(buses, userLocation, locationStatusMessage);
 
 
   // Stop search
