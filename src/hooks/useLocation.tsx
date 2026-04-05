@@ -170,46 +170,42 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // Immediately attempt location — triggers both browser permission AND native GPS prompt
+    // Immediately attempt location
     startLocationTracking(true);
 
-    // Keep hammering every 1.5s until we have a resolved position
-    const retryInterval = setInterval(() => {
-      if (locationGranted && resolved.current) {
-        clearInterval(retryInterval);
-        return;
-      }
+    // Serial retry: only fire next call after previous resolves/rejects
+    let cancelled = false;
+    const attemptLocation = () => {
+      if (cancelled || (locationGranted && resolved.current)) return;
 
-      if (navigator.permissions?.query) {
-        navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
-          if (perm.state === 'denied') {
-            clearInterval(retryInterval);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          apply(pos);
+          // Success — no more retries needed
+        },
+        (err) => {
+          // On denied, stop retrying
+          if (err.code === 1) {
+            handleLocationError(err);
             return;
           }
-          // For 'granted' but no position yet — GPS is off, keep triggering native prompt
-          // For 'prompt' — keep asking browser permission
-          navigator.geolocation.getCurrentPosition(apply, handleLocationError, {
-            enableHighAccuracy: true,
-            maximumAge: 0,
-            timeout: 5000,
-          });
-        }).catch(() => {
-          navigator.geolocation.getCurrentPosition(apply, handleLocationError, {
-            enableHighAccuracy: true,
-            maximumAge: 0,
-            timeout: 5000,
-          });
-        });
-      } else {
-        navigator.geolocation.getCurrentPosition(apply, handleLocationError, {
+          // On timeout/unavailable, retry immediately (no stacking)
+          if (!cancelled && !(locationGranted && resolved.current)) {
+            setTimeout(attemptLocation, 300);
+          }
+        },
+        {
           enableHighAccuracy: true,
           maximumAge: 0,
-          timeout: 5000,
-        });
-      }
-    }, 500);
+          timeout: 3000,
+        },
+      );
+    };
 
-    return () => clearInterval(retryInterval);
+    // Start the serial retry chain
+    attemptLocation();
+
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
