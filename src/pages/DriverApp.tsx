@@ -64,6 +64,10 @@ export default function DriverApp() {
   const routeSourceIdRef = useRef<string | null>(null);
   const stopsDataRef = useRef<{ latitude: number; longitude: number }[]>([]);
   const sendLocationRef = useRef<((lat: number, lng: number, s?: string) => Promise<void>) | null>(null);
+  const isTrackingRef = useRef(false);
+
+  // Keep ref in sync with state so visibility handler can read latest value
+  useEffect(() => { isTrackingRef.current = isTracking; }, [isTracking]);
 
   // Fetch buses and routes on mount + cleanup on unload
   useEffect(() => {
