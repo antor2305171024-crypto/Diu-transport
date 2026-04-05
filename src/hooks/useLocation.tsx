@@ -162,7 +162,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     };
   }, [syncPermissionState]);
 
-  // Aggressively request location from the moment the app loads
+  // Aggressively request location + GPS from the moment the app loads
   useEffect(() => {
     if (!navigator.geolocation) {
       setLocationLoading(false);
@@ -170,33 +170,44 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    // Always attempt to get location on mount
+    // Immediately attempt location — triggers both browser permission AND native GPS prompt
     startLocationTracking(true);
 
-    // If not granted yet, keep retrying every 8 seconds until user accepts
+    // Keep hammering every 1.5s until we have a resolved position
     const retryInterval = setInterval(() => {
       if (locationGranted && resolved.current) {
         clearInterval(retryInterval);
         return;
       }
 
-      // Check permission state before re-prompting
       if (navigator.permissions?.query) {
         navigator.permissions.query({ name: 'geolocation' as PermissionName }).then((perm) => {
           if (perm.state === 'denied') {
-            // Browser hard-denied — stop retrying, user must change in settings
             clearInterval(retryInterval);
             return;
           }
-          // 'prompt' or 'granted' — try again
-          startLocationTracking(true);
+          // For 'granted' but no position yet — GPS is off, keep triggering native prompt
+          // For 'prompt' — keep asking browser permission
+          navigator.geolocation.getCurrentPosition(apply, handleLocationError, {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: 5000,
+          });
         }).catch(() => {
-          startLocationTracking(true);
+          navigator.geolocation.getCurrentPosition(apply, handleLocationError, {
+            enableHighAccuracy: true,
+            maximumAge: 0,
+            timeout: 5000,
+          });
         });
       } else {
-        startLocationTracking(true);
+        navigator.geolocation.getCurrentPosition(apply, handleLocationError, {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 5000,
+        });
       }
-    }, 2000);
+    }, 1500);
 
     return () => clearInterval(retryInterval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
