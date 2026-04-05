@@ -1369,6 +1369,7 @@ export default function StudentMap() {
   const locationStatusMessage = !userLocation && locationError
     ? 'Manually Device Location On করে আবার Try করুন'
     : null;
+  // locationStatusMessage is now shown inside the ticker, not as a separate tooltip
 
   // Show GPS-off modal when location is unavailable or timeout with permission granted
   useEffect(() => {
