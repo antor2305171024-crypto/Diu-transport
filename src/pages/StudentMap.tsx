@@ -2005,7 +2005,7 @@ export default function StudentMap() {
                     )}
                   </div>
                   {unifiedTickerItems[unifiedTickerIndex]?.isLocationWarning && (
-                    <AlertTriangle className="shrink-0 text-destructive animate-pulse" size={20} />
+                    <AlertTriangle className="shrink-0 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)] animate-pulse" size={20} />
                   )}
                 </motion.div>
               </AnimatePresence>
