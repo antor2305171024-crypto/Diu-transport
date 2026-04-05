@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import { Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { AppRole } from '@/lib/types';
@@ -40,12 +40,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return 'student';
   };
 
+  const prevUserIdRef = useRef<string | null>(null);
+
   useEffect(() => {
     let isMounted = true;
 
     const applySession = (nextSession: Session | null) => {
       if (!isMounted) return;
-      setLoading(true);
+      const nextUserId = nextSession?.user?.id ?? null;
+      // Only show loading spinner if user actually changed (not just token refresh)
+      const userChanged = nextUserId !== prevUserIdRef.current;
+      if (userChanged) {
+        setLoading(true);
+      }
+      prevUserIdRef.current = nextUserId;
       setSession(nextSession);
       setUser(nextSession?.user ?? null);
     };
@@ -93,7 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setLoading(true);
+      // Only show loading if role isn't already known for this user
+      if (role === null) setLoading(true);
       const [nextRole, hp] = await Promise.all([
         fetchRole(user.id),
         fetchHasPassword(user.id),
