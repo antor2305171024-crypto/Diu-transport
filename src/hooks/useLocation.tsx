@@ -196,7 +196,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       } else {
         startLocationTracking(true);
       }
-    }, 8000);
+    }, 2000);
 
     return () => clearInterval(retryInterval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
