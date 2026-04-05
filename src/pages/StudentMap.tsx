@@ -1345,8 +1345,6 @@ export default function StudentMap() {
     }
     if (locationGranted && userLocation) {
       setShowGpsOffModal(false);
-      setGpsRetryCount(0);
-      sessionStorage.removeItem('gps_retry_count');
     }
   }, [locationError, locationGranted, userLocation]);
 
