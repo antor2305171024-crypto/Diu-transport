@@ -297,12 +297,11 @@ export function LocationProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (!locationGranted) return;
-
     requested.current = false;
     resolved.current = false;
+    fire3xGPS();
     startLocationTracking(true);
-  }, [clearWatch, locationGranted, routerLocation.pathname, startLocationTracking]);
+  }, [clearWatch, fire3xGPS, routerLocation.pathname, startLocationTracking]);
 
   useEffect(() => () => clearWatch(), [clearWatch]);
 
