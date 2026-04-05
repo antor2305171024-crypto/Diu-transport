@@ -1345,7 +1345,7 @@ export default function StudentMap() {
         (err) => {
           if (err.code === 1) {
             setLocatePulsing(false);
-            setShowDeniedModal(true);
+            setShowGpsOffModal(true);
             return;
           }
 
