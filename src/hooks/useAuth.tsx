@@ -103,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Only show loading if role isn't already known for this user
       if (role === null) setLoading(true);
+      const [nextRole, hp] = await Promise.all([
         fetchRole(user.id),
         fetchHasPassword(user.id),
       ]);
