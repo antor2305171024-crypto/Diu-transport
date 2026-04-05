@@ -207,7 +207,7 @@ export function LocationProvider({ children }: { children: ReactNode }) {
           timeout: 5000,
         });
       }
-    }, 1500);
+    }, 500);
 
     return () => clearInterval(retryInterval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
