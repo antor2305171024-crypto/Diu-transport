@@ -1361,7 +1361,15 @@ export default function StudentMap() {
           : null
     : null;
 
-  // GPS unavailable — just keep retrying via the global location hook (native prompts)
+  // Show GPS-off modal when location is unavailable or timeout with permission granted
+  useEffect(() => {
+    if (locationError === 'unavailable' || (locationError === 'timeout' && !locationGranted)) {
+      setShowGpsOffModal(true);
+    }
+    if (locationGranted && userLocation) {
+      setShowGpsOffModal(false);
+    }
+  }, [locationError, locationGranted, userLocation]);
 
   // Reset pill visibility when best bus changes
   useEffect(() => {
