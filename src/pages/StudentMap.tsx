@@ -1999,7 +1999,7 @@ export default function StudentMap() {
                       {unifiedTickerItems[unifiedTickerIndex]?.text}
                     </span>
                     {unifiedTickerItems[unifiedTickerIndex]?.subText && (
-                      <span className="text-[10px] sm:text-xs text-muted-foreground leading-tight truncate">
+                      <span className="text-[10px] sm:text-xs text-yellow-400 drop-shadow-[0_0_6px_rgba(250,204,21,0.4)] leading-tight truncate">
                         {unifiedTickerItems[unifiedTickerIndex]?.subText}
                       </span>
                     )}
@@ -2037,7 +2037,7 @@ export default function StudentMap() {
                   className="flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <span className="text-sm leading-none">🛰️</span>
-                  <span className="text-[10px] sm:text-xs font-medium text-muted-foreground">লাইভ বাস ডাটা লোড হচ্ছে...</span>
+                  <span className="text-[10px] sm:text-xs font-medium text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]">লাইভ বাস ডাটা লোড হচ্ছে...</span>
                 </motion.div>
               </AnimatePresence>
             </div>
@@ -2053,7 +2053,7 @@ export default function StudentMap() {
                   className="flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <span className="text-sm leading-none">🚌</span>
-                  <span className="text-[10px] sm:text-xs font-medium text-muted-foreground">বর্তমানে কোনো বাস active নেই</span>
+                  <span className="text-[10px] sm:text-xs font-medium text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]">বর্তমানে কোনো বাস active নেই</span>
                 </motion.div>
               </AnimatePresence>
             </div>
