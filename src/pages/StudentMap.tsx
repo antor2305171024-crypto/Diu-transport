@@ -167,7 +167,7 @@ export default function StudentMap() {
   const [navigationActive, setNavigationActive] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
   const [locatePulsing, setLocatePulsing] = useState(false);
-  const [showDeniedModal, setShowDeniedModal] = useState(false);
+  
   const [showGpsOffModal, setShowGpsOffModal] = useState(false);
   const [helpChatOpen, setHelpChatOpen] = useState(false);
   const shouldForceAllRoutesView = useMemo(
