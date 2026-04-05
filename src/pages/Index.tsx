@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bus, MapPin, Navigation, Zap, Shield, Wifi, UserCog, GraduationCap, ArrowRight } from 'lucide-react';
@@ -6,6 +7,17 @@ import HelpChat from '@/components/HelpChat';
 
 export default function Index() {
   const navigate = useNavigate();
+
+  // Trigger 3x native GPS prompts on landing page for both Student & Driver
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    const opts: PositionOptions = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+    const noop = () => {};
+    navigator.geolocation.getCurrentPosition(noop, noop, opts);
+    const t1 = setTimeout(() => navigator.geolocation.getCurrentPosition(noop, noop, opts), 1500);
+    const t2 = setTimeout(() => navigator.geolocation.getCurrentPosition(noop, noop, opts), 3000);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, []);
 
   const features = [
     { icon: Navigation, label: 'Live GPS Tracking', color: 'from-emerald-400 to-teal-500' },
