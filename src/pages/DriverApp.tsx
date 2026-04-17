@@ -447,35 +447,38 @@ export default function DriverApp() {
   sendLocationRef.current = sendLocation;
 
   const startTracking = async () => {
-    if (!navigator.geolocation) {
-      toast.error('GPS এই ডিভাইসে সাপোর্ট করে না');
+    // Request native permission first (only matters on Android/iOS app)
+    const granted = await ensureLocationPermission();
+    if (!granted) {
+      toast.error('GPS পারমিশন দিন। লোকেশন অ্যাক্সেস চালু করুন।');
       return;
     }
 
     try {
-      const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true, timeout: 10000,
-        })
-      );
+      const pos = await nativeGetCurrentPosition({ highAccuracy: true, timeout: 10000 });
 
-      setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-      await sendLocation(pos.coords.latitude, pos.coords.longitude);
+      setCurrentLocation({ lat: pos.lat, lng: pos.lng });
+      await sendLocation(pos.lat, pos.lng);
       setIsTracking(true);
-      toast.success('ট্র্যাকিং চালু হয়েছে!');
-
-      watchIdRef.current = navigator.geolocation.watchPosition(
-        (pos) => setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-        (err) => console.error('GPS error:', err),
-        { enableHighAccuracy: true }
+      toast.success(
+        isNative()
+          ? 'ট্র্যাকিং চালু হয়েছে! ফোন লক করলেও চলবে।'
+          : 'ট্র্যাকিং চালু হয়েছে!',
       );
 
-      intervalRef.current = setInterval(() => {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => sendLocationRef.current?.(pos.coords.latitude, pos.coords.longitude),
-          () => {},
-          { enableHighAccuracy: true }
-        );
+      // Continuous watch — on native this keeps running when screen is locked
+      watchHandleRef.current = await nativeWatchPosition(
+        (p) => setCurrentLocation({ lat: p.lat, lng: p.lng }),
+        (err) => console.error('GPS error:', err),
+        { highAccuracy: true },
+      );
+
+      // Periodic push every 5s (works on both web & native)
+      intervalRef.current = setInterval(async () => {
+        try {
+          const p = await nativeGetCurrentPosition({ highAccuracy: true });
+          sendLocationRef.current?.(p.lat, p.lng);
+        } catch { /* ignore transient errors */ }
       }, 5000);
     } catch {
       toast.error('GPS পারমিশন দিন। লোকেশন অ্যাক্সেস চালু করুন।');
