@@ -114,43 +114,39 @@ export default function DriverApp() {
     };
   }, [isTracking, selectedBusId, busPasswordInput, selectedRouteId, currentLocation, seatStatus]);
 
-  // Resume tracking immediately when app returns from background / screen unlock
+  // Resume tracking immediately when app returns from background / screen unlock.
+  // On native (Capacitor) the watchPosition keeps running in background, but we
+  // still refresh + restart the interval here so web users also recover quickly.
   useEffect(() => {
-    const handleVisibility = () => {
+    const handleVisibility = async () => {
       if (document.visibilityState !== 'visible') return;
       if (!isTrackingRef.current) return;
-      if (!navigator.geolocation) return;
 
       // Immediately grab fresh GPS and send to server
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          setCurrentLocation({ lat, lng });
-          sendLocationRef.current?.(lat, lng);
-        },
-        () => {},
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 },
-      );
+      try {
+        const pos = await nativeGetCurrentPosition({ highAccuracy: true, timeout: 8000 });
+        setCurrentLocation({ lat: pos.lat, lng: pos.lng });
+        sendLocationRef.current?.(pos.lat, pos.lng);
+      } catch { /* ignore */ }
 
       // Restart the interval if it was throttled/killed by OS
       if (intervalRef.current) clearInterval(intervalRef.current);
-      intervalRef.current = setInterval(() => {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => sendLocationRef.current?.(pos.coords.latitude, pos.coords.longitude),
-          () => {},
-          { enableHighAccuracy: true },
-        );
+      intervalRef.current = setInterval(async () => {
+        try {
+          const p = await nativeGetCurrentPosition({ highAccuracy: true });
+          sendLocationRef.current?.(p.lat, p.lng);
+        } catch { /* ignore */ }
       }, 5000);
 
       // Restart watchPosition in case OS killed it
-      if (watchIdRef.current !== null) {
-        navigator.geolocation.clearWatch(watchIdRef.current);
+      if (watchHandleRef.current) {
+        await watchHandleRef.current.stop();
+        watchHandleRef.current = null;
       }
-      watchIdRef.current = navigator.geolocation.watchPosition(
-        (pos) => setCurrentLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      watchHandleRef.current = await nativeWatchPosition(
+        (pos) => setCurrentLocation({ lat: pos.lat, lng: pos.lng }),
         (err) => console.error('GPS error:', err),
-        { enableHighAccuracy: true },
+        { highAccuracy: true },
       );
     };
 
@@ -159,9 +155,9 @@ export default function DriverApp() {
   }, []);
 
   const cleanup = () => {
-    if (watchIdRef.current !== null) {
-      navigator.geolocation.clearWatch(watchIdRef.current);
-      watchIdRef.current = null;
+    if (watchHandleRef.current) {
+      void watchHandleRef.current.stop();
+      watchHandleRef.current = null;
     }
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
