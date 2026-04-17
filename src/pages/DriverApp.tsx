@@ -62,7 +62,7 @@ export default function DriverApp() {
   const seatStatusRef = useRef(seatStatus);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
-  const watchIdRef = useRef<number | null>(null);
+  const watchHandleRef = useRef<WatchHandle | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
