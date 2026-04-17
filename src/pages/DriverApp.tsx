@@ -20,6 +20,13 @@ import {
   DEFAULT_ZOOM,
   getRoutePath,
 } from '@/lib/routeService';
+import {
+  ensureLocationPermission,
+  getCurrentPosition as nativeGetCurrentPosition,
+  watchPosition as nativeWatchPosition,
+  isNative,
+  type WatchHandle,
+} from '@/lib/nativeGeolocation';
 
 interface BusOption {
   id: string;
