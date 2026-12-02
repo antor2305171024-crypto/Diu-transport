@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Assignments viewable by authenticated" ON public.driver_assignments;

@@ -1,0 +1,1 @@
+Database schema changes must use versioned Drizzle migrations so deployed and local schemas stay aligned.
